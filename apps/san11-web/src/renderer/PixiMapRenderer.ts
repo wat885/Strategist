@@ -380,6 +380,7 @@ export class PixiMapRenderer implements IMapRenderer {
   private buildStaticTerrain(state: GameState, showGridLines: boolean): void {
     const g = this.terrainLayer;
     g.clear();
+    const isHugeMap = state.map.tiles.length > 6000;
 
     for (const tile of state.map.tiles) {
       const { px, py } = hexToPixel(tile.x, tile.y);
@@ -388,8 +389,18 @@ export class PixiMapRenderer implements IMapRenderer {
 
       g.poly(pts).fill({ color: baseColor });
 
-      if (showGridLines) {
+      if (showGridLines && !isHugeMap) {
         g.poly(pts).stroke({ width: 0.75, color: 0x101418, alpha: 0.28 });
+      }
+
+      if (isHugeMap) {
+        // Lightweight landmark accents for 200x200 (40,000 hexes) to maintain silky 60fps
+        if (tile.terrain === TerrainId.Cliff) {
+          g.poly([px - 12, py + 9, px, py - 12, px + 12, py + 9]).fill({ color: 0x22262b });
+        } else if (tile.terrain === TerrainId.DevSlot) {
+          g.circle(px, py, 5).stroke({ width: 1, color: 0xe5c07b, alpha: 0.45 });
+        }
+        continue;
       }
 
       // 2.5D Ink-wash terrain details
@@ -475,7 +486,23 @@ export class PixiMapRenderer implements IMapRenderer {
       g.circle(px, py - 2, 7).fill({ color: 0xfef08a, alpha: 0.72 });
     }
 
-    // 6. Hovered Hex
+    // 6. Hover Movement Path Preview Line
+    if (overlays.hoveredPath && overlays.hoveredPath.length >= 2) {
+      const first = hexToPixel(overlays.hoveredPath[0].x, overlays.hoveredPath[0].y);
+      g.moveTo(first.px, first.py);
+      for (let i = 1; i < overlays.hoveredPath.length; i++) {
+        const pt = hexToPixel(overlays.hoveredPath[i].x, overlays.hoveredPath[i].y);
+        g.lineTo(pt.px, pt.py);
+      }
+      g.stroke({ width: 4, color: 0xfacc15, alpha: 0.88 });
+      const endPt = hexToPixel(
+        overlays.hoveredPath[overlays.hoveredPath.length - 1].x,
+        overlays.hoveredPath[overlays.hoveredPath.length - 1].y
+      );
+      g.circle(endPt.px, endPt.py, 7).fill({ color: 0xfef08a, alpha: 0.9 });
+    }
+
+    // 7. Hovered Hex
     if (overlays.hoveredPos) {
       const { px, py } = hexToPixel(overlays.hoveredPos.x, overlays.hoveredPos.y);
       g.poly(hexPolygon(px, py, HEX_SIZE - 1)).stroke({

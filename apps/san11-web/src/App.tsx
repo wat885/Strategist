@@ -5,7 +5,9 @@ import {
   buildCityFacility,
   buildFieldStructure,
   computeReachableHexes,
+  createConfiguredGame,
   createGameFromScenario,
+  dismissPendingEvent,
   dispatchUnit,
   DispatchUnitInput,
   DistrictPolicy,
@@ -20,11 +22,13 @@ import {
   FacilityType,
   finishDebate,
   finishDuel,
+  fromIndex,
   GameState,
   getDerivedUnitStats,
   getHexesInRange,
   getTile,
   HexPos,
+  HookPresetConfig,
   HookPresetId,
   IMapRenderer,
   MapOverlayState,
@@ -38,6 +42,7 @@ import {
   releaseCaptive,
   relocateOfficer,
   researchTech,
+  resetHookOverrides,
   resupplyUnit,
   sendDiplomaticGift,
   setBaseDistrictPolicy,
@@ -49,11 +54,11 @@ import {
   TechId,
   toIndex,
   tradeRice,
+  updateHookOverrides,
 } from '@san11/core';
-import { createJingzhouRedCliffsScenario } from '@san11/data';
+import { createJingzhouRedCliffsScenario, createScenarioById } from '@san11/data';
 import { runAiTurn, runPlayerDistrictAutomation } from '@san11/ai';
 import { PixiMapRenderer } from './renderer/PixiMapRenderer.js';
-import { ThreeMapRenderer } from './renderer/ThreeMapRenderer.js';
 import { TopBar } from './components/TopBar.js';
 import { Minimap } from './components/Minimap.js';
 import { InspectorPanel } from './components/InspectorPanel.js';
@@ -65,6 +70,10 @@ import { SaveLoadModal } from './components/SaveLoadModal.js';
 import { DuelModal } from './components/DuelModal.js';
 import { DebateModal } from './components/DebateModal.js';
 import { DiplomacyModal } from './components/DiplomacyModal.js';
+import { ModEditorModal } from './components/ModEditorModal.js';
+import { CodexModal } from './components/CodexModal.js';
+import { ScenarioModal, StartScenarioConfig } from './components/ScenarioModal.js';
+import { EventBannerModal } from './components/EventBannerModal.js';
 import { soundEngine } from './audio/soundEngine.js';
 import { saveGameToSlot } from './storage/saveManager.js';
 
@@ -82,6 +91,9 @@ export const App: React.FC = () => {
   const [showInspector, setShowInspector] = useState(true);
   const [showTechTree, setShowTechTree] = useState(false);
   const [showDiplomacy, setShowDiplomacy] = useState(false);
+  const [showCodex, setShowCodex] = useState(false);
+  const [showModEditor, setShowModEditor] = useState(false);
+  const [showScenarioModal, setShowScenarioModal] = useState(false);
   const [showSaveLoad, setShowSaveLoad] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -104,9 +116,10 @@ export const App: React.FC = () => {
       ? state.bases[selectedTile.baseId] ?? null
       : null;
 
-  // Compute Reachable & Attackable Overlays for the currently selected unit
+  // Compute Reachable, Path Preview, & Attackable Overlays for the currently selected unit
   const overlays: MapOverlayState = useMemo(() => {
     let reachableHexes = new Map<number, number>();
+    let hoveredPath: HexPos[] = [];
     const attackableHexes = new Set<number>();
 
     if (
@@ -117,7 +130,24 @@ export const App: React.FC = () => {
     ) {
       if (targeting.kind === 'idle' && !selectedUnit.hasMoved && !selectedUnit.actionDone) {
         const stats = getDerivedUnitStats(state, selectedUnit);
-        reachableHexes = computeReachableHexes(state, selectedUnit, stats.move).reachable;
+        const reachRes = computeReachableHexes(state, selectedUnit, stats.move);
+        reachableHexes = reachRes.reachable;
+
+        // Reconstruct movement path when hovering any reachable hex!
+        if (hoveredPos) {
+          const hIdx = toIndex(state.map, hoveredPos.x, hoveredPos.y);
+          if (reachableHexes.has(hIdx)) {
+            const path: HexPos[] = [];
+            let cur: number | undefined = hIdx;
+            let guard = 0;
+            while (cur !== undefined && guard < 40) {
+              path.push(fromIndex(state.map, cur));
+              cur = reachRes.parent.get(cur);
+              guard++;
+            }
+            hoveredPath = path.reverse();
+          }
+        }
       } else if (targeting.kind === 'attack') {
         const spec = TACTIC_SPECS[targeting.tacticId];
         for (const p of getHexesInRange(state.map, selectedUnit.pos, spec.minRange, spec.maxRange)) {
@@ -167,6 +197,7 @@ export const App: React.FC = () => {
     return {
       selectedPos,
       hoveredPos,
+      hoveredPath,
       reachableHexes,
       attackableHexes,
       showZocOverlay: showZoc,
@@ -263,26 +294,42 @@ export const App: React.FC = () => {
   const latestOverlaysRef = useRef(overlays);
   latestOverlaysRef.current = overlays;
 
-  // Mount active IMapRenderer (PixiJS v8 2.5D or Three.js Full 3D) seamlessly!
+  // Mount active IMapRenderer (PixiJS v8 2.5D or lazy-loaded Three.js Full 3D) seamlessly!
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
-    const renderer: IMapRenderer =
-      rendererMode === 'three3d' ? new ThreeMapRenderer() : new PixiMapRenderer();
-    rendererRef.current = renderer;
 
     let cancelled = false;
-    renderer.mount(host).then(() => {
+    let activeRenderer: IMapRenderer | null = null;
+
+    (async () => {
+      const renderer: IMapRenderer =
+        rendererMode === 'three3d'
+          ? new (await import('./renderer/ThreeMapRenderer.js')).ThreeMapRenderer()
+          : new PixiMapRenderer();
       if (cancelled) return;
+      activeRenderer = renderer;
+      rendererRef.current = renderer;
+      await renderer.mount(host);
+      if (cancelled) {
+        renderer.unmount();
+        return;
+      }
       renderer.setOnHexClick((pos) => clickHandlerRef.current(pos));
       renderer.setOnHexHover((pos) => setHoveredPos(pos));
       renderer.syncState(latestStateRef.current, latestOverlaysRef.current);
-      renderer.focusHex(latestOverlaysRef.current.selectedPos ?? { x: 23, y: 26 });
-    });
+      const focusTarget =
+        latestOverlaysRef.current.selectedPos ??
+        Object.values(latestStateRef.current.bases).find(
+          (b) => b.forceId === latestStateRef.current.activeForceId
+        )?.pos ??
+        { x: 23, y: 26 };
+      renderer.focusHex(focusTarget);
+    })();
 
     return () => {
       cancelled = true;
-      renderer.unmount();
+      activeRenderer?.unmount();
       rendererRef.current = null;
     };
   }, [rendererMode]);
@@ -468,13 +515,48 @@ export const App: React.FC = () => {
     flashToast(res.message);
   };
 
-  const handleResetScenario = () => {
-    const fresh = createGameFromScenario(createJingzhouRedCliffsScenario(), state.hookPreset);
+  const handleApplyHookOverrides = (overrides: Partial<HookPresetConfig>) => {
+    const res = updateHookOverrides(state, overrides);
+    soundEngine.playBuild();
+    setState(res.state);
+    flashToast(res.message);
+  };
+
+  const handleResetHookOverrides = () => {
+    const res = resetHookOverrides(state);
+    soundEngine.playClick();
+    setState(res.state);
+    flashToast(res.message);
+  };
+
+  const handleStartScenario = (cfg: StartScenarioConfig) => {
+    const sc = createScenarioById(cfg.scenarioId);
+    const fresh = createConfiguredGame(sc, {
+      preset: cfg.preset,
+      difficulty: cfg.difficulty,
+      humanForceIds: cfg.humanForceIds,
+    });
     setState(fresh);
-    setSelectedPos({ x: 23, y: 29 });
+    const firstUnit = Object.values(fresh.units).find((u) => u.forceId === fresh.activeForceId);
+    const firstBase = Object.values(fresh.bases).find((b) => b.forceId === fresh.activeForceId);
+    const focusPos = firstUnit?.pos ?? firstBase?.pos ?? { x: Math.floor(fresh.map.width / 2), y: Math.floor(fresh.map.height / 2) };
+    setSelectedPos(focusPos);
     setTargeting({ kind: 'idle' });
-    rendererRef.current?.focusHex({ x: 23, y: 26 });
-    flashToast('เริ่มฉากศึกเกงจิ๋ว–เซ็กเพ็กใหม่เรียบร้อย');
+    setTimeout(() => rendererRef.current?.focusHex(focusPos), 60);
+    soundEngine.playTurnDrum();
+    flashToast(`เปิดฉาก ${sc.title} (${sc.width}×${sc.height}) สำเร็จ!`);
+  };
+
+  const handleResetScenario = () => {
+    const sc = createScenarioById(state.scenarioId);
+    const fresh = createGameFromScenario(sc, state.hookPreset);
+    setState(fresh);
+    const firstBase = Object.values(fresh.bases).find((b) => b.forceId === fresh.activeForceId);
+    const focusPos = firstBase?.pos ?? { x: 23, y: 26 };
+    setSelectedPos(focusPos);
+    setTargeting({ kind: 'idle' });
+    rendererRef.current?.focusHex(focusPos);
+    flashToast(`เริ่มฉาก ${sc.title} ใหม่เรียบร้อย`);
   };
 
   return (
@@ -507,9 +589,15 @@ export const App: React.FC = () => {
         onSwitchPreset={handleSwitchPreset}
         onOpenTechTree={() => setShowTechTree(true)}
         onOpenDiplomacy={() => setShowDiplomacy(true)}
+        onOpenCodex={() => setShowCodex(true)}
+        onOpenModEditor={() => setShowModEditor(true)}
+        onOpenScenario={() => setShowScenarioModal(true)}
         onOpenSaveLoad={() => setShowSaveLoad(true)}
         onEndTurn={handleEndTurn}
-        onFocusCapital={() => rendererRef.current?.focusHex(state.bases[1].pos)}
+        onFocusCapital={() => {
+          const cap = Object.values(state.bases).find((b) => b.forceId === state.activeForceId) ?? Object.values(state.bases)[0];
+          if (cap) rendererRef.current?.focusHex(cap.pos);
+        }}
       />
 
       <main className="main-viewport">
@@ -635,6 +723,33 @@ export const App: React.FC = () => {
             onBreakDiplomacy={handleBreakDiplomacy}
             onRansomCaptive={handleRansomCaptive}
             onClose={() => setShowDiplomacy(false)}
+          />
+        )}
+
+        {showCodex && <CodexModal state={state} onClose={() => setShowCodex(false)} />}
+
+        {showModEditor && (
+          <ModEditorModal
+            state={state}
+            onApplyOverrides={handleApplyHookOverrides}
+            onResetOverrides={handleResetHookOverrides}
+            onClose={() => setShowModEditor(false)}
+          />
+        )}
+
+        {showScenarioModal && (
+          <ScenarioModal
+            currentScenarioId={state.scenarioId}
+            currentPreset={state.hookPreset}
+            onStartScenario={handleStartScenario}
+            onClose={() => setShowScenarioModal(false)}
+          />
+        )}
+
+        {state.pendingEvent && (
+          <EventBannerModal
+            event={state.pendingEvent}
+            onDismiss={() => setState((cur) => dismissPendingEvent(cur))}
           />
         )}
 

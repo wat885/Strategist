@@ -25,6 +25,9 @@ interface TopBarProps {
   onSwitchPreset: (preset: HookPresetId) => void;
   onOpenTechTree: () => void;
   onOpenDiplomacy: () => void;
+  onOpenCodex: () => void;
+  onOpenModEditor: () => void;
+  onOpenScenario: () => void;
   onOpenSaveLoad: () => void;
   onEndTurn: () => void;
   onFocusCapital: () => void;
@@ -47,6 +50,9 @@ export const TopBar: React.FC<TopBarProps> = ({
   onSwitchPreset,
   onOpenTechTree,
   onOpenDiplomacy,
+  onOpenCodex,
+  onOpenModEditor,
+  onOpenScenario,
   onOpenSaveLoad,
   onEndTurn,
   onFocusCapital,
@@ -82,17 +88,26 @@ export const TopBar: React.FC<TopBarProps> = ({
         )}
         <div className="pill pill-gold">⚡ AP {activeForce?.ap ?? 0}/{activeForce?.maxAp ?? 255}</div>
         <div className="pill" style={{ color: '#7dd3fc' }}>🔬 TP {activeForce?.tp ?? 0}</div>
+        <button className="btn" onClick={onOpenScenario} title="เปลี่ยนฉาก / เลือกก๊ก / โหมด Hot-Seat">
+          🗺️ ฉาก
+        </button>
         <button className="btn" onClick={onOpenTechTree} title="วิจัยเทคโนโลยี">
-          📜 วิจัย Tech
+          📜 วิจัย
         </button>
         <button className="btn" onClick={onOpenDiplomacy} title="หอการทูต: พันธมิตร สงบศึก ส่งบรรณาการ ไถ่เชลย">
           🕊️ การทูต
         </button>
+        <button className="btn" onClick={onOpenCodex} title="สารานุกรมขุนพล สกิล และประวัติสมรภูมิ">
+          📖 ขุนพล
+        </button>
+        <button className="btn" onClick={onOpenModEditor} title="PKHook Mod Editor ปรับแก้สูตร San11PK สด ๆ">
+          🛠️ Mod สูตร
+        </button>
         <button className="btn" onClick={onFocusCapital} title="กลับไปยังฐานหลัก">
-          🧭 ฐานหลัก
+          🧭 ฐาน
         </button>
         <button className="btn" onClick={onOpenSaveLoad} title="บันทึก/โหลดเกม หรือส่งออก JSON Snapshot">
-          💾 บันทึก/โหลด
+          💾 เซฟ
         </button>
         <button className="btn" onClick={onToggleMute} title={isMuted ? 'เปิดเสียงประกอบ' : 'ปิดเสียงประกอบ'}>
           {isMuted ? '🔇' : '🔊'}

@@ -38,7 +38,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   hoveredPos,
   onClose,
 }) => {
-  const cfg = getPresetConfig(state.hookPreset);
+  const cfg = getPresetConfig(state.hookPreset, state.customHookOverrides);
   const hoveredTile = hoveredPos ? getTile(state.map, hoveredPos.x, hoveredPos.y) : null;
   const inZoc = hoveredPos ? isTileInEnemyZOC(state, hoveredPos, state.activeForceId) : false;
   const areaBase = hoveredTile && hoveredTile.areaId !== -1 ? state.bases[hoveredTile.areaId] : null;

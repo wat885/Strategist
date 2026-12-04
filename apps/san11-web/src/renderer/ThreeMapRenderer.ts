@@ -546,16 +546,19 @@ export class ThreeMapRenderer implements IMapRenderer {
       this.staticGroup.add(peakMesh);
     }
 
-    // 3D Ink-Wash Conifer Pine Clusters on Forest Hexes
+    // 3D Ink-Wash Conifer Pine Clusters on Forest Hexes (1 tree/tile on 200x200 for 60fps!)
     if (forestTiles.length > 0) {
-      const treeGeo = new THREE.ConeGeometry(0.28, 0.92, 5);
+      const isHuge = count > 6000;
+      const offsets = isHuge
+        ? [[0.0, 0.0]]
+        : [
+            [-0.32, -0.22],
+            [0.32, -0.14],
+            [0.0, 0.30],
+          ];
+      const treeGeo = new THREE.ConeGeometry(isHuge ? 0.36 : 0.28, 0.92, 5);
       const treeMat = new THREE.MeshLambertMaterial({ color: 0x1e3c26 });
-      const treeMesh = new THREE.InstancedMesh(treeGeo, treeMat, forestTiles.length * 3);
-      const offsets = [
-        [-0.32, -0.22],
-        [0.32, -0.14],
-        [0.0, 0.30],
-      ];
+      const treeMesh = new THREE.InstancedMesh(treeGeo, treeMat, forestTiles.length * offsets.length);
       let ti = 0;
       for (const f of forestTiles) {
         for (const [ox, oz] of offsets) {
@@ -645,7 +648,19 @@ export class ThreeMapRenderer implements IMapRenderer {
       this.overlayGroup.add(cone);
     }
 
-    // 6. Hovered & Selected Hexes
+    // 6. 3D Hover Movement Path Waypoints
+    if (overlays.hoveredPath && overlays.hoveredPath.length >= 2) {
+      const pts: THREE.Vector3[] = overlays.hoveredPath.map((p) => {
+        const tile = state.map.tiles[p.y * state.map.width + p.x];
+        const { wx, wz } = hexToWorld(p.x, p.y);
+        return new THREE.Vector3(wx, (tile ? getTerrainHeight(tile.terrain) : 0.4) + 0.32, wz);
+      });
+      const lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
+      const lineMat = new THREE.LineBasicMaterial({ color: 0xfacc15 });
+      this.overlayGroup.add(new THREE.Line(lineGeo, lineMat));
+    }
+
+    // 7. Hovered & Selected Hexes
     if (overlays.hoveredPos) {
       addPlate(overlays.hoveredPos.x, overlays.hoveredPos.y, 0xffffff, 0.28, 0.07);
     }

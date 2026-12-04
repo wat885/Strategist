@@ -1,6 +1,7 @@
 import {
   areForcesHostile,
   buildCityFacility,
+  buildFieldStructure,
   computeReachableHexes,
   dispatchUnit,
   endTurn,
@@ -12,11 +13,14 @@ import {
   GameState,
   getAvailableTactics,
   getDerivedUnitStats,
+  getNeighbors,
+  getTile,
   hexDistance,
   moveUnit,
   ShipId,
   TACTIC_SPECS,
   TacticId,
+  TerrainId,
   WeaponId,
 } from '@san11/core';
 
@@ -76,13 +80,24 @@ export function runAiTurn(initialState: GameState): GameState {
       let bestMovePos = unit.pos;
       let bestMoveScore = -Infinity;
 
+      // Smart Logistics AI: if food is critically low (< 1000) or troops < 1200, retreat to nearest friendly base!
+      const needsRetreat = unit.food < 1000 || unit.troops < 1200;
+      const nearestFriendlyBase = needsRetreat
+        ? Object.values(state.bases)
+            .filter((b) => b.forceId === forceId)
+            .sort((a, b) => hexDistance(unit.pos, a.pos) - hexDistance(unit.pos, b.pos))[0]
+        : null;
+      const moveGoal = nearestFriendlyBase ? nearestFriendlyBase.pos : bestTargetPos;
+
       for (const idx of reachable.keys()) {
         const pos = fromIndex(state.map, idx);
         const tile = state.map.tiles[idx];
-        // Don't accidentally re-enter friendly base unless low on troops/food
-        if (tile.baseId !== -1 && unit.troops > 2000 && unit.food > 800) continue;
-        const dist = hexDistance(pos, bestTargetPos);
-        const score = -Math.abs(dist - preferredRange) * 10 - dist * 2;
+        // Don't accidentally re-enter friendly base unless retreating for resupply
+        if (!needsRetreat && tile.baseId !== -1) continue;
+        const dist = hexDistance(pos, moveGoal);
+        const score = needsRetreat
+          ? -dist * 15 + (tile.baseId !== -1 ? 50 : 0)
+          : -Math.abs(dist - preferredRange) * 10 - dist * 2;
         if (score > bestMoveScore) {
           bestMoveScore = score;
           bestMovePos = pos;
@@ -159,6 +174,31 @@ export function runAiTurn(initialState: GameState): GameState {
       }
     }
     if (attacked) continue;
+
+    // Strategic Field Engineering AI: if idle near frontline (3..5 hexes from enemy) and rich, build a Watchtower!
+    if (bestTargetDist >= 3 && bestTargetDist <= 5 && unit.gold >= 350) {
+      const existingTowers = Object.values(state.structures).filter(
+        (s) => s.forceId === forceId && s.type === 'watchtower'
+      ).length;
+      if (existingTowers < 3) {
+        const buildSpot = getNeighbors(state.map, unit.pos).find((p) => {
+          const t = getTile(state.map, p.x, p.y);
+          return (
+            t &&
+            t.unitId === -1 &&
+            t.baseId === -1 &&
+            t.structureId === -1 &&
+            t.terrain !== TerrainId.Cliff &&
+            t.terrain !== TerrainId.River &&
+            t.terrain !== TerrainId.Sea
+          );
+        });
+        if (buildSpot) {
+          const br = buildFieldStructure(state, unit.id, buildSpot, 'watchtower');
+          if (br.ok) state = br.state;
+        }
+      }
+    }
   }
 
   // 2. Strategic Base & Logistics AI (Build / Recruit / Dispatch Reinforcements)

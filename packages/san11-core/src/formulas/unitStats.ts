@@ -225,7 +225,7 @@ export function getDerivedUnitStats(
   unit: Unit,
   hookRegistry?: PKHookRegistry
 ): DerivedUnitStats {
-  const reg = hookRegistry ?? new PKHookRegistry(state.hookPreset);
+  const reg = hookRegistry ?? new PKHookRegistry(state.hookPreset, state.customHookOverrides);
   const officers = unit.officerIds
     .map((id) => state.persons[id])
     .filter((p): p is Person => Boolean(p));

@@ -294,10 +294,27 @@ export interface DebateState {
   result: 'ongoing' | 'player_win' | 'opponent_win';
 }
 
+export interface HistoricalEvent {
+  id: string;
+  title: string;
+  subtitle: string;
+  kind: 'historical' | 'season_good' | 'season_bad' | 'coalition';
+  description: string;
+  effectSummary: string;
+}
+
+export interface CommandRecord {
+  turn: number;
+  forceId: number;
+  action: string;
+  summary: string;
+}
+
 export interface GameState {
   scenarioId: string;
   scenarioTitle: string;
   hookPreset: HookPresetId;
+  customHookOverrides?: Record<string, number | boolean>;
   difficulty: 'normal' | 'hard' | 'super';
   turn: number;
   date: GameDate;
@@ -314,6 +331,9 @@ export interface GameState {
   diplomacy: DiplomacyRelation[];
   activeDuel: DuelState | null;
   activeDebate: DebateState | null;
+  pendingEvent: HistoricalEvent | null;
+  triggeredEventIds: string[];
+  commandHistory: CommandRecord[];
   logs: BattleLogEntry[];
   traces: FormulaTrace[];
   recentFX: FloatingFX[];
@@ -348,6 +368,7 @@ export interface ScenarioDefinition {
 export interface MapOverlayState {
   selectedPos: HexPos | null;
   hoveredPos: HexPos | null;
+  hoveredPath?: HexPos[];
   reachableHexes: Map<number, number>; // tileIndex -> remainingMove
   attackableHexes: Set<number>;
   showZocOverlay: boolean;

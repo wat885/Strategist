@@ -30,7 +30,8 @@ import {
   WeaponId,
   WindDirection,
 } from '../schema/enums.js';
-import { PKHookRegistry } from '../hooks/registry.js';
+import { HookPresetConfig, PKHookRegistry } from '../hooks/registry.js';
+import { evaluateCalendarEvents } from '../subsystems/events.js';
 import { createRngState, nextInt, rollPercent } from '../rng.js';
 import {
   areForcesHostile,
@@ -214,6 +215,7 @@ export function createGameFromScenario(
     scenarioId: scenario.id,
     scenarioTitle: scenario.title,
     hookPreset: preset,
+    customHookOverrides: {},
     difficulty: 'normal',
     turn: 1,
     date,
@@ -230,6 +232,9 @@ export function createGameFromScenario(
     diplomacy: structuredClone(scenario.diplomacy),
     activeDuel: null,
     activeDebate: null,
+    pendingEvent: null,
+    triggeredEventIds: [],
+    commandHistory: [],
     logs: [],
     traces: [],
     recentFX: [],
@@ -289,7 +294,7 @@ export function dispatchUnit(state: GameState, input: DispatchUnitInput): Comman
     officers.push(p);
   }
 
-  const reg = new PKHookRegistry(next.hookPreset);
+  const reg = new PKHookRegistry(next.hookPreset, next.customHookOverrides);
   const derived = computeFormationStats(officers, input.weaponId, force.researchedTechs, reg, {
     turn: next.turn,
   });
@@ -395,7 +400,7 @@ export function moveUnit(state: GameState, unitId: number, targetPos: HexPos): C
   if (unit.hasMoved || unit.actionDone) return { ok: false, message: 'ทัพนี้เดินแล้วในเทิร์นนี้', state };
   if (unit.status !== 'normal') return { ok: false, message: 'ทัพติดสถานะผิดปกติ ไม่สามารถเดินได้', state };
 
-  const reg = new PKHookRegistry(next.hookPreset);
+  const reg = new PKHookRegistry(next.hookPreset, next.customHookOverrides);
   const derived = getDerivedUnitStats(next, unit, reg);
   const { reachable } = computeReachableHexes(next, unit, derived.move);
   const targetIdx = toIndex(next.map, targetPos.x, targetPos.y);
@@ -592,7 +597,7 @@ export function executeAttack(
   const targetTile = getTile(next.map, targetPos.x, targetPos.y);
   if (!targetTile) return { ok: false, message: 'พิกัดไม่ถูกต้อง', state };
 
-  const reg = new PKHookRegistry(next.hookPreset);
+  const reg = new PKHookRegistry(next.hookPreset, next.customHookOverrides);
   const atkForce = next.forces[attacker.forceId];
   attacker.will = Math.max(0, attacker.will - tactic.willCost);
   attacker.actionDone = true;
@@ -832,7 +837,7 @@ export function executeStratagem(
   if (!tile) return { ok: false, message: 'พิกัดไม่ถูกต้อง', state };
   const targetUnit = tile.unitId !== -1 ? next.units[tile.unitId] : null;
 
-  const reg = new PKHookRegistry(next.hookPreset);
+  const reg = new PKHookRegistry(next.hookPreset, next.customHookOverrides);
   const evalRes = evaluateStratagem(next, caster, targetUnit, stratagemId, reg);
   if (caster.will < evalRes.willCost) {
     return { ok: false, message: `กำลังใจไม่พอ (ต้องการ ${evalRes.willCost})`, state };
@@ -1221,7 +1226,7 @@ function checkVictory(state: GameState): void {
  */
 export function endTurn(state: GameState): CommandResult {
   const next = cloneState(state);
-  const reg = new PKHookRegistry(next.hookPreset);
+  const reg = new PKHookRegistry(next.hookPreset, next.customHookOverrides);
   const activeId = next.activeForceId;
 
   // 1. Active force field structures (Watchtower auto-fire, Music Platform Will regen)
@@ -1399,6 +1404,13 @@ export function endTurn(state: GameState): CommandResult {
           pushLog(next, 'economy', `🌾 ${base.name} เก็บเกี่ยวข้าวประจำปี +${foodRes.food.toLocaleString()} เสบียง`, foodRes.trace);
         }
       }
+    }
+
+    // Evaluate Historical / Seasonal / Anti-Hegemon Coalition Events!
+    const evt = evaluateCalendarEvents(next);
+    if (evt) {
+      next.pendingEvent = evt;
+      pushLog(next, 'system', `${evt.title} — ${evt.effectSummary}`);
     }
   }
 
@@ -1690,4 +1702,70 @@ export function setBaseDistrictPolicy(
         : 'เขตส่งเสบียงขึ้นแนวหน้าอัตโนมัติ';
   pushLog(next, 'domestic', `🏛️ กำหนดนโยบายเขตปกครองให้ ${base.name} → [${label}]`);
   return { ok: true, message: `ตั้งค่า ${base.name} เป็น [${label}]`, state: next };
+}
+
+/**
+ * Update custom PKHookRegistry formula overrides live (SIRE-style Mod Editor).
+ */
+export function updateHookOverrides(
+  state: GameState,
+  overrides: Partial<HookPresetConfig>
+): CommandResult {
+  const next = cloneState(state);
+  const cleaned: Record<string, number | boolean> = { ...(next.customHookOverrides ?? {}) };
+  for (const [k, v] of Object.entries(overrides)) {
+    if (typeof v === 'number' || typeof v === 'boolean') {
+      cleaned[k] = v;
+    }
+  }
+  next.customHookOverrides = cleaned;
+  next.commandHistory.push({
+    turn: next.turn,
+    forceId: next.activeForceId,
+    action: 'updateHookOverrides',
+    summary: `ปรับสูตร PKHook (${Object.keys(overrides).length} ค่า)`,
+  });
+  pushLog(next, 'system', `⚙️ ปรับแต่งค่าสูตรคำนวณผ่าน PKHook Mod Editor (${Object.keys(overrides).length} พารามิเตอร์)`);
+  return { ok: true, message: 'บันทึกการปรับแต่งสูตร PKHook แล้ว', state: next };
+}
+
+export function resetHookOverrides(state: GameState): CommandResult {
+  const next = cloneState(state);
+  next.customHookOverrides = {};
+  pushLog(next, 'system', `♻️ รีเซ็ตค่าสูตร PKHook กลับเป็นค่ามาตรฐานของ [${next.hookPreset}]`);
+  return { ok: true, message: 'รีเซ็ตสูตรกลับเป็นค่ามาตรฐานแล้ว', state: next };
+}
+
+export function dismissPendingEvent(state: GameState): GameState {
+  const next = cloneState(state);
+  next.pendingEvent = null;
+  return next;
+}
+
+/**
+ * Create a game with custom Human-controlled forces (Any-Faction or Hot-Seat!) & Difficulty.
+ */
+export function createConfiguredGame(
+  scenario: ScenarioDefinition,
+  options: {
+    preset: HookPresetId;
+    difficulty: 'normal' | 'hard' | 'super';
+    humanForceIds: number[];
+  }
+): GameState {
+  const state = createGameFromScenario(scenario, options.preset);
+  state.difficulty = options.difficulty;
+  for (const f of Object.values(state.forces)) {
+    f.isAI = !options.humanForceIds.includes(f.id);
+  }
+  // Start turn order on the first human-controlled force so player plays immediately!
+  const firstHuman = options.humanForceIds.find((id) => Boolean(state.forces[id]));
+  if (firstHuman !== undefined) {
+    state.activeForceId = firstHuman;
+    state.forceOrder = [
+      firstHuman,
+      ...state.forceOrder.filter((id) => id !== firstHuman),
+    ];
+  }
+  return state;
 }
