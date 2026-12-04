@@ -93,9 +93,18 @@ function parseHexColor(hex: string): number {
   return parseInt(hex.replace('#', ''), 16) || 0xcccccc;
 }
 
+interface ActiveFloatingFX {
+  container: Container;
+  ring: Graphics;
+  startY: number;
+  elapsedMs: number;
+  durationMs: number;
+}
+
 /**
  * PixiJS v8 WebGL 2.5D Ink-Wash Map Renderer implementing IMapRenderer.
- * Designed for smooth 60 FPS panning/zooming on maps up to 200x200 hexes.
+ * Designed for smooth 60 FPS panning/zooming on maps up to 200x200 hexes,
+ * with animated floating combat numbers & impact rings.
  */
 export class PixiMapRenderer implements IMapRenderer {
   private app: Application | null = null;
@@ -104,6 +113,9 @@ export class PixiMapRenderer implements IMapRenderer {
   private terrainLayer = new Graphics();
   private overlayLayer = new Graphics();
   private entityLayer = new Container();
+  private fxLayer = new Container();
+  private activeFX: ActiveFloatingFX[] = [];
+  private seenFxIds = new Set<string>();
 
   private camera: MapCameraState = { x: 0, y: 0, zoom: 1.0 };
   private isDragging = false;
@@ -137,7 +149,33 @@ export class PixiMapRenderer implements IMapRenderer {
     this.world.addChild(this.terrainLayer);
     this.world.addChild(this.overlayLayer);
     this.world.addChild(this.entityLayer);
+    this.world.addChild(this.fxLayer);
     app.stage.addChild(this.world);
+
+    // 60 FPS Ticker for smooth Floating Damage / Crit / Fire animations
+    app.ticker.add((ticker) => {
+      const dt = ticker.deltaMS;
+      for (let i = this.activeFX.length - 1; i >= 0; i--) {
+        const fx = this.activeFX[i];
+        fx.elapsedMs += dt;
+        const t = Math.min(1, fx.elapsedMs / fx.durationMs);
+        const easeOut = 1 - Math.pow(1 - t, 3);
+
+        fx.container.y = fx.startY - easeOut * 34;
+        fx.container.alpha = t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3;
+
+        // Expanding impact ring fades quickly
+        const ringT = Math.min(1, fx.elapsedMs / 420);
+        fx.ring.scale.set(0.5 + ringT * 1.35);
+        fx.ring.alpha = Math.max(0, 0.85 * (1 - ringT));
+
+        if (t >= 1) {
+          this.fxLayer.removeChild(fx.container);
+          fx.container.destroy({ children: true });
+          this.activeFX.splice(i, 1);
+        }
+      }
+    });
 
     this.bindInputEvents(app.canvas);
     this.applyCameraTransform();
@@ -190,6 +228,58 @@ export class PixiMapRenderer implements IMapRenderer {
 
     this.renderOverlays(state, overlays);
     this.renderEntities(state);
+    this.spawnPendingFX(state);
+  }
+
+  private spawnPendingFX(state: GameState): void {
+    // On first sync, mark any pre-existing FX as seen so loading a save doesn't replay old hits
+    if (this.seenFxIds.size === 0 && state.recentFX.length > 0 && state.turn > 1) {
+      for (const fx of state.recentFX) this.seenFxIds.add(fx.id);
+      return;
+    }
+
+    for (const fx of state.recentFX) {
+      if (this.seenFxIds.has(fx.id)) continue;
+      this.seenFxIds.add(fx.id);
+      if (this.seenFxIds.size > 200) {
+        const first = this.seenFxIds.values().next().value;
+        if (first) this.seenFxIds.delete(first);
+      }
+
+      const { px, py } = hexToPixel(fx.pos.x, fx.pos.y);
+      const container = new Container();
+      container.position.set(px, py - 14);
+
+      const ringColor = parseHexColor(fx.color);
+      const ring = new Graphics();
+      ring.circle(0, 14, fx.kind === 'crit' ? 22 : 16).stroke({
+        width: fx.kind === 'crit' ? 3 : 2,
+        color: ringColor,
+      });
+      container.addChild(ring);
+
+      const label = new Text({
+        text: fx.text,
+        style: {
+          fontFamily: 'Noto Sans Thai, sans-serif',
+          fontSize: fx.kind === 'crit' || fx.kind === 'capture' ? 14 : 12,
+          fill: fx.color,
+          fontWeight: '700',
+          stroke: { color: '#090b0e', width: 3.5 },
+        },
+      });
+      label.anchor.set(0.5);
+      container.addChild(label);
+
+      this.fxLayer.addChild(container);
+      this.activeFX.push({
+        container,
+        ring,
+        startY: py - 14,
+        elapsedMs: 0,
+        durationMs: fx.kind === 'crit' || fx.kind === 'capture' ? 1550 : 1200,
+      });
+    }
   }
 
   private applyCameraTransform(): void {

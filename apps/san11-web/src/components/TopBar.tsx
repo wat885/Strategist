@@ -14,12 +14,15 @@ interface TopBarProps {
   showTerritory: boolean;
   showGrid: boolean;
   showInspector: boolean;
+  isMuted: boolean;
   onToggleZoc: () => void;
   onToggleTerritory: () => void;
   onToggleGrid: () => void;
   onToggleInspector: () => void;
+  onToggleMute: () => void;
   onSwitchPreset: (preset: HookPresetId) => void;
   onOpenTechTree: () => void;
+  onOpenSaveLoad: () => void;
   onEndTurn: () => void;
   onFocusCapital: () => void;
 }
@@ -30,12 +33,15 @@ export const TopBar: React.FC<TopBarProps> = ({
   showTerritory,
   showGrid,
   showInspector,
+  isMuted,
   onToggleZoc,
   onToggleTerritory,
   onToggleGrid,
   onToggleInspector,
+  onToggleMute,
   onSwitchPreset,
   onOpenTechTree,
+  onOpenSaveLoad,
   onEndTurn,
   onFocusCapital,
 }) => {
@@ -70,11 +76,17 @@ export const TopBar: React.FC<TopBarProps> = ({
         )}
         <div className="pill pill-gold">⚡ AP {activeForce?.ap ?? 0}/{activeForce?.maxAp ?? 255}</div>
         <div className="pill" style={{ color: '#7dd3fc' }}>🔬 TP {activeForce?.tp ?? 0}</div>
-        <button className="btn" onClick={onOpenTechTree} title="วิจัยเทคโนโลยี 32 สาย">
+        <button className="btn" onClick={onOpenTechTree} title="วิจัยเทคโนโลยี">
           📜 วิจัย Tech
         </button>
         <button className="btn" onClick={onFocusCapital} title="กลับไปยังฐานหลัก">
           🧭 ฐานหลัก
+        </button>
+        <button className="btn" onClick={onOpenSaveLoad} title="บันทึก/โหลดเกม หรือส่งออก JSON Snapshot">
+          💾 บันทึก/โหลด
+        </button>
+        <button className="btn" onClick={onToggleMute} title={isMuted ? 'เปิดเสียงประกอบ' : 'ปิดเสียงประกอบ'}>
+          {isMuted ? '🔇' : '🔊'}
         </button>
       </div>
 

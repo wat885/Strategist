@@ -39,6 +39,10 @@ import { InspectorPanel } from './components/InspectorPanel.js';
 import { UnitCommandPanel, UnitTargetingMode } from './components/UnitCommandPanel.js';
 import { BaseCommandPanel } from './components/BaseCommandPanel.js';
 import { TechTreeModal } from './components/TechTreeModal.js';
+import { ActionPreviewTooltip } from './components/ActionPreviewTooltip.js';
+import { SaveLoadModal } from './components/SaveLoadModal.js';
+import { soundEngine } from './audio/soundEngine.js';
+import { saveGameToSlot } from './storage/saveManager.js';
 
 export const App: React.FC = () => {
   const [state, setState] = useState<GameState>(() =>
@@ -52,6 +56,8 @@ export const App: React.FC = () => {
   const [showGrid, setShowGrid] = useState(true);
   const [showInspector, setShowInspector] = useState(true);
   const [showTechTree, setShowTechTree] = useState(false);
+  const [showSaveLoad, setShowSaveLoad] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -136,6 +142,12 @@ export const App: React.FC = () => {
     if (selectedUnit && targeting.kind !== 'idle') {
       if (targeting.kind === 'attack' && overlays.attackableHexes.has(idx)) {
         const res = executeAttack(state, selectedUnit.id, pos, targeting.tacticId);
+        if (res.ok) {
+          const hadCrit = res.state.recentFX.some((f) => f.kind === 'crit');
+          const hadFire = res.state.recentFX.some((f) => f.kind === 'fire');
+          if (hadFire) soundEngine.playFire();
+          else soundEngine.playAttack(hadCrit);
+        }
         setState(res.state);
         setTargeting({ kind: 'idle' });
         if (!res.ok) flashToast(res.message);
@@ -143,6 +155,10 @@ export const App: React.FC = () => {
       }
       if (targeting.kind === 'stratagem' && overlays.attackableHexes.has(idx)) {
         const res = executeStratagem(state, selectedUnit.id, pos, targeting.stratagemId);
+        if (res.ok) {
+          if (targeting.stratagemId === 'fire') soundEngine.playFire();
+          else soundEngine.playStratagem(!res.message.includes('ล้มเหลว') && !res.message.includes('สะท้อน'));
+        }
         setState(res.state);
         setTargeting({ kind: 'idle' });
         if (!res.ok) flashToast(res.message);
@@ -150,6 +166,7 @@ export const App: React.FC = () => {
       }
       if (targeting.kind === 'buildStructure' && overlays.attackableHexes.has(idx)) {
         const res = buildFieldStructure(state, selectedUnit.id, pos, targeting.structureType);
+        if (res.ok) soundEngine.playBuild();
         setState(res.state);
         setTargeting({ kind: 'idle' });
         flashToast(res.message);
@@ -162,6 +179,7 @@ export const App: React.FC = () => {
     if (selectedUnit && targeting.kind === 'idle' && overlays.reachableHexes.has(idx)) {
       const res = moveUnit(state, selectedUnit.id, pos);
       if (res.ok) {
+        soundEngine.playMarch();
         setState(res.state);
         setSelectedPos(res.state.units[selectedUnit.id] ? pos : null);
         return;
@@ -170,6 +188,7 @@ export const App: React.FC = () => {
     }
 
     // 3. Otherwise select the clicked hex
+    soundEngine.playClick();
     setSelectedPos(pos);
     setTargeting({ kind: 'idle' });
   };
@@ -202,8 +221,9 @@ export const App: React.FC = () => {
     rendererRef.current?.syncState(state, overlays);
   }, [state, overlays]);
 
-  // End Turn + Automated AI Turns for Cao Cao & Sun Quan
+  // End Turn + Automated AI Turns for Cao Cao & Sun Quan + Auto-Save
   const handleEndTurn = () => {
+    soundEngine.playTurnDrum();
     setTargeting({ kind: 'idle' });
     let next = endTurn(state).state;
     let safety = 0;
@@ -216,11 +236,13 @@ export const App: React.FC = () => {
       safety++;
     }
     setState(next);
-    flashToast(`เข้าสู่เทิร์นที่ ${next.turn} (${next.forces[next.activeForceId]?.shortName})`);
+    saveGameToSlot('autosave', next);
+    flashToast(`เข้าสู่เทิร์นที่ ${next.turn} (${next.forces[next.activeForceId]?.shortName}) · บันทึกอัตโนมัติแล้ว`);
   };
 
   const handleDispatch = (input: DispatchUnitInput) => {
     const res = dispatchUnit(state, input);
+    if (res.ok) soundEngine.playMarch();
     setState(res.state);
     flashToast(res.message);
   };
@@ -236,32 +258,52 @@ export const App: React.FC = () => {
       return;
     }
     const res = buildCityFacility(state, baseId, freeSlot, facilityType);
+    if (res.ok) soundEngine.playBuild();
     setState(res.state);
     flashToast(res.message);
   };
 
   const handleDomestic = (baseId: number, action: DomesticCommand, officerId: number) => {
     const res = executeDomesticAction(state, baseId, action, officerId);
+    if (res.ok) soundEngine.playBuild();
     setState(res.state);
     flashToast(res.message);
   };
 
   const handleTradeRice = (baseId: number, mode: 'buy_food' | 'sell_food', amount: number) => {
     const res = tradeRice(state, baseId, mode, amount);
+    if (res.ok) soundEngine.playClick();
     setState(res.state);
     flashToast(res.message);
   };
 
   const handleResearch = (techId: TechId) => {
     const res = researchTech(state, state.activeForceId, techId);
+    if (res.ok) soundEngine.playStratagem(true);
     setState(res.state);
     flashToast(res.message);
   };
 
   const handleSwitchPreset = (preset: HookPresetId) => {
     const res = setHookPreset(state, preset);
+    soundEngine.playClick();
     setState(res.state);
     flashToast(`สลับสูตรคำนวณเป็น [${preset}]`);
+  };
+
+  const handleToggleMute = () => {
+    const nextMuted = soundEngine.toggleMute();
+    setIsMuted(nextMuted);
+    flashToast(nextMuted ? 'ปิดเสียงประกอบแล้ว' : 'เปิดเสียงประกอบแล้ว');
+  };
+
+  const handleResetScenario = () => {
+    const fresh = createGameFromScenario(createJingzhouRedCliffsScenario(), state.hookPreset);
+    setState(fresh);
+    setSelectedPos({ x: 23, y: 29 });
+    setTargeting({ kind: 'idle' });
+    rendererRef.current?.focusHex({ x: 23, y: 26 });
+    flashToast('เริ่มฉากศึกเกงจิ๋ว–เซ็กเพ็กใหม่เรียบร้อย');
   };
 
   return (
@@ -272,12 +314,15 @@ export const App: React.FC = () => {
         showTerritory={showTerritory}
         showGrid={showGrid}
         showInspector={showInspector}
+        isMuted={isMuted}
         onToggleZoc={() => setShowZoc((v) => !v)}
         onToggleTerritory={() => setShowTerritory((v) => !v)}
         onToggleGrid={() => setShowGrid((v) => !v)}
         onToggleInspector={() => setShowInspector((v) => !v)}
+        onToggleMute={handleToggleMute}
         onSwitchPreset={handleSwitchPreset}
         onOpenTechTree={() => setShowTechTree(true)}
+        onOpenSaveLoad={() => setShowSaveLoad(true)}
         onEndTurn={handleEndTurn}
         onFocusCapital={() => rendererRef.current?.focusHex(state.bases[1].pos)}
       />
@@ -302,6 +347,16 @@ export const App: React.FC = () => {
             </button>
           </div>
         )}
+
+        {/* Live Pre-Action Combat / Stratagem / ZOC Preview Card */}
+        <ActionPreviewTooltip
+          state={state}
+          selectedUnit={selectedUnit}
+          hoveredPos={hoveredPos}
+          targeting={targeting}
+          reachableHexes={overlays.reachableHexes}
+          attackableHexes={overlays.attackableHexes}
+        />
 
         {/* Contextual Left Command Panel (Unit or Base) */}
         {selectedUnit && (
@@ -372,6 +427,36 @@ export const App: React.FC = () => {
             onResearch={handleResearch}
             onClose={() => setShowTechTree(false)}
           />
+        )}
+
+        {showSaveLoad && (
+          <SaveLoadModal
+            state={state}
+            onLoadState={(loaded, msg) => {
+              setState(loaded);
+              setSelectedPos(null);
+              setTargeting({ kind: 'idle' });
+              flashToast(msg);
+            }}
+            onResetScenario={handleResetScenario}
+            onClose={() => setShowSaveLoad(false)}
+          />
+        )}
+
+        {state.winnerForceId !== null && (
+          <div className="modal-backdrop">
+            <div className="modal-card" style={{ width: 'min(460px, 90vw)', textAlign: 'center', padding: 20 }}>
+              <h2 style={{ fontFamily: 'var(--font-serif)', color: 'var(--gold-bright)', marginBottom: 8 }}>
+                🏆 จบศึกสมรภูมิเกงจิ๋ว–เซ็กเพ็ก!
+              </h2>
+              <p style={{ color: '#e2e8f0', marginBottom: 16 }}>
+                ผู้พิชิต: <strong>{state.forces[state.winnerForceId]?.name}</strong> (รวม {state.turn} เทิร์น)
+              </p>
+              <button className="btn btn-primary" onClick={handleResetScenario}>
+                🔄 เริ่มสมรภูมิใหม่
+              </button>
+            </div>
+          </div>
         )}
       </main>
     </div>
