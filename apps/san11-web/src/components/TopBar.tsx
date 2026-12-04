@@ -10,11 +10,13 @@ const WIND_ARROWS = ['→ ตะวันออก', '↘ ตอ./ใต้', '�
 
 interface TopBarProps {
   state: GameState;
+  rendererMode: 'pixi25d' | 'three3d';
   showZoc: boolean;
   showTerritory: boolean;
   showGrid: boolean;
   showInspector: boolean;
   isMuted: boolean;
+  onToggleRendererMode: () => void;
   onToggleZoc: () => void;
   onToggleTerritory: () => void;
   onToggleGrid: () => void;
@@ -30,11 +32,13 @@ interface TopBarProps {
 
 export const TopBar: React.FC<TopBarProps> = ({
   state,
+  rendererMode,
   showZoc,
   showTerritory,
   showGrid,
   showInspector,
   isMuted,
+  onToggleRendererMode,
   onToggleZoc,
   onToggleTerritory,
   onToggleGrid,
@@ -108,6 +112,14 @@ export const TopBar: React.FC<TopBarProps> = ({
             </option>
           ))}
         </select>
+
+        <button
+          className={`btn ${rendererMode === 'three3d' ? 'btn-active' : ''}`}
+          onClick={onToggleRendererMode}
+          title="สลับ Renderer ระหว่าง PixiJS 2.5D กับ Three.js 3D หมุนกล้อง 360° (ผ่าน IMapRenderer)"
+        >
+          {rendererMode === 'three3d' ? '🏔️ โหมด 3D' : '🗺️ โหมด 2.5D'}
+        </button>
 
         <button className={`btn ${showZoc ? 'btn-active' : ''}`} onClick={onToggleZoc}>
           ZOC

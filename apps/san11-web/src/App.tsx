@@ -53,6 +53,7 @@ import {
 import { createJingzhouRedCliffsScenario } from '@san11/data';
 import { runAiTurn, runPlayerDistrictAutomation } from '@san11/ai';
 import { PixiMapRenderer } from './renderer/PixiMapRenderer.js';
+import { ThreeMapRenderer } from './renderer/ThreeMapRenderer.js';
 import { TopBar } from './components/TopBar.js';
 import { Minimap } from './components/Minimap.js';
 import { InspectorPanel } from './components/InspectorPanel.js';
@@ -74,6 +75,7 @@ export const App: React.FC = () => {
   const [selectedPos, setSelectedPos] = useState<HexPos | null>({ x: 23, y: 29 }); // Guan Yu vanguard!
   const [hoveredPos, setHoveredPos] = useState<HexPos | null>(null);
   const [targeting, setTargeting] = useState<UnitTargetingMode>({ kind: 'idle' });
+  const [rendererMode, setRendererMode] = useState<'pixi25d' | 'three3d'>('pixi25d');
   const [showZoc, setShowZoc] = useState(true);
   const [showTerritory, setShowTerritory] = useState(false);
   const [showGrid, setShowGrid] = useState(true);
@@ -255,11 +257,18 @@ export const App: React.FC = () => {
     setTargeting({ kind: 'idle' });
   };
 
-  // Mount PixiJS v8 Renderer once via IMapRenderer interface
+  // Keep latest state/overlays in refs so hot-swapping PixiJS 2.5D <-> Three.js 3D syncs immediately
+  const latestStateRef = useRef(state);
+  latestStateRef.current = state;
+  const latestOverlaysRef = useRef(overlays);
+  latestOverlaysRef.current = overlays;
+
+  // Mount active IMapRenderer (PixiJS v8 2.5D or Three.js Full 3D) seamlessly!
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
-    const renderer = new PixiMapRenderer();
+    const renderer: IMapRenderer =
+      rendererMode === 'three3d' ? new ThreeMapRenderer() : new PixiMapRenderer();
     rendererRef.current = renderer;
 
     let cancelled = false;
@@ -267,8 +276,8 @@ export const App: React.FC = () => {
       if (cancelled) return;
       renderer.setOnHexClick((pos) => clickHandlerRef.current(pos));
       renderer.setOnHexHover((pos) => setHoveredPos(pos));
-      // Focus camera on Red Cliffs / Yangtze frontline!
-      renderer.focusHex({ x: 23, y: 26 });
+      renderer.syncState(latestStateRef.current, latestOverlaysRef.current);
+      renderer.focusHex(latestOverlaysRef.current.selectedPos ?? { x: 23, y: 26 });
     });
 
     return () => {
@@ -276,7 +285,7 @@ export const App: React.FC = () => {
       renderer.unmount();
       rendererRef.current = null;
     };
-  }, []);
+  }, [rendererMode]);
 
   // Sync state & overlays to active IMapRenderer
   useEffect(() => {
@@ -472,11 +481,24 @@ export const App: React.FC = () => {
     <div className="app-shell">
       <TopBar
         state={state}
+        rendererMode={rendererMode}
         showZoc={showZoc}
         showTerritory={showTerritory}
         showGrid={showGrid}
         showInspector={showInspector}
         isMuted={isMuted}
+        onToggleRendererMode={() => {
+          soundEngine.playClick();
+          setRendererMode((m) => {
+            const nextMode = m === 'pixi25d' ? 'three3d' : 'pixi25d';
+            flashToast(
+              nextMode === 'three3d'
+                ? '🏔️ สลับเป็นโหมด Three.js 3D (คลิกขวาค้าง+ลาก หรือ Q/E หมุนกล้อง 360°)'
+                : '🗺️ สลับกลับเป็นโหมด PixiJS 2.5D'
+            );
+            return nextMode;
+          });
+        }}
         onToggleZoc={() => setShowZoc((v) => !v)}
         onToggleTerritory={() => setShowTerritory((v) => !v)}
         onToggleGrid={() => setShowGrid((v) => !v)}
@@ -573,7 +595,9 @@ export const App: React.FC = () => {
               📜 บันทึกสมรภูมิ ({state.scenarioTitle})
             </span>
             <span style={{ fontSize: 10.5, color: '#a8a29e' }}>
-              ลากเมาส์เลื่อนแผนที่ · ล้อเมาส์ซูม
+              {rendererMode === 'three3d'
+                ? 'ลากซ้ายเลื่อน · ลากขวา/Q-E หมุน 360° · ล้อเมาส์ซูม'
+                : 'ลากเมาส์เลื่อนแผนที่ · ล้อเมาส์ซูม'}
             </span>
           </div>
           <div className="panel-body" style={{ padding: '6px 10px', gap: 2 }}>
