@@ -43,24 +43,31 @@ body,
   overflow: hidden;
 }
 
-/* ==================== TOP BAR ==================== */
+/* ==================== TOP BAR (2-Row Responsive Header) ==================== */
 .top-bar {
-  height: 52px;
   background: linear-gradient(180deg, #1b1f26 0%, #13161b 100%);
   border-bottom: 1px solid var(--border-gold);
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 12px;
-  gap: 10px;
+  flex-direction: column;
+  padding: 5px 12px;
+  gap: 5px;
   z-index: 30;
   flex-shrink: 0;
+}
+
+.top-bar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .top-group {
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .brand-badge {
@@ -172,8 +179,8 @@ body,
 .main-viewport {
   position: relative;
   flex: 1;
+  min-height: 0;
   width: 100%;
-  height: calc(100vh - 52px);
   overflow: hidden;
 }
 
