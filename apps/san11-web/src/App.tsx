@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  absorbCityFacilities,
   areForcesHostile,
   buildCityFacility,
   buildFieldStructure,
@@ -241,12 +240,6 @@ export const App: React.FC = () => {
     flashToast(res.message);
   };
 
-  const handleAbsorb = (baseId: number, targetId: number, sacrificeId: number) => {
-    const res = absorbCityFacilities(state, baseId, targetId, sacrificeId);
-    setState(res.state);
-    flashToast(res.message);
-  };
-
   const handleDomestic = (baseId: number, action: DomesticCommand, officerId: number) => {
     const res = executeDomesticAction(state, baseId, action, officerId);
     setState(res.state);
@@ -330,7 +323,6 @@ export const App: React.FC = () => {
             base={selectedBase}
             onDispatch={handleDispatch}
             onBuildFacility={handleBuildFacility}
-            onAbsorbFacilities={handleAbsorb}
             onDomestic={handleDomestic}
             onTradeRice={handleTradeRice}
             onClose={() => setSelectedPos(null)}

@@ -66,7 +66,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             </span>
           </div>
           <div className="trace-step">
-            <span className="trace-expr">FUNC_206 神算 Cap / FUNC_152 เสบียง</span>
+            <span className="trace-expr">FUNC_206 เทพหยั่งรู้ Cap / FUNC_152 เสบียง</span>
             <span className="trace-val">
               {cfg.divineStrategyCap}% / {cfg.foodPer1000Troops} per 1k
             </span>

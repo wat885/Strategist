@@ -21,7 +21,6 @@ interface BaseCommandPanelProps {
   base: Base;
   onDispatch: (input: DispatchUnitInput) => void;
   onBuildFacility: (baseId: number, facilityType: FacilityType) => void;
-  onAbsorbFacilities: (baseId: number, targetId: number, sacrificeId: number) => void;
   onDomestic: (baseId: number, action: DomesticCommand, officerId: number) => void;
   onTradeRice: (baseId: number, mode: 'buy_food' | 'sell_food', amount: number) => void;
   onClose: () => void;
@@ -43,7 +42,6 @@ export const BaseCommandPanel: React.FC<BaseCommandPanelProps> = ({
   base,
   onDispatch,
   onBuildFacility,
-  onAbsorbFacilities,
   onDomestic,
   onTradeRice,
   onClose,
@@ -91,24 +89,6 @@ export const BaseCommandPanel: React.FC<BaseCommandPanelProps> = ({
     });
   };
 
-  // Detect available PUK Lv.1 -> Lv.2 -> Lv.3 Absorption pairs!
-  const baseFacilities = base.facilityIds.map((id) => state.facilities[id]).filter(Boolean);
-  const absorbPairs: Array<{ targetId: number; sacrificeId: number; label: string }> = [];
-  for (let i = 0; i < baseFacilities.length; i++) {
-    for (let j = i + 1; j < baseFacilities.length; j++) {
-      const a = baseFacilities[i];
-      const b = baseFacilities[j];
-      if (a.type === b.type && FACILITY_SPECS[a.type].canAbsorb && a.level < 3) {
-        absorbPairs.push({
-          targetId: a.id,
-          sacrificeId: b.id,
-          label: `รวมร่าง ${FACILITY_SPECS[a.type].nameTh} (Lv.${a.level} → Lv.${a.level + 1})`,
-        });
-        break;
-      }
-    }
-  }
-
   const freeSlotsCount = base.devSlots.filter((pos) => {
     const t = state.map.tiles[pos.y * state.map.width + pos.x];
     return t && t.facilityId === -1;
@@ -121,7 +101,7 @@ export const BaseCommandPanel: React.FC<BaseCommandPanelProps> = ({
       <div className="panel-header">
         <div>
           <div className="panel-title">
-            🏯 {base.name} ({base.chineseName}) · {baseTypeLabel}
+            🏯 {base.name} · {baseTypeLabel}
           </div>
           <div style={{ fontSize: 11, color: '#a8a29e' }}>
             {force?.name} · HP {base.hp}/{base.maxHp} · อัตราข้าว 1:{base.riceRate}
@@ -175,7 +155,7 @@ export const BaseCommandPanel: React.FC<BaseCommandPanelProps> = ({
                 style={{ flex: 1 }}
                 onClick={() => setTab('develop')}
               >
-                🏗️ พัฒนา/PUK
+                🏗️ พัฒนาเมือง
               </button>
               <button
                 className={`btn ${tab === 'domestic' ? 'btn-active' : ''}`}
@@ -218,7 +198,7 @@ export const BaseCommandPanel: React.FC<BaseCommandPanelProps> = ({
                             </span>
                           </div>
                           <span className="skill-badge">
-                            {SKILL_CATALOG[p.skillId].kanji} {relText}
+                            {SKILL_CATALOG[p.skillId].nameTh} {relText}
                           </span>
                         </button>
                       );
@@ -304,25 +284,8 @@ export const BaseCommandPanel: React.FC<BaseCommandPanelProps> = ({
             {tab === 'develop' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
                 <div style={{ fontSize: 11.5, color: '#e5c07b' }}>
-                  ช่องพัฒนาว่าง: {freeSlotsCount} / {base.devSlots.length} ช่อง
+                  ช่องพัฒนาว่าง: {freeSlotsCount} / {base.devSlots.length} ช่อง (ระดับเดียว ไม่ต้องอัปเกรด)
                 </div>
-
-                {absorbPairs.length > 0 && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                    <div style={{ fontSize: 11, color: '#4ade80', fontWeight: 600 }}>
-                      ⬆️ PUK รวมร่างสิ่งปลูกสร้าง (20 AP, 150 ทอง):
-                    </div>
-                    {absorbPairs.map((pair, idx) => (
-                      <button
-                        key={idx}
-                        className="btn btn-jade"
-                        onClick={() => onAbsorbFacilities(base.id, pair.targetId, pair.sacrificeId)}
-                      >
-                        {pair.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
 
                 {base.type === 'city' ? (
                   <div className="action-list">

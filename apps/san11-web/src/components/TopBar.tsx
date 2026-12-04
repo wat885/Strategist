@@ -46,7 +46,7 @@ export const TopBar: React.FC<TopBarProps> = ({
     <header className="top-bar">
       <div className="top-group">
         <div className="brand-badge">
-          <span>三國志XI · San11-RE</span>
+          <span>สามก๊ก XI · San11-RE</span>
           <span className="brand-tag">v2 Clean-Room</span>
         </div>
         <div className="pill pill-gold">📅 {formatDateLabel(state.date)}</div>

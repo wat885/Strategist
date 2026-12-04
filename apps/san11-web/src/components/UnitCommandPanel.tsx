@@ -118,7 +118,7 @@ export const UnitCommandPanel: React.FC<UnitCommandPanelProps> = ({
               <div key={pid} className="officer-chip">
                 <div>
                   <strong style={{ fontSize: 12 }}>
-                    {i === 0 ? '👑' : '↳'} {p.name} ({p.chineseName})
+                    {i === 0 ? '👑' : '↳'} {p.name}
                   </strong>
                   <div style={{ fontSize: 10.5, color: '#a8a29e' }}>
                     นำ {p.stats.lead} · รบ {p.stats.war} · ปัญญา {p.stats.int}
@@ -126,7 +126,7 @@ export const UnitCommandPanel: React.FC<UnitCommandPanelProps> = ({
                 </div>
                 {p.skillId !== 'none' && (
                   <span className="skill-badge" title={sk.summary}>
-                    {sk.kanji} {sk.nameTh}
+                    {sk.nameTh}
                   </span>
                 )}
               </div>

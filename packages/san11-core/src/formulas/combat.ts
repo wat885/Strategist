@@ -92,34 +92,34 @@ export function evaluateCritTrigger(
   const isTactic = tacticId !== 'normal_melee' && tacticId !== 'normal_ranged';
 
   if (skills.includes('godOfWar') && atkStats.effWar > defStats.effWar) {
-    return { guaranteedCrit: true, critChance: 100, reason: 'สกิล เทพสงคราม (神将)' };
+    return { guaranteedCrit: true, critChance: 100, reason: 'สกิล เทพสงคราม' };
   }
   if (skills.includes('flyingGeneral') && atkStats.effWar > defStats.effWar) {
-    return { guaranteedCrit: true, critChance: 100, reason: 'สกิล ขุนพลเหิน (飛将)' };
+    return { guaranteedCrit: true, critChance: 100, reason: 'สกิล ขุนพลเหิน' };
   }
   if (
     skills.includes('fightingGod') &&
     (weapon === WeaponId.Spear || weapon === WeaponId.Halberd)
   ) {
-    return { guaranteedCrit: true, critChance: 100, reason: 'สกิล เทพนักรบ (闘神)' };
+    return { guaranteedCrit: true, critChance: 100, reason: 'สกิล เทพนักรบ' };
   }
   if (skills.includes('braveGeneral') && isTactic && atkStats.effWar > defStats.effWar) {
-    return { guaranteedCrit: true, critChance: 100, reason: 'สกิล ขุนพลกล้า (勇将)' };
+    return { guaranteedCrit: true, critChance: 100, reason: 'สกิล ขุนพลกล้า' };
   }
   if (skills.includes('spearGod') && weapon === WeaponId.Spear && isTactic) {
-    return { guaranteedCrit: true, critChance: 100, reason: 'สกิล เทพหอก (槍神)' };
+    return { guaranteedCrit: true, critChance: 100, reason: 'สกิล เทพหอก' };
   }
   if (skills.includes('halberdGod') && weapon === WeaponId.Halberd && isTactic) {
-    return { guaranteedCrit: true, critChance: 100, reason: 'สกิล เทพง้าว (戟神)' };
+    return { guaranteedCrit: true, critChance: 100, reason: 'สกิล เทพง้าว' };
   }
   if (skills.includes('bowGod') && weapon === WeaponId.Bow && isTactic) {
-    return { guaranteedCrit: true, critChance: 100, reason: 'สกิล เทพธนู (弓神)' };
+    return { guaranteedCrit: true, critChance: 100, reason: 'สกิล เทพธนู' };
   }
   if (skills.includes('cavGod') && weapon === WeaponId.Cavalry && isTactic) {
-    return { guaranteedCrit: true, critChance: 100, reason: 'สกิล เทพม้า (騎神)' };
+    return { guaranteedCrit: true, critChance: 100, reason: 'สกิล เทพม้าศึก' };
   }
   if (skills.includes('whiteHorse') && weapon === WeaponId.Cavalry && isTactic) {
-    return { guaranteedCrit: true, critChance: 100, reason: 'สกิล ม้าขาว (白馬)' };
+    return { guaranteedCrit: true, critChance: 100, reason: 'สกิล อาชาขาว' };
   }
 
   // Base crit chance scales lightly with WAR gap
@@ -439,7 +439,7 @@ export function computeCaptureChance(
     steps.push({ label: 'ใกล้ฐานตนเอง', expression: 'หนีกลับเข้าเมืองได้ทัน', value: '0%' });
   } else if (atkStats.skills.includes('capture')) {
     chance = 100;
-    steps.push({ label: 'สกิล จับเป็น (捕縛)', expression: 'จับกุมขุนพลศัตรู 100%', value: '100%' });
+    steps.push({ label: 'สกิล จับเป็น', expression: 'จับกุมขุนพลศัตรู 100%', value: '100%' });
   } else {
     // Count surrounding friendly units
     const surroundedBy = Object.values(state.units).filter(

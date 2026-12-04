@@ -339,28 +339,28 @@ export function createJingzhouRedCliffsScenario(): ScenarioDefinition {
     },
   ];
 
-  // Initial Facilities (showing PUK Absorption readiness right away — 2 adjacent markets/farms at Jiangxia!)
+  // Initial Single-Level Facilities around major cities
   const jxSlots = bases[0].devSlots;
   const xySlots = bases[2].devSlots;
   const csSlots = bases[4].devSlots;
 
   const initialFacilities: Facility[] = [
-    // Jiangxia (Liu Bei): 2 Markets + 2 Farms + Barracks + Forge so player can test PUK Lv.1->Lv.2 Absorb on Turn 1!
-    { id: 1001, type: 'market', level: 1, pos: jxSlots[0], baseId: 1, hp: 300, maxHp: 300, isComplete: true },
-    { id: 1002, type: 'market', level: 1, pos: jxSlots[1], baseId: 1, hp: 300, maxHp: 300, isComplete: true },
-    { id: 1003, type: 'farm', level: 1, pos: jxSlots[2], baseId: 1, hp: 300, maxHp: 300, isComplete: true },
-    { id: 1004, type: 'farm', level: 1, pos: jxSlots[3], baseId: 1, hp: 300, maxHp: 300, isComplete: true },
-    { id: 1005, type: 'barracks', level: 1, pos: jxSlots[4], baseId: 1, hp: 400, maxHp: 400, isComplete: true },
-    { id: 1006, type: 'forge', level: 1, pos: jxSlots[5], baseId: 1, hp: 400, maxHp: 400, isComplete: true },
+    // Jiangxia (Liu Bei)
+    { id: 1001, type: 'market', pos: jxSlots[0], baseId: 1, hp: 300, maxHp: 300, isComplete: true },
+    { id: 1002, type: 'market', pos: jxSlots[1], baseId: 1, hp: 300, maxHp: 300, isComplete: true },
+    { id: 1003, type: 'farm', pos: jxSlots[2], baseId: 1, hp: 300, maxHp: 300, isComplete: true },
+    { id: 1004, type: 'farm', pos: jxSlots[3], baseId: 1, hp: 300, maxHp: 300, isComplete: true },
+    { id: 1005, type: 'barracks', pos: jxSlots[4], baseId: 1, hp: 400, maxHp: 400, isComplete: true },
+    { id: 1006, type: 'forge', pos: jxSlots[5], baseId: 1, hp: 400, maxHp: 400, isComplete: true },
     // Xinye (Cao Cao)
-    { id: 1010, type: 'market', level: 2, pos: xySlots[0], baseId: 3, hp: 450, maxHp: 450, isComplete: true },
-    { id: 1011, type: 'farm', level: 2, pos: xySlots[1], baseId: 3, hp: 450, maxHp: 450, isComplete: true },
-    { id: 1012, type: 'barracks', level: 1, pos: xySlots[2], baseId: 3, hp: 400, maxHp: 400, isComplete: true },
-    { id: 1013, type: 'stable', level: 1, pos: xySlots[3], baseId: 3, hp: 400, maxHp: 400, isComplete: true },
+    { id: 1010, type: 'market', pos: xySlots[0], baseId: 3, hp: 300, maxHp: 300, isComplete: true },
+    { id: 1011, type: 'farm', pos: xySlots[1], baseId: 3, hp: 300, maxHp: 300, isComplete: true },
+    { id: 1012, type: 'barracks', pos: xySlots[2], baseId: 3, hp: 400, maxHp: 400, isComplete: true },
+    { id: 1013, type: 'stable', pos: xySlots[3], baseId: 3, hp: 400, maxHp: 400, isComplete: true },
     // Chaisang (Sun Quan)
-    { id: 1020, type: 'market', level: 2, pos: csSlots[0], baseId: 5, hp: 450, maxHp: 450, isComplete: true },
-    { id: 1021, type: 'farm', level: 1, pos: csSlots[1], baseId: 5, hp: 300, maxHp: 300, isComplete: true },
-    { id: 1022, type: 'barracks', level: 1, pos: csSlots[2], baseId: 5, hp: 400, maxHp: 400, isComplete: true },
+    { id: 1020, type: 'market', pos: csSlots[0], baseId: 5, hp: 300, maxHp: 300, isComplete: true },
+    { id: 1021, type: 'farm', pos: csSlots[1], baseId: 5, hp: 300, maxHp: 300, isComplete: true },
+    { id: 1022, type: 'barracks', pos: csSlots[2], baseId: 5, hp: 400, maxHp: 400, isComplete: true },
   ];
 
   // Pre-placed Battlefield Structures & Red Cliffs Chain-Fire Trap Line!

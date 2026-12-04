@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  absorbCityFacilities,
+  buildCityFacility,
+  computeMonthlyGoldIncome,
   computeReachableHexes,
   createGameFromScenario,
   endTurn,
@@ -12,7 +13,7 @@ import {
 import { createJingzhouRedCliffsScenario } from '../../san11-data/src/index.js';
 import { runAiTurn } from '../../san11-ai/src/index.js';
 
-describe('San11-RE Core Gameplay: ZOC, Chain-Fire, PUK Absorption, Annual Harvest & AI', () => {
+describe('San11-RE Core Gameplay: ZOC, Chain-Fire, Single-Level Facilities, Annual Harvest & AI', () => {
   it('enforces authentic ZOC halt on normal units while Escape skill ignores ZOC', () => {
     const scenario = createJingzhouRedCliffsScenario();
     const state = createGameFromScenario(scenario);
@@ -31,7 +32,7 @@ describe('San11-RE Core Gameplay: ZOC, Chain-Fire, PUK Absorption, Annual Harves
     expect(reachable.has(zocTileIdx)).toBe(true);
     expect(reachable.get(zocTileIdx)).toBe(0);
 
-    // Now give Liu Bei (skill: escape / 遁走) to the unit -> should NOT halt at 0 on ZOC tile!
+    // Now give Liu Bei (skill: escape) to the unit -> should NOT halt at 0 on ZOC tile!
     guan.officerIds = [101, 102];
     const escapeReach = computeReachableHexes(state, guan, stats.move).reachable;
     expect((escapeReach.get(zocTileIdx) ?? 0)).toBeGreaterThan(0);
@@ -47,15 +48,18 @@ describe('San11-RE Core Gameplay: ZOC, Chain-Fire, PUK Absorption, Annual Harves
     expect(chain.ignitedIndices.length).toBeGreaterThanOrEqual(8);
   });
 
-  it('supports PUK Facility Absorption Lv.1 + Lv.1 -> Lv.2 freeing a dev slot', () => {
+  it('builds single-level city facility and boosts monthly gold income', () => {
     const scenario = createJingzhouRedCliffsScenario();
     const state = createGameFromScenario(scenario);
-    // Jiangxia (base 1) starts with two Lv.1 Markets (1001, 1002)
-    const res = absorbCityFacilities(state, 1, 1001, 1002);
+    const beforeGold = computeMonthlyGoldIncome(state, state.bases[1]).gold;
+    const freeSlot = state.bases[1].devSlots.find((pos) => {
+      const tile = state.map.tiles[toIndex(state.map, pos.x, pos.y)];
+      return tile && tile.facilityId === -1;
+    })!;
+    const res = buildCityFacility(state, 1, freeSlot, 'market');
     expect(res.ok).toBe(true);
-    expect(res.state.facilities[1001].level).toBe(2);
-    expect(res.state.facilities[1002]).toBeUndefined();
-    expect(res.state.bases[1].facilityIds).not.toContain(1002);
+    const afterGold = computeMonthlyGoldIncome(res.state, res.state.bases[1]).gold;
+    expect(afterGold).toBeGreaterThan(beforeGold);
   });
 
   it('advances 10-day Xun calendar and triggers July 1 Annual Harvest + AI turns cleanly', () => {

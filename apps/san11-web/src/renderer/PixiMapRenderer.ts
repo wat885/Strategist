@@ -38,37 +38,37 @@ const TERRAIN_COLORS: Record<TerrainId, number> = {
 };
 
 const WEAPON_BADGE: Record<WeaponId, string> = {
-  [WeaponId.Sword]: '剣',
-  [WeaponId.Spear]: '槍',
-  [WeaponId.Halberd]: '戟',
-  [WeaponId.Bow]: '弩',
-  [WeaponId.Cavalry]: '騎',
-  [WeaponId.Ram]: '衝',
-  [WeaponId.Tower]: '井',
-  [WeaponId.Catapult]: '投',
-  [WeaponId.Juggernaut]: '獣',
-  [WeaponId.Transport]: '輸',
+  [WeaponId.Sword]: 'ดาบ',
+  [WeaponId.Spear]: 'หอก',
+  [WeaponId.Halberd]: 'ง้าว',
+  [WeaponId.Bow]: 'ธนู',
+  [WeaponId.Cavalry]: 'ม้า',
+  [WeaponId.Ram]: 'ทุ้ง',
+  [WeaponId.Tower]: 'หอ',
+  [WeaponId.Catapult]: 'หิน',
+  [WeaponId.Juggernaut]: 'ไฟ',
+  [WeaponId.Transport]: 'ส่ง',
 };
 
 const FACILITY_BADGE: Record<FacilityType, string> = {
-  market: '市',
-  farm: '農',
-  barracks: '兵',
-  forge: '鍛',
-  stable: '厩',
-  workshop: '工',
-  shipyard: '船',
-  mint: '造',
-  granary: '穀',
-  academy: '学',
+  market: 'ตลาด',
+  farm: 'นา',
+  barracks: 'ค่าย',
+  forge: 'เหล็ก',
+  stable: 'ม้า',
+  workshop: 'ช่าง',
+  shipyard: 'เรือ',
+  mint: 'กษาปณ์',
+  granary: 'ยุ้ง',
+  academy: 'สำนัก',
 };
 
 const STRUCTURE_BADGE: Record<FieldStructureType, string> = {
-  camp: '陣',
-  fort: '砦',
-  watchtower: '箭',
-  drumPlatform: '鼓',
-  musicPlatform: '楽',
+  camp: 'ค่าย',
+  fort: 'ป้อม',
+  watchtower: 'หอธนู',
+  drumPlatform: 'กลอง',
+  musicPlatform: 'ดนตรี',
   fireTrap: '🔥',
   fireBall: '☄',
   flameOrb: '💥',
@@ -413,19 +413,24 @@ export class PixiMapRenderer implements IMapRenderer {
     const g = new Graphics();
     this.entityLayer.addChild(g);
 
-    // 1. Facilities on DevSlots
+    // 1. Facilities on DevSlots (single-level)
     for (const fac of Object.values(state.facilities)) {
       const base = state.bases[fac.baseId];
       const forceColor = base ? parseHexColor(state.forces[base.forceId]?.color ?? '#999999') : 0x999999;
       const { px, py } = hexToPixel(fac.pos.x, fac.pos.y);
 
-      g.roundRect(px - 13, py - 11, 26, 22, 5)
+      g.roundRect(px - 17, py - 10, 34, 20, 5)
         .fill({ color: 0x1d2229, alpha: 0.92 })
-        .stroke({ width: 1.6, color: forceColor });
+        .stroke({ width: 1.5, color: forceColor });
 
       const badge = new Text({
-        text: `${FACILITY_BADGE[fac.type]}${fac.level > 1 ? fac.level : ''}`,
-        style: { fontSize: 11, fill: fac.level >= 2 ? '#facc15' : '#e5c07b', fontWeight: '700' },
+        text: FACILITY_BADGE[fac.type],
+        style: {
+          fontFamily: 'Noto Sans Thai, sans-serif',
+          fontSize: 9.5,
+          fill: '#e5c07b',
+          fontWeight: '700',
+        },
       });
       badge.anchor.set(0.5);
       badge.position.set(px, py);
@@ -438,13 +443,24 @@ export class PixiMapRenderer implements IMapRenderer {
       const isFireTrap = s.type === 'fireTrap' || s.type === 'fireBall' || s.type === 'flameOrb';
       const fColor = parseHexColor(state.forces[s.forceId]?.color ?? '#f97316');
 
-      g.circle(px, py, isFireTrap ? 11 : 13)
-        .fill({ color: isFireTrap ? 0x7c2d12 : 0x1f2937, alpha: 0.92 })
-        .stroke({ width: 1.8, color: isFireTrap ? 0xf97316 : fColor });
+      if (isFireTrap) {
+        g.circle(px, py, 11)
+          .fill({ color: 0x7c2d12, alpha: 0.92 })
+          .stroke({ width: 1.8, color: 0xf97316 });
+      } else {
+        g.roundRect(px - 16, py - 10, 32, 20, 5)
+          .fill({ color: 0x1f2937, alpha: 0.92 })
+          .stroke({ width: 1.6, color: fColor });
+      }
 
       const t = new Text({
         text: STRUCTURE_BADGE[s.type],
-        style: { fontSize: 11, fill: '#fef3c7', fontWeight: '700' },
+        style: {
+          fontFamily: 'Noto Sans Thai, sans-serif',
+          fontSize: isFireTrap ? 11 : 9.5,
+          fill: '#fef3c7',
+          fontWeight: '700',
+        },
       });
       t.anchor.set(0.5);
       t.position.set(px, py);
@@ -517,17 +533,22 @@ export class PixiMapRenderer implements IMapRenderer {
           alpha,
         });
 
-      // Weapon Kanji badge (top-left)
-      g.circle(px - 14, py - 14, 8)
+      // Weapon Thai badge (top-left pill)
+      g.roundRect(px - 22, py - 22, 22, 13, 4)
         .fill({ color: 0x111418, alpha })
         .stroke({ width: 1, color: 0xe5c07b, alpha });
       const wText = new Text({
         text: WEAPON_BADGE[unit.weaponId],
-        style: { fontSize: 9.5, fill: '#facc15', fontWeight: '700' },
+        style: {
+          fontFamily: 'Noto Sans Thai, sans-serif',
+          fontSize: 8.5,
+          fill: '#facc15',
+          fontWeight: '700',
+        },
       });
       wText.anchor.set(0.5);
       wText.alpha = alpha;
-      wText.position.set(px - 14, py - 14);
+      wText.position.set(px - 11, py - 15.5);
       this.entityLayer.addChild(wText);
 
       // Deputy count pips (top-right)

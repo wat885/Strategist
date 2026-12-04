@@ -24,7 +24,6 @@ export interface FacilitySpec {
   goldCost: number;
   apCost: number;
   maxHp: number;
-  canAbsorb: boolean; // PUK Lv.1 -> Lv.2 -> Lv.3
   baseGoldIncome?: number;
   baseFoodIncome?: number;
   description: string;
@@ -33,52 +32,52 @@ export interface FacilitySpec {
 export const FACILITY_SPECS: Record<FacilityType, FacilitySpec> = {
   market: {
     type: 'market', name: 'Market', nameTh: 'ตลาดการค้า',
-    goldCost: 200, apCost: 20, maxHp: 300, canAbsorb: true, baseGoldIncome: 350,
-    description: 'เพิ่มรายได้ทองทุกวันที่ 1 ของเดือน (รวมร่าง PUK ได้ถึง Lv.3)',
+    goldCost: 200, apCost: 20, maxHp: 300, baseGoldIncome: 350,
+    description: 'เพิ่มรายได้ทองทุกวันที่ 1 ของเดือน (+50% เมื่ออยู่ติดโรงกษาปณ์)',
   },
   farm: {
     type: 'farm', name: 'Farm', nameTh: 'นาข้าว',
-    goldCost: 200, apCost: 20, maxHp: 300, canAbsorb: true, baseFoodIncome: 4500,
-    description: 'เพิ่มผลผลิตข้าวประจำปีในวันที่ 1 เดือน 7 (รวมร่าง PUK ได้ถึง Lv.3)',
+    goldCost: 200, apCost: 20, maxHp: 300, baseFoodIncome: 4500,
+    description: 'เพิ่มผลผลิตข้าวประจำปีในวันที่ 1 เดือน 7 (+50% เมื่ออยู่ติดยุ้งฉางหลวง)',
   },
   barracks: {
     type: 'barracks', name: 'Barracks', nameTh: 'ค่ายเกณฑ์ทหาร',
-    goldCost: 300, apCost: 20, maxHp: 400, canAbsorb: true,
+    goldCost: 300, apCost: 20, maxHp: 400,
     description: 'ปลดล็อกและเพิ่มจำนวนเกณฑ์ทหารต่อครั้ง',
   },
   forge: {
     type: 'forge', name: 'Blacksmith', nameTh: 'โรงตีเหล็ก',
-    goldCost: 300, apCost: 20, maxHp: 400, canAbsorb: true,
+    goldCost: 300, apCost: 20, maxHp: 400,
     description: 'ผลิตหอก ง้าว และหน้าไม้ให้คลังเมือง',
   },
   stable: {
     type: 'stable', name: 'Stable', nameTh: 'คอกม้าศึก',
-    goldCost: 350, apCost: 20, maxHp: 400, canAbsorb: true,
+    goldCost: 350, apCost: 20, maxHp: 400,
     description: 'เพาะพันธุ์ม้าศึกให้คลังเมือง',
   },
   workshop: {
     type: 'workshop', name: 'Workshop', nameTh: 'โรงเครื่องตีเมือง',
-    goldCost: 500, apCost: 30, maxHp: 450, canAbsorb: false,
+    goldCost: 500, apCost: 30, maxHp: 450,
     description: 'ผลิตรถกระทุ้ง เครื่องยิงหิน และรถพ่นไฟ',
   },
   shipyard: {
     type: 'shipyard', name: 'Shipyard', nameTh: 'อู่ต่อเรือ',
-    goldCost: 450, apCost: 30, maxHp: 450, canAbsorb: false,
+    goldCost: 450, apCost: 30, maxHp: 450,
     description: 'ต่อเรือหอรบและเรือประจัญบาน',
   },
   mint: {
     type: 'mint', name: 'Mint', nameTh: 'โรงกษาปณ์',
-    goldCost: 600, apCost: 30, maxHp: 500, canAbsorb: false,
-    description: 'เพิ่มรายได้ตลาดรอบข้าง (ระยะ 1 ช่อง) +50% แบบ San11PK!',
+    goldCost: 600, apCost: 30, maxHp: 500,
+    description: 'เพิ่มรายได้ตลาดรอบข้าง (ระยะ 1 ช่อง) +50%',
   },
   granary: {
     type: 'granary', name: 'Granary', nameTh: 'ยุ้งฉางหลวง',
-    goldCost: 600, apCost: 30, maxHp: 500, canAbsorb: false,
-    description: 'เพิ่มผลผลิตนาข้าวรอบข้าง (ระยะ 1 ช่อง) +50% แบบ San11PK!',
+    goldCost: 600, apCost: 30, maxHp: 500,
+    description: 'เพิ่มผลผลิตนาข้าวรอบข้าง (ระยะ 1 ช่อง) +50%',
   },
   academy: {
     type: 'academy', name: 'Academy', nameTh: 'สำนักบัณฑิต',
-    goldCost: 450, apCost: 25, maxHp: 400, canAbsorb: false,
+    goldCost: 450, apCost: 25, maxHp: 400,
     description: 'เพิ่ม Tech Points (TP) รายเดือน +40 และช่วยค้นหาขุนพล',
   },
 };
@@ -93,35 +92,35 @@ export interface FieldStructureSpec {
 
 export const FIELD_STRUCTURE_SPECS: Record<FieldStructureType, FieldStructureSpec> = {
   camp: {
-    type: 'camp', nameTh: 'ค่ายเสบียง (陣)', goldCost: 300, maxHp: 500,
+    type: 'camp', nameTh: 'ค่ายเสบียง', goldCost: 300, maxHp: 500,
     description: 'ลดการบริโภคเสบียงกองทัพรอบข้าง 30%',
   },
   fort: {
-    type: 'fort', nameTh: 'ป้อมปราการ (砦)', goldCost: 450, maxHp: 850,
+    type: 'fort', nameTh: 'ป้อมปราการ', goldCost: 450, maxHp: 850,
     description: 'สร้าง ZOC ขวางศัตรูและยิงโต้ตอบ',
   },
   watchtower: {
-    type: 'watchtower', nameTh: 'หอธนู (箭楼)', goldCost: 350, maxHp: 500,
+    type: 'watchtower', nameTh: 'หอธนู', goldCost: 350, maxHp: 500,
     description: 'ยิงธนูอัตโนมัติใส่ศัตรูในระยะ 2 ช่องทุกเทิร์น',
   },
   drumPlatform: {
-    type: 'drumPlatform', nameTh: 'หอกลองศึก (太鼓台)', goldCost: 350, maxHp: 400,
+    type: 'drumPlatform', nameTh: 'หอกลองศึก', goldCost: 350, maxHp: 400,
     description: 'เพิ่ม ScalePart พลังโจมตี +15% ให้พันธมิตรในระยะ 3 ช่อง',
   },
   musicPlatform: {
-    type: 'musicPlatform', nameTh: 'แท่นดนตรี (軍楽台)', goldCost: 350, maxHp: 400,
+    type: 'musicPlatform', nameTh: 'แท่นดนตรี', goldCost: 350, maxHp: 400,
     description: 'ฟื้นฟูกำลังใจ (Will) +12 ให้พันธมิตรในระยะ 2 ช่องทุกเทิร์น',
   },
   fireTrap: {
-    type: 'fireTrap', nameTh: 'หลุมไฟ (火種)', goldCost: 150, maxHp: 100,
+    type: 'fireTrap', nameTh: 'หลุมไฟ', goldCost: 150, maxHp: 100,
     description: 'กับดักไฟ ระเบิดลูกโซ่เมื่อโดนจุดไฟ',
   },
   fireBall: {
-    type: 'fireBall', nameTh: 'ลูกไฟเพลิง (火球)', goldCost: 200, maxHp: 120,
+    type: 'fireBall', nameTh: 'ลูกไฟเพลิง', goldCost: 200, maxHp: 120,
     description: 'กับดักลูกไฟแรงสูง ระเบิดลูกโซ่เป็นโดมิโน',
   },
   flameOrb: {
-    type: 'flameOrb', nameTh: 'ระเบิดอัคคี (業火種)', goldCost: 350, maxHp: 120,
+    type: 'flameOrb', nameTh: 'ระเบิดอัคคี', goldCost: 350, maxHp: 120,
     description: 'ระเบิดลูกโซ่รัศมี 2 ช่อง ล้างผลาญทั้งแนวรบ!',
   },
 };
@@ -170,15 +169,9 @@ export const TECH_TREE: TechSpec[] = [
   { id: 'admin_2', branch: 'admin', tier: 2, nameTh: 'เกณฑ์ไพร่พลระบบใหม่', tpCost: 800, goldCost: 700, prerequisite: 'admin_1', summary: 'ลดค่าใช้จ่ายบำรุงทัพ 15%' },
 ];
 
-export const PUK_LEVEL_MULTIPLIER: Record<1 | 2 | 3, number> = {
-  1: 1.0,
-  2: 1.5,
-  3: 2.0,
-};
-
 /**
  * FUNC_150: Monthly Gold Income (collected on 1st of EVERY month in San11!).
- * Accounts for PUK Lv.1/2/3 facilities, adjacent Mint (+50%), Order scaling, and Wealth skill (+50%).
+ * Single-level facilities with adjacent Mint (+50%), Order scaling, and Wealth skill (+50%).
  */
 export function computeMonthlyGoldIncome(
   state: GameState,
@@ -194,15 +187,14 @@ export function computeMonthlyGoldIncome(
   const markets = facilities.filter((f) => f.type === 'market');
   const steps: FormulaTraceStep[] = [];
 
-  let baseGold = base.type === 'city' ? 250 : base.type === 'port' ? 120 : 80;
+  const baseGold = base.type === 'city' ? 250 : base.type === 'port' ? 120 : 80;
   let marketSum = 0;
 
   for (const m of markets) {
     const spec = FACILITY_SPECS.market;
-    const lvMult = PUK_LEVEL_MULTIPLIER[m.level];
     const hasAdjacentMint = mints.some((mint) => hexDistance(mint.pos, m.pos) <= 1);
     const mintMult = hasAdjacentMint ? 1.5 : 1.0;
-    marketSum += Math.floor((spec.baseGoldIncome ?? 350) * lvMult * mintMult);
+    marketSum += Math.floor((spec.baseGoldIncome ?? 350) * mintMult);
   }
 
   const orderScale = 0.6 + (base.order / 100) * 0.4;
@@ -214,8 +206,8 @@ export function computeMonthlyGoldIncome(
   const rawGold = Math.floor((baseGold + marketSum) * orderScale * wealthMult);
   const finalGold = reg.apply(HookId.FUNC_150_CITY_GOLD_INCOME, { base, markets, mints }, rawGold);
 
-  steps.push({ label: 'ภาษีพื้นฐาน + ตลาด (รวม Mint)', expression: `${baseGold} + ${marketSum}`, value: baseGold + marketSum });
-  steps.push({ label: 'ความสงบ (Order) & สกิล 富豪', expression: `Order=${base.order} (×${orderScale.toFixed(2)}) × Wealth(${wealthMult})`, value: finalGold });
+  steps.push({ label: 'ภาษีพื้นฐาน + ตลาด (รวมโรงกษาปณ์)', expression: `${baseGold} + ${marketSum}`, value: baseGold + marketSum });
+  steps.push({ label: 'ความสงบ (Order) & สกิลมั่งคั่ง', expression: `Order=${base.order} (×${orderScale.toFixed(2)}) × Wealth(${wealthMult})`, value: finalGold });
 
   const trace: FormulaTrace = {
     id: `trace_gold_${base.id}_${state.turn}`,
@@ -253,10 +245,9 @@ export function computeAnnualHarvestFood(
 
   for (const f of farms) {
     const spec = FACILITY_SPECS.farm;
-    const lvMult = PUK_LEVEL_MULTIPLIER[f.level];
     const hasAdjacentGranary = granaries.some((g) => hexDistance(g.pos, f.pos) <= 1);
     const granaryMult = hasAdjacentGranary ? 1.5 : 1.0;
-    farmSum += Math.floor((spec.baseFoodIncome ?? 4500) * lvMult * granaryMult);
+    farmSum += Math.floor((spec.baseFoodIncome ?? 4500) * granaryMult);
   }
 
   const orderScale = 0.6 + (base.order / 100) * 0.4;
@@ -268,8 +259,8 @@ export function computeAnnualHarvestFood(
   const rawFood = Math.floor((baseFood + farmSum) * orderScale * harvestMult);
   const finalFood = reg.apply(HookId.FUNC_151_CITY_FOOD_INCOME, { base, farms, granaries }, rawFood);
 
-  steps.push({ label: 'ผลผลิตพื้นฐาน + นาข้าว (รวม Granary)', expression: `${baseFood} + ${farmSum}`, value: baseFood + farmSum });
-  steps.push({ label: 'ความสงบ & สกิล 米道', expression: `Order(${orderScale.toFixed(2)}) × Harvest(${harvestMult})`, value: finalFood });
+  steps.push({ label: 'ผลผลิตพื้นฐาน + นาข้าว (รวมยุ้งฉาง)', expression: `${baseFood} + ${farmSum}`, value: baseFood + farmSum });
+  steps.push({ label: 'ความสงบ & สกิลอุดมสมบูรณ์', expression: `Order(${orderScale.toFixed(2)}) × Harvest(${harvestMult})`, value: finalFood });
 
   const trace: FormulaTrace = {
     id: `trace_food_${base.id}_${state.turn}`,

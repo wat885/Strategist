@@ -72,7 +72,6 @@ export interface Person {
 export interface Facility {
   id: number;
   type: FacilityType;
-  level: 1 | 2 | 3; // PUK Absorption Lv.1 -> Lv.2 -> Lv.3
   pos: HexPos;
   baseId: number;
   hp: number;

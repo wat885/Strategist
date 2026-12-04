@@ -42,7 +42,7 @@ export const HOOK_PRESETS: Record<HookPresetId, HookPresetConfig> = {
     id: 'san11pk_vanilla',
     label: 'San11PK Vanilla (ต้นฉบับ 2006)',
     description:
-      'สูตรคำนวณต้นฉบับจาก Reverse Engineering ของ San11PK — เทพหยั่งรู้ (神算) ติด 100%+คริ, Atk²/300, คริ 1.15×, เสบียง 25/1,000 คน/เทิร์น',
+      'สูตรคำนวณต้นฉบับจาก Reverse Engineering ของ San11PK — สกิลเทพหยั่งรู้ติด 100%+คริ, Atk²/300, คริ 1.15×, เสบียง 25/1,000 คน/เทิร์น',
     critMultiplier: 1.15,
     atkSqDivisor: 300,
     defFloor: 40,
@@ -62,7 +62,7 @@ export const HOOK_PRESETS: Record<HookPresetId, HookPresetConfig> = {
     id: 'sire_balanced',
     label: 'SIRE Balanced (ปรับสมดุลคอมมูนิตี้)',
     description:
-      'Preset สไตล์ SIRE v2 — สกิล 神算 ปรับเพดาน 92% ไม่โกงขาด, คริติคอลแรงขึ้น 1.25×, ค่า Atk² แรงขึ้น (/260), เสบียงตึงขึ้น 30/1,000 คน/เทิร์น',
+      'Preset สไตล์ SIRE v2 — สกิลเทพหยั่งรู้ปรับเพดาน 92% ไม่โกงขาด, คริติคอลแรงขึ้น 1.25×, ค่า Atk² แรงขึ้น (/260), เสบียงตึงขึ้น 30/1,000 คน/เทิร์น',
     critMultiplier: 1.25,
     atkSqDivisor: 260,
     defFloor: 45,

@@ -868,16 +868,16 @@ export function executeStratagem(
   const isCrit = succeeded && rollPercent(next.rng, evalRes.critChance);
 
   if (!succeeded) {
-    // Check Counter-Plot reflection (反計 — Sima Yi!)
+    // Check Counter-Plot reflection (Sima Yi!)
     if (evalRes.canReflect && targetUnit) {
       caster.status = 'confused';
       caster.statusTurns = 1;
       const targetName = next.persons[targetUnit.officerIds[0]]?.name ?? 'ศัตรู';
-      pushFX(next, caster.pos, 'โดนสะท้อนกล (反計)!', '#f43f5e', 'stratagem');
+      pushFX(next, caster.pos, 'โดนสะท้อนกล!', '#f43f5e', 'stratagem');
       pushLog(
         next,
         'stratagem',
-        `⚡ ${targetName} ใช้สกิล [สะท้อนกล 反計] ตีกลับอุบายใส่ ${casterName} จนสับสน!`,
+        `⚡ ${targetName} ใช้สกิล [สะท้อนกล] ตีกลับอุบายใส่ ${casterName} จนสับสน!`,
         evalRes.trace
       );
       return { ok: true, message: 'อุบายถูกสะท้อนกลับ!', state: next, trace: evalRes.trace };
@@ -921,7 +921,7 @@ export function executeStratagem(
     evalRes.trace
   );
 
-  // Chain Plot (連環 — Pang Tong): ricochets to an adjacent enemy unit!
+  // Chain Plot (Pang Tong): ricochets to an adjacent enemy unit!
   if (evalRes.canChain && targetUnit) {
     const chainTarget = getNeighbors(next.map, targetPos)
       .map((p) => getTile(next.map, p.x, p.y)?.unitId ?? -1)
@@ -931,7 +931,7 @@ export function executeStratagem(
     if (chainTarget) {
       applyEffectToTarget(chainTarget, chainTarget.pos);
       const cn = next.persons[chainTarget.officerIds[0]]?.name ?? 'ศัตรู';
-      pushLog(next, 'stratagem', `🔗 สกิล [กลลูกโซ่ 連環] ชิ่งอุบายใส่ ${cn} ต่อเนื่อง!`);
+      pushLog(next, 'stratagem', `🔗 สกิล [กลลูกโซ่] ชิ่งอุบายใส่ ${cn} ต่อเนื่อง!`);
     }
   }
 
@@ -1030,7 +1030,6 @@ export function buildCityFacility(
   next.facilities[facId] = {
     id: facId,
     type: facilityType,
-    level: 1,
     pos: { ...slotPos },
     baseId: base.id,
     hp: spec.maxHp,
@@ -1041,64 +1040,8 @@ export function buildCityFacility(
   base.facilityIds.push(facId);
 
   pushFX(next, slotPos, `+${spec.nameTh}`, '#fbbf24', 'heal');
-  pushLog(next, 'domestic', `${base.name} สร้าง [${spec.nameTh} Lv.1] (-${spec.goldCost} ทอง, -${spec.apCost} AP)`);
+  pushLog(next, 'domestic', `${base.name} สร้าง [${spec.nameTh}] (-${spec.goldCost} ทอง, -${spec.apCost} AP)`);
   return { ok: true, message: `สร้าง ${spec.nameTh} สำเร็จ`, state: next };
-}
-
-/**
- * PUK Signature Feature: Absorb two adjacent same-type facilities to upgrade Lv.1 -> Lv.2 -> Lv.3!
- */
-export function absorbCityFacilities(
-  state: GameState,
-  baseId: number,
-  targetFacId: number,
-  sacrificeFacId: number
-): CommandResult {
-  const next = cloneState(state);
-  const base = next.bases[baseId];
-  const target = next.facilities[targetFacId];
-  const sacrifice = next.facilities[sacrificeFacId];
-  if (!base || !target || !sacrifice || target.id === sacrifice.id) {
-    return { ok: false, message: 'ไม่พบสิ่งปลูกสร้างที่จะรวมร่าง', state };
-  }
-  if (base.forceId !== next.activeForceId) return { ok: false, message: 'ไม่ใช่เทิร์นฝ่ายนี้', state };
-  if (target.baseId !== base.id || sacrifice.baseId !== base.id) {
-    return { ok: false, message: 'สิ่งปลูกสร้างไม่ได้อยู่เมืองเดียวกัน', state };
-  }
-  if (target.type !== sacrifice.type || !FACILITY_SPECS[target.type].canAbsorb) {
-    return { ok: false, message: 'ต้องเป็นสิ่งปลูกสร้างชนิดเดียวกันที่รวมร่างได้', state };
-  }
-  if (target.level >= 3) return { ok: false, message: 'สิ่งปลูกสร้างนี้ถึง Lv.3 สูงสุดแล้ว', state };
-  if (hexDistance(target.pos, sacrifice.pos) > 2) {
-    return { ok: false, message: 'สิ่งปลูกสร้างต้องอยู่ใกล้กัน (ระยะไม่เกิน 2 ช่อง)', state };
-  }
-
-  const force = next.forces[base.forceId];
-  if (force.ap < 20 || base.gold < 150) {
-    return { ok: false, message: 'ต้องการ 20 AP และ 150 ทองในการรวมร่าง PUK', state };
-  }
-
-  force.ap -= 20;
-  base.gold -= 150;
-  force.tp += 35;
-
-  target.level = (target.level + 1) as 2 | 3;
-  target.maxHp += 150;
-  target.hp = target.maxHp;
-
-  const sacTile = getTile(next.map, sacrifice.pos.x, sacrifice.pos.y);
-  if (sacTile) sacTile.facilityId = -1;
-  base.facilityIds = base.facilityIds.filter((id) => id !== sacrifice.id);
-  delete next.facilities[sacrifice.id];
-
-  const spec = FACILITY_SPECS[target.type];
-  pushFX(next, target.pos, `PUK Lv.${target.level}!`, '#facc15', 'capture');
-  pushLog(
-    next,
-    'domestic',
-    `⬆️ ${base.name} รวมร่าง PUK [${spec.nameTh}] ขึ้นเป็น Lv.${target.level} (คืนช่องว่าง 1 ช่องสำหรับ Mint/Granary!)`
-  );
-  return { ok: true, message: `อัปเกรดเป็น Lv.${target.level} สำเร็จ`, state: next };
 }
 
 export type DomesticCommand = 'recruit' | 'drill' | 'patrol' | 'forge' | 'breed' | 'workshop';
@@ -1129,9 +1072,8 @@ export function executeDomesticAction(
       const barracks = baseFacilities.filter((f) => f.type === 'barracks');
       if (barracks.length === 0) return { ok: false, message: 'ต้องมีค่ายเกณฑ์ทหาร (Barracks) ก่อน', state };
       if (base.gold < 300) return { ok: false, message: 'ทองไม่พอ (ต้องการ 300)', state };
-      const lvSum = barracks.reduce((acc, b) => acc + b.level, 0);
       const fameMult = officer.skillId === 'fame' ? 1.5 : 1.0;
-      const gained = Math.floor((1200 + officer.stats.cha * 18 + lvSum * 450) * fameMult);
+      const gained = Math.floor((1200 + officer.stats.cha * 18 + barracks.length * 450) * fameMult);
       base.gold -= 300;
       base.troops += gained;
       base.order = Math.max(0, base.order - 8);
