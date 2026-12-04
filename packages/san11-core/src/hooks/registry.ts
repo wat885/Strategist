@@ -92,10 +92,15 @@ export type HookCallback<TInput = unknown, TOutput = unknown> = (
  */
 export class PKHookRegistry {
   private presetId: HookPresetId;
+  private customOverrides: Partial<HookPresetConfig>;
   private overrides = new Map<HookId, HookCallback<any, any>>();
 
-  constructor(initialPreset: HookPresetId = 'san11pk_vanilla') {
+  constructor(
+    initialPreset: HookPresetId = 'san11pk_vanilla',
+    customOverrides?: Partial<HookPresetConfig>
+  ) {
     this.presetId = initialPreset;
+    this.customOverrides = customOverrides ? { ...customOverrides } : {};
   }
 
   getPresetId(): HookPresetId {
@@ -103,11 +108,19 @@ export class PKHookRegistry {
   }
 
   getConfig(): HookPresetConfig {
-    return HOOK_PRESETS[this.presetId];
+    return { ...HOOK_PRESETS[this.presetId], ...this.customOverrides };
   }
 
   setPreset(presetId: HookPresetId): void {
     this.presetId = presetId;
+  }
+
+  setCustomOverrides(overrides: Partial<HookPresetConfig>): void {
+    this.customOverrides = { ...this.customOverrides, ...overrides };
+  }
+
+  clearCustomOverrides(): void {
+    this.customOverrides = {};
   }
 
   setHook<TInput, TOutput>(hookId: HookId, fn: HookCallback<TInput, TOutput>): void {
@@ -129,6 +142,9 @@ export class PKHookRegistry {
   }
 }
 
-export function getPresetConfig(presetId: HookPresetId): HookPresetConfig {
-  return HOOK_PRESETS[presetId];
+export function getPresetConfig(
+  presetId: HookPresetId,
+  customOverrides?: Partial<HookPresetConfig>
+): HookPresetConfig {
+  return { ...HOOK_PRESETS[presetId], ...(customOverrides ?? {}) };
 }

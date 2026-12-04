@@ -70,7 +70,7 @@ export function evaluateStratagem(
   stratagemId: StratagemId,
   hookRegistry?: PKHookRegistry
 ): StratagemEvaluation {
-  const reg = hookRegistry ?? new PKHookRegistry(state.hookPreset);
+  const reg = hookRegistry ?? new PKHookRegistry(state.hookPreset, state.customHookOverrides);
   const cfg = reg.getConfig();
   const spec = STRATAGEM_SPECS[stratagemId];
   const casterStats = getDerivedUnitStats(state, caster, reg);

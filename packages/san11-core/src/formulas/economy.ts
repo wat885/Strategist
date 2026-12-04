@@ -178,7 +178,7 @@ export function computeMonthlyGoldIncome(
   base: Base,
   hookRegistry?: PKHookRegistry
 ): { gold: number; trace: FormulaTrace } {
-  const reg = hookRegistry ?? new PKHookRegistry(state.hookPreset);
+  const reg = hookRegistry ?? new PKHookRegistry(state.hookPreset, state.customHookOverrides);
   const facilities = base.facilityIds
     .map((id) => state.facilities[id])
     .filter((f): f is Facility => Boolean(f && f.isComplete));
@@ -231,7 +231,7 @@ export function computeAnnualHarvestFood(
   base: Base,
   hookRegistry?: PKHookRegistry
 ): { food: number; trace: FormulaTrace } {
-  const reg = hookRegistry ?? new PKHookRegistry(state.hookPreset);
+  const reg = hookRegistry ?? new PKHookRegistry(state.hookPreset, state.customHookOverrides);
   const facilities = base.facilityIds
     .map((id) => state.facilities[id])
     .filter((f): f is Facility => Boolean(f && f.isComplete));
@@ -285,7 +285,7 @@ export function computeUnitFoodConsumption(
   unit: Unit,
   hookRegistry?: PKHookRegistry
 ): number {
-  const reg = hookRegistry ?? new PKHookRegistry(state.hookPreset);
+  const reg = hookRegistry ?? new PKHookRegistry(state.hookPreset, state.customHookOverrides);
   const cfg = reg.getConfig();
   const nearCamp = Object.values(state.structures).some(
     (s) => s.type === 'camp' && s.forceId === unit.forceId && hexDistance(s.pos, unit.pos) <= 2

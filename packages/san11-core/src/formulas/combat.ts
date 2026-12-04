@@ -145,7 +145,7 @@ export function computeCombatDamage(
   isCrit: boolean,
   hookRegistry?: PKHookRegistry
 ): CombatDamageResult {
-  const reg = hookRegistry ?? new PKHookRegistry(state.hookPreset);
+  const reg = hookRegistry ?? new PKHookRegistry(state.hookPreset, state.customHookOverrides);
   const cfg = reg.getConfig();
   const tactic = TACTIC_SPECS[tacticId];
   const atkStats = getDerivedUnitStats(state, attacker, reg);
@@ -322,7 +322,7 @@ export function computeSiegeBaseDamage(
   isCrit: boolean,
   hookRegistry?: PKHookRegistry
 ): CombatDamageResult {
-  const reg = hookRegistry ?? new PKHookRegistry(state.hookPreset);
+  const reg = hookRegistry ?? new PKHookRegistry(state.hookPreset, state.customHookOverrides);
   const cfg = reg.getConfig();
   const tactic = TACTIC_SPECS[tacticId];
   const atkStats = getDerivedUnitStats(state, attacker, reg);
@@ -380,7 +380,7 @@ export function computeCounterDamage(
   attacker: Unit,
   hookRegistry?: PKHookRegistry
 ): number {
-  const reg = hookRegistry ?? new PKHookRegistry(state.hookPreset);
+  const reg = hookRegistry ?? new PKHookRegistry(state.hookPreset, state.customHookOverrides);
   if (defender.status !== 'normal' || defender.troops <= 0) return 0;
   if (defender.weaponId === WeaponId.Transport) return 0;
   const full = computeCombatDamage(state, defender, attacker, 'normal_melee', false, reg);
@@ -421,7 +421,7 @@ export function computeCaptureChance(
   defeatedUnit: Unit,
   hookRegistry?: PKHookRegistry
 ): { chance: number; trace: FormulaTrace } {
-  const reg = hookRegistry ?? new PKHookRegistry(state.hookPreset);
+  const reg = hookRegistry ?? new PKHookRegistry(state.hookPreset, state.customHookOverrides);
   const cfg = reg.getConfig();
   const atkStats = getDerivedUnitStats(state, attacker, reg);
 
