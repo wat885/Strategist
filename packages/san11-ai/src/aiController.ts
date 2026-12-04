@@ -1,0 +1,225 @@
+import {
+  areForcesHostile,
+  buildCityFacility,
+  computeReachableHexes,
+  dispatchUnit,
+  endTurn,
+  evaluateStratagem,
+  executeAttack,
+  executeDomesticAction,
+  executeStratagem,
+  fromIndex,
+  GameState,
+  getAvailableTactics,
+  getDerivedUnitStats,
+  hexDistance,
+  moveUnit,
+  ShipId,
+  TACTIC_SPECS,
+  TacticId,
+  WeaponId,
+} from '@san11/core';
+
+/**
+ * Hierarchical Utility AI for AI-controlled Forces (Cao Cao / Sun Quan).
+ * Respects Diplomacy (Alliances), ZOC pathing, Stratagems, Tactics, and City Logistics.
+ */
+export function runAiTurn(initialState: GameState): GameState {
+  let state = initialState;
+  const forceId = state.activeForceId;
+  const force = state.forces[forceId];
+  if (!force || !force.isAI || state.winnerForceId !== null) {
+    return state;
+  }
+
+  // 1. Tactical Unit Loop: Move -> Stratagem / Tactic / Attack
+  const unitIds = Object.values(state.units)
+    .filter((u) => u.forceId === forceId)
+    .map((u) => u.id);
+
+  for (const uid of unitIds) {
+    let unit = state.units[uid];
+    if (!unit || unit.status !== 'normal' || unit.actionDone) continue;
+
+    const enemyUnits = Object.values(state.units).filter((e) =>
+      areForcesHostile(state, forceId, e.forceId)
+    );
+    const enemyBases = Object.values(state.bases).filter((b) =>
+      areForcesHostile(state, forceId, b.forceId)
+    );
+    if (enemyUnits.length === 0 && enemyBases.length === 0) continue;
+
+    // Pick closest strategic target (unit or base)
+    let bestTargetPos = enemyBases[0]?.pos ?? enemyUnits[0].pos;
+    let bestTargetDist = Infinity;
+    for (const eu of enemyUnits) {
+      const d = hexDistance(unit.pos, eu.pos);
+      if (d < bestTargetDist) {
+        bestTargetDist = d;
+        bestTargetPos = eu.pos;
+      }
+    }
+    for (const eb of enemyBases) {
+      const d = hexDistance(unit.pos, eb.pos) + 1; // Slight preference to engage nearby units first
+      if (d < bestTargetDist) {
+        bestTargetDist = d;
+        bestTargetPos = eb.pos;
+      }
+    }
+
+    // Move closer using ZOC-aware reachability if not already in ideal range
+    const derived = getDerivedUnitStats(state, unit);
+    const preferredRange = unit.weaponId === WeaponId.Bow || unit.weaponId === WeaponId.Catapult ? 2 : 1;
+
+    if (!unit.hasMoved && bestTargetDist > preferredRange) {
+      const { reachable } = computeReachableHexes(state, unit, derived.move);
+      let bestMovePos = unit.pos;
+      let bestMoveScore = -Infinity;
+
+      for (const idx of reachable.keys()) {
+        const pos = fromIndex(state.map, idx);
+        const tile = state.map.tiles[idx];
+        // Don't accidentally re-enter friendly base unless low on troops/food
+        if (tile.baseId !== -1 && unit.troops > 2000 && unit.food > 800) continue;
+        const dist = hexDistance(pos, bestTargetPos);
+        const score = -Math.abs(dist - preferredRange) * 10 - dist * 2;
+        if (score > bestMoveScore) {
+          bestMoveScore = score;
+          bestMovePos = pos;
+        }
+      }
+
+      if (bestMovePos.x !== unit.pos.x || bestMovePos.y !== unit.pos.y) {
+        const mv = moveUnit(state, unit.id, bestMovePos);
+        if (mv.ok) state = mv.state;
+      }
+    }
+
+    unit = state.units[uid];
+    if (!unit || unit.actionDone) continue;
+
+    // Try high-value Stratagem if officer has high INT (>= 85)
+    const freshStats = getDerivedUnitStats(state, unit);
+    if (freshStats.unitInt >= 85 && unit.will >= 15) {
+      const nearbyEnemy = Object.values(state.units).find(
+        (e) =>
+          areForcesHostile(state, forceId, e.forceId) &&
+          hexDistance(unit.pos, e.pos) <= 2 &&
+          e.status === 'normal'
+      );
+      if (nearbyEnemy) {
+        const preferredStrat = freshStats.skills.includes('fireGod') ? 'fire' : 'confuse';
+        const evalRes = evaluateStratagem(state, unit, nearbyEnemy, preferredStrat);
+        if (evalRes.successChance >= 65 && !evalRes.canReflect) {
+          const sr = executeStratagem(state, unit.id, nearbyEnemy.pos, preferredStrat);
+          if (sr.ok) {
+            state = sr.state;
+            continue;
+          }
+        }
+      }
+    }
+
+    // Try Attacking an Enemy Unit or Base in range
+    const tactics = getAvailableTactics(state, unit);
+    // Prefer strongest tactic by dmgCoeff
+    const sortedTactics = [...tactics].sort(
+      (a, b) => TACTIC_SPECS[b].dmgCoeff - TACTIC_SPECS[a].dmgCoeff
+    );
+
+    let attacked = false;
+    for (const tid of sortedTactics) {
+      const spec = TACTIC_SPECS[tid];
+      const targetUnit = Object.values(state.units).find((e) => {
+        if (!areForcesHostile(state, forceId, e.forceId)) return false;
+        const d = hexDistance(unit.pos, e.pos);
+        return d >= spec.minRange && d <= spec.maxRange;
+      });
+      if (targetUnit) {
+        const res = executeAttack(state, unit.id, targetUnit.pos, tid as TacticId);
+        if (res.ok) {
+          state = res.state;
+          attacked = true;
+          break;
+        }
+      }
+
+      const targetBase = Object.values(state.bases).find((b) => {
+        if (!areForcesHostile(state, forceId, b.forceId)) return false;
+        const d = hexDistance(unit.pos, b.pos);
+        return d >= spec.minRange && d <= spec.maxRange;
+      });
+      if (targetBase) {
+        const res = executeAttack(state, unit.id, targetBase.pos, tid as TacticId);
+        if (res.ok) {
+          state = res.state;
+          attacked = true;
+          break;
+        }
+      }
+    }
+    if (attacked) continue;
+  }
+
+  // 2. Strategic Base & Logistics AI (Build / Recruit / Dispatch Reinforcements)
+  const myBases = Object.values(state.bases).filter((b) => b.forceId === forceId);
+  const myUnitCount = Object.values(state.units).filter((u) => u.forceId === forceId).length;
+
+  for (const base of myBases) {
+    const curForce = state.forces[forceId];
+    if (!curForce || curForce.ap < 25) break;
+
+    // Build economy on empty dev slots if rich
+    if (base.type === 'city' && base.gold >= 1200) {
+      const freeSlot = base.devSlots.find((pos) => {
+        const tile = state.map.tiles[pos.y * state.map.width + pos.x];
+        return tile && tile.facilityId === -1;
+      });
+      if (freeSlot) {
+        const hasFarm = base.facilityIds.some((id) => state.facilities[id]?.type === 'farm');
+        const buildType = hasFarm ? 'market' : 'farm';
+        const br = buildCityFacility(state, base.id, freeSlot, buildType);
+        if (br.ok) state = br.state;
+      }
+    }
+
+    // Dispatch reinforcement unit if under unit cap and city has strong surplus
+    const activeOfficers = Object.values(state.persons)
+      .filter((p) => p.baseId === base.id && p.status === 'active' && !p.actionDone)
+      .sort((a, b) => b.stats.lead + b.stats.war - (a.stats.lead + a.stats.war));
+
+    if (
+      myUnitCount < 6 &&
+      base.troops >= 13000 &&
+      base.food >= 12000 &&
+      activeOfficers.length >= 1 &&
+      state.forces[forceId].ap >= 20
+    ) {
+      const chosen = activeOfficers.slice(0, Math.min(2, activeOfficers.length)).map((o) => o.id);
+      const weapon =
+        base.weapons[WeaponId.Cavalry] >= 6000
+          ? WeaponId.Cavalry
+          : base.weapons[WeaponId.Spear] >= 6000
+            ? WeaponId.Spear
+            : base.weapons[WeaponId.Bow] >= 6000
+              ? WeaponId.Bow
+              : WeaponId.Sword;
+      const dr = dispatchUnit(state, {
+        baseId: base.id,
+        officerIds: chosen,
+        weaponId: weapon,
+        shipId: ShipId.TowerShip,
+        troops: 6000,
+        food: 9000,
+        gold: 300,
+      });
+      if (dr.ok) state = dr.state;
+    } else if (base.will < 80 && activeOfficers.length >= 1 && state.forces[forceId].ap >= 20) {
+      const dr = executeDomesticAction(state, base.id, 'drill', activeOfficers[0].id);
+      if (dr.ok) state = dr.state;
+    }
+  }
+
+  // Finish AI turn
+  return endTurn(state).state;
+}
