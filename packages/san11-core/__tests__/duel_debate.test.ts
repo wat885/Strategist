@@ -20,11 +20,13 @@ describe('Phase 4A: 3v3 Tag-Team Duel, Card Debate Rage Mode & Officer/Captive M
     const scenario = createJingzhouRedCliffsScenario();
     let state = createGameFromScenario(scenario);
 
-    // Move Guan Yu + Zhang Fei (3001) adjacent to Cao Cao's naval vanguard (3013 at 22,23)
+    // Move Guan Yu + Zhang Fei (3001) adjacent to Cao Cao's naval vanguard (3013)
     const guan = state.units[3001];
+    const enemy = state.units[3013];
+    const adjPos = { x: enemy.pos.x + 1, y: enemy.pos.y };
     state.map.tiles[toIndex(state.map, guan.pos.x, guan.pos.y)].unitId = -1;
-    guan.pos = { x: 22, y: 24 };
-    state.map.tiles[toIndex(state.map, 22, 24)].unitId = guan.id;
+    guan.pos = adjPos;
+    state.map.tiles[toIndex(state.map, adjPos.x, adjPos.y)].unitId = guan.id;
 
     // Make enemy leader reckless with matching WAR so duel is accepted deterministically (100%)
     state.persons[212].personality = 'reckless';

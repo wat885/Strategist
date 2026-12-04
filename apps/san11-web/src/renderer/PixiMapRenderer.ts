@@ -29,12 +29,13 @@ const TERRAIN_COLORS: Record<TerrainId, number> = {
   [TerrainId.Highland]: 0x5c6848,
   [TerrainId.Ford]: 0x4a7b84,
   [TerrainId.Road]: 0x8f7d5d,
-  [TerrainId.Cliff]: 0x34383d,
+  [TerrainId.Cliff]: 0x20242a,
   [TerrainId.River]: 0x26546c,
   [TerrainId.Sea]: 0x1b3f57,
   [TerrainId.Bridge]: 0x8a6a43,
   [TerrainId.BaseTile]: 0x5e5343,
   [TerrainId.DevSlot]: 0x5d6d49,
+  [TerrainId.Landing]: 0xc9b17b,
 };
 
 const WEAPON_BADGE: Record<WeaponId, string> = {
@@ -394,9 +395,12 @@ export class PixiMapRenderer implements IMapRenderer {
       }
 
       if (isHugeMap) {
-        // Lightweight landmark accents for 200x200 (40,000 hexes) to maintain silky 60fps
+        // Crisp dramatic peaks & sandy landings even on 200x200!
         if (tile.terrain === TerrainId.Cliff) {
-          g.poly([px - 12, py + 9, px, py - 12, px + 12, py + 9]).fill({ color: 0x22262b });
+          g.poly([px - 15, py + 11, px, py - 16, px + 15, py + 11]).fill({ color: 0x343b44 });
+          g.poly([px - 4, py - 8, px, py - 16, px + 5, py - 8]).fill({ color: 0x94a3b8, alpha: 0.55 });
+        } else if (tile.terrain === TerrainId.Landing) {
+          g.circle(px, py, 6).fill({ color: 0xfde68a, alpha: 0.85 });
         } else if (tile.terrain === TerrainId.DevSlot) {
           g.circle(px, py, 5).stroke({ width: 1, color: 0xe5c07b, alpha: 0.45 });
         }
@@ -410,9 +414,14 @@ export class PixiMapRenderer implements IMapRenderer {
         g.circle(px + 6, py + 4, 5.5).fill({ color: 0x1b3020, alpha: 0.88 });
         g.circle(px, py - 5, 7).fill({ color: 0x25442b, alpha: 0.92 });
       } else if (tile.terrain === TerrainId.Cliff) {
-        // 2.5D Ink-wash mountain ridge peak
-        g.poly([px - 15, py + 11, px - 2, py - 15, px + 14, py + 11]).fill({ color: 0x22262b });
-        g.poly([px - 2, py - 15, px + 6, py - 2, px + 14, py + 11]).fill({ color: 0x454c54, alpha: 0.65 });
+        // Dramatic impassable dark ink-wash mountain peak with crisp snow/stone ridge!
+        g.poly([px - 18, py + 12, px - 2, py - 18, px + 17, py + 12]).fill({ color: 0x2d333c });
+        g.poly([px - 2, py - 18, px + 7, py - 2, px + 17, py + 12]).fill({ color: 0x4b5563, alpha: 0.78 });
+        g.poly([px - 6, py - 9, px - 2, py - 18, px + 3, py - 9]).fill({ color: 0xcbd5e1, alpha: 0.55 });
+      } else if (tile.terrain === TerrainId.Landing) {
+        // Sandy landing beach + wooden pier planks!
+        g.roundRect(px - 10, py - 5, 20, 4, 2).fill({ color: 0x785536 });
+        g.roundRect(px - 10, py + 2, 20, 4, 2).fill({ color: 0x785536 });
       } else if (tile.terrain === TerrainId.MountainPath || tile.terrain === TerrainId.Highland) {
         g.poly([px - 10, py + 7, px, py - 8, px + 10, py + 7]).fill({ color: 0x3f433b, alpha: 0.5 });
       } else if (tile.terrain === TerrainId.River || tile.terrain === TerrainId.Sea) {
@@ -444,6 +453,27 @@ export class PixiMapRenderer implements IMapRenderer {
           color: parseHexColor(force.color),
           alpha: 0.14,
         });
+      }
+    }
+
+    // 1.5 Passability & Chokepoint Overlay (Impassable Cliffs = Red, Water Crossings = Cyan, Gates = Gold!)
+    if (overlays.showPassabilityOverlay) {
+      for (const tile of state.map.tiles) {
+        const { px, py } = hexToPixel(tile.x, tile.y);
+        if (tile.terrain === TerrainId.Cliff) {
+          g.poly(hexPolygon(px, py, HEX_SIZE - 2)).fill({ color: 0x991b1b, alpha: 0.42 });
+        } else if (
+          tile.terrain === TerrainId.Landing ||
+          tile.terrain === TerrainId.Ford ||
+          tile.terrain === TerrainId.Bridge ||
+          (tile.baseId !== -1 && state.bases[tile.baseId]?.type === 'port')
+        ) {
+          g.poly(hexPolygon(px, py, HEX_SIZE - 2))
+            .fill({ color: 0x38bdf8, alpha: 0.35 })
+            .stroke({ width: 1.6, color: 0x7dd3fc, alpha: 0.9 });
+        } else if (tile.baseId !== -1 && state.bases[tile.baseId]?.type === 'gate') {
+          g.poly(hexPolygon(px, py, HEX_SIZE - 1)).stroke({ width: 2.6, color: 0xfacc15, alpha: 0.95 });
+        }
       }
     }
 

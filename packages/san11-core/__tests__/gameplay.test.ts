@@ -18,17 +18,23 @@ describe('San11-RE Core Gameplay: ZOC, Chain-Fire, Single-Level Facilities, Annu
     const scenario = createJingzhouRedCliffsScenario();
     const state = createGameFromScenario(scenario);
 
-    // Place Guan Yu right next to Cao Cao's naval vanguard at (22,23)
+    // Place Guan Yu right next to Cao Cao's naval vanguard (3013 at 22,24) -> on land at (22,26) or water
     const guan = state.units[3001];
     state.map.tiles[toIndex(state.map, guan.pos.x, guan.pos.y)].unitId = -1;
-    guan.pos = { x: 22, y: 25 };
-    state.map.tiles[toIndex(state.map, 22, 25)].unitId = guan.id;
+    guan.pos = { x: 22, y: 26 };
+    state.map.tiles[toIndex(state.map, 22, 26)].unitId = guan.id;
+
+    // Place enemy unit on land right at (23,28) -> adjacent to (22,27) / (23,27)
+    const enemy = state.units[3011];
+    state.map.tiles[toIndex(state.map, enemy.pos.x, enemy.pos.y)].unitId = -1;
+    enemy.pos = { x: 24, y: 26 };
+    state.map.tiles[toIndex(state.map, 24, 26)].unitId = enemy.id;
 
     const stats = getDerivedUnitStats(state, guan);
     const { reachable } = computeReachableHexes(state, guan, stats.move);
 
-    // Stepping into (22,24) which is adjacent to enemy (22,23) MUST consume all remaining move (0 left)!
-    const zocTileIdx = toIndex(state.map, 22, 24);
+    // Stepping into (23,26) which is adjacent to enemy (24,26) MUST consume all remaining move (0 left)!
+    const zocTileIdx = toIndex(state.map, 23, 26);
     expect(reachable.has(zocTileIdx)).toBe(true);
     expect(reachable.get(zocTileIdx)).toBe(0);
 
@@ -42,8 +48,8 @@ describe('San11-RE Core Gameplay: ZOC, Chain-Fire, Single-Level Facilities, Annu
     const scenario = createJingzhouRedCliffsScenario();
     const state = createGameFromScenario(scenario);
 
-    // Pre-placed Red Cliffs fire trap chain at (22,21) -> (23,21) -> (24,21)
-    const chain = resolveChainFireTiles(state, { x: 22, y: 21 });
+    // Pre-placed Red Cliffs fire trap chain at (23,20) -> (24,20) -> (25,20)
+    const chain = resolveChainFireTiles(state, { x: 23, y: 20 });
     expect(chain.detonatedStructureIds).toEqual(expect.arrayContaining([2001, 2002, 2003]));
     expect(chain.ignitedIndices.length).toBeGreaterThanOrEqual(8);
   });

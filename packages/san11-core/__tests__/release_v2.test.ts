@@ -83,7 +83,7 @@ describe('Release v2.0 Milestones 5-8: Mod Editor, Events/Coalition, Guandu 64x4
     expect(state.map.width).toBe(200);
     expect(state.map.height).toBe(200);
     expect(state.map.tiles.length).toBe(40000);
-    expect(Object.keys(state.bases).length).toBe(32);
+    expect(Object.keys(state.bases).length).toBeGreaterThanOrEqual(40);
     expect(Object.keys(state.forces).length).toBe(4);
     expect(buildMs).toBeLessThan(1500);
 

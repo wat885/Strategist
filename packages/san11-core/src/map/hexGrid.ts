@@ -114,6 +114,51 @@ export function isFlammableTerrain(terrain: TerrainId): boolean {
 }
 
 /**
+ * Authentic RTK11 Water-Entry Check:
+ * Land units CANNOT jump into River/Sea from normal steep riverbanks!
+ * Embarking/disembarking is ONLY allowed via Port, Landing Beach, Ford, or Bridge.
+ */
+export function isWaterEntryTile(state: GameState, tile: TileData): boolean {
+  if (
+    tile.terrain === TerrainId.Landing ||
+    tile.terrain === TerrainId.Ford ||
+    tile.terrain === TerrainId.Bridge
+  ) {
+    return true;
+  }
+  if (tile.baseId !== -1 && state.bases[tile.baseId]?.type === 'port') {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Check whether a unit of `weapon` can step directly from `fromTile` to `toTile`
+ * obeying RTK11 Cliff walls, MountainPath restrictions, and Steep Riverbank rules.
+ */
+export function canStepBetweenTiles(
+  state: GameState,
+  fromTile: TileData,
+  toTile: TileData,
+  weapon: WeaponId
+): boolean {
+  if (getTerrainMoveCost(toTile.terrain, weapon) >= INF) return false;
+
+  const fromWater = isWaterTerrain(fromTile.terrain);
+  const toWater = isWaterTerrain(toTile.terrain);
+
+  // Land -> Water requires embarking from Port / Landing / Ford / Bridge
+  if (!fromWater && toWater) {
+    return isWaterEntryTile(state, fromTile);
+  }
+  // Water -> Land requires disembarking onto Port / Landing / Ford / Bridge
+  if (fromWater && !toWater) {
+    return isWaterEntryTile(state, toTile);
+  }
+  return true;
+}
+
+/**
  * San11 Terrain x Weapon Movement Cost Matrix (Infinity = impassable).
  */
 const INF = 999;
@@ -123,6 +168,7 @@ export function getTerrainMoveCost(terrain: TerrainId, weapon: WeaponId): number
   if (terrain === TerrainId.Road || terrain === TerrainId.Bridge) return 3;
   if (terrain === TerrainId.BaseTile) return 4;
   if (terrain === TerrainId.DevSlot) return 4;
+  if (terrain === TerrainId.Landing) return 4;
 
   const isSiege =
     weapon === WeaponId.Ram ||
@@ -143,14 +189,14 @@ export function getTerrainMoveCost(terrain: TerrainId, weapon: WeaponId): number
     case TerrainId.Poison:
       return 8;
     case TerrainId.MountainPath:
-      return weapon === WeaponId.Cavalry ? 12 : isSiege ? INF : 8;
+      return weapon === WeaponId.Cavalry ? 14 : isSiege || weapon === WeaponId.Transport ? INF : 9;
     case TerrainId.Highland:
       return weapon === WeaponId.Cavalry ? 8 : isSiege ? 9 : 6;
     case TerrainId.Ford:
       return isSiege ? 8 : 6;
     case TerrainId.River:
     case TerrainId.Sea:
-      return 5; // Auto-embarks onto ship
+      return 5; // Navigable by ship once embarked via Port / Landing / Ford
     default:
       return 5;
   }
@@ -271,11 +317,13 @@ export function computeReachableHexes(
     if (cur.rem <= 0) continue;
 
     const curPos = fromIndex(map, cur.idx);
+    const curTile = map.tiles[cur.idx];
     const neighbors = getNeighbors(map, curPos);
 
     for (const n of neighbors) {
       const nIdx = toIndex(map, n.x, n.y);
       const tile = map.tiles[nIdx];
+      if (!canStepBetweenTiles(state, curTile, tile, unit.weaponId)) continue;
       const cost = getTerrainMoveCost(tile.terrain, unit.weaponId);
       if (cost >= INF) continue;
 
@@ -331,6 +379,54 @@ export function computeReachableHexes(
   }
 
   return { reachable, parent };
+}
+
+/**
+ * Topology Reachability Helper (BFS):
+ * Verifies whether `fromPos` can reach `toPos` obeying Cliff walls, Steep Riverbanks,
+ * and optional blocked Gate/Base IDs (used for Automated Chokepoint Verification & AI!).
+ */
+export function canReachBetweenHexes(
+  state: GameState,
+  fromPos: HexPos,
+  toPos: HexPos,
+  options?: {
+    weapon?: WeaponId;
+    blockedBaseIds?: Set<number>;
+    allowWater?: boolean;
+  }
+): boolean {
+  const map = state.map;
+  const weapon = options?.weapon ?? WeaponId.Spear;
+  const blocked = options?.blockedBaseIds ?? new Set<number>();
+  const allowWater = options?.allowWater ?? true;
+
+  const startIdx = toIndex(map, fromPos.x, fromPos.y);
+  const goalIdx = toIndex(map, toPos.x, toPos.y);
+  if (startIdx === goalIdx) return true;
+
+  const visited = new Uint8Array(map.tiles.length);
+  const queue: number[] = [startIdx];
+  visited[startIdx] = 1;
+  let head = 0;
+
+  while (head < queue.length) {
+    const curIdx = queue[head++];
+    const curTile = map.tiles[curIdx];
+    const curPos = fromIndex(map, curIdx);
+    for (const n of getNeighbors(map, curPos)) {
+      const nIdx = toIndex(map, n.x, n.y);
+      if (visited[nIdx]) continue;
+      const nextTile = map.tiles[nIdx];
+      if (nextTile.baseId !== -1 && blocked.has(nextTile.baseId) && nIdx !== goalIdx) continue;
+      if (!allowWater && isWaterTerrain(nextTile.terrain)) continue;
+      if (!canStepBetweenTiles(state, curTile, nextTile, weapon)) continue;
+      if (nIdx === goalIdx) return true;
+      visited[nIdx] = 1;
+      queue.push(nIdx);
+    }
+  }
+  return false;
 }
 
 /**

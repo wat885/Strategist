@@ -373,6 +373,7 @@ export interface MapOverlayState {
   attackableHexes: Set<number>;
   showZocOverlay: boolean;
   showTerritoryOverlay: boolean;
+  showPassabilityOverlay?: boolean;
   showGridLines: boolean;
 }
 

@@ -28,9 +28,10 @@ export const Minimap: React.FC<MinimapProps> = ({ state, onFocusHex }) => {
     for (const t of tiles) {
       let color = '#465c42';
       if (t.terrain === TerrainId.River || t.terrain === TerrainId.Sea) color = '#1e4e68';
-      else if (t.terrain === TerrainId.Cliff) color = '#2a2e33';
+      else if (t.terrain === TerrainId.Cliff) color = '#1c2026';
+      else if (t.terrain === TerrainId.Landing || t.terrain === TerrainId.Ford) color = '#d6bd82';
       else if (t.terrain === TerrainId.Forest) color = '#27422d';
-      else if (t.terrain === TerrainId.Road) color = '#857355';
+      else if (t.terrain === TerrainId.Road || t.terrain === TerrainId.Bridge) color = '#857355';
       else if (t.terrain === TerrainId.Sand) color = '#8a7a56';
       ctx.fillStyle = color;
       ctx.fillRect(t.x * cellW, t.y * cellH, Math.ceil(cellW), Math.ceil(cellH));

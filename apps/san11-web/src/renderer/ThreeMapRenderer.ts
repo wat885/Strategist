@@ -29,12 +29,13 @@ const TERRAIN_COLORS: Record<TerrainId, number> = {
   [TerrainId.Highland]: 0x62704a,
   [TerrainId.Ford]: 0x4b7e87,
   [TerrainId.Road]: 0x998562,
-  [TerrainId.Cliff]: 0x3b4046,
+  [TerrainId.Cliff]: 0x262b33,
   [TerrainId.River]: 0x22556f,
   [TerrainId.Sea]: 0x183d54,
   [TerrainId.Bridge]: 0x8f6b42,
   [TerrainId.BaseTile]: 0x665947,
   [TerrainId.DevSlot]: 0x64754d,
+  [TerrainId.Landing]: 0xd6bd82,
 };
 
 const WEAPON_BADGE: Record<WeaponId, string> = {
@@ -94,7 +95,9 @@ function getTerrainHeight(terrain: TerrainId): number {
     case TerrainId.MountainPath:
       return 1.05;
     case TerrainId.Cliff:
-      return 1.65;
+      return 2.35;
+    case TerrainId.Landing:
+      return 0.32;
     default:
       return 0.40;
   }
@@ -613,6 +616,22 @@ export class ThreeMapRenderer implements IMapRenderer {
         const base = state.bases[tile.areaId];
         const force = base ? state.forces[base.forceId] : null;
         if (force) addPlate(tile.x, tile.y, parseHexColor(force.color), 0.16, 0.02);
+      }
+    }
+
+    // 1.5 Passability Overlay (Water Crossings = Cyan, Gates = Gold!)
+    if (overlays.showPassabilityOverlay) {
+      for (const tile of state.map.tiles) {
+        if (
+          tile.terrain === TerrainId.Landing ||
+          tile.terrain === TerrainId.Ford ||
+          tile.terrain === TerrainId.Bridge ||
+          (tile.baseId !== -1 && state.bases[tile.baseId]?.type === 'port')
+        ) {
+          addPlate(tile.x, tile.y, 0x38bdf8, 0.48, 0.04);
+        } else if (tile.baseId !== -1 && state.bases[tile.baseId]?.type === 'gate') {
+          addPlate(tile.x, tile.y, 0xfacc15, 0.55, 0.05);
+        }
       }
     }
 

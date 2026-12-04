@@ -13,12 +13,14 @@ interface TopBarProps {
   rendererMode: 'pixi25d' | 'three3d';
   showZoc: boolean;
   showTerritory: boolean;
+  showPassability: boolean;
   showGrid: boolean;
   showInspector: boolean;
   isMuted: boolean;
   onToggleRendererMode: () => void;
   onToggleZoc: () => void;
   onToggleTerritory: () => void;
+  onTogglePassability: () => void;
   onToggleGrid: () => void;
   onToggleInspector: () => void;
   onToggleMute: () => void;
@@ -38,12 +40,14 @@ export const TopBar: React.FC<TopBarProps> = ({
   rendererMode,
   showZoc,
   showTerritory,
+  showPassability,
   showGrid,
   showInspector,
   isMuted,
   onToggleRendererMode,
   onToggleZoc,
   onToggleTerritory,
+  onTogglePassability,
   onToggleGrid,
   onToggleInspector,
   onToggleMute,
@@ -159,6 +163,13 @@ export const TopBar: React.FC<TopBarProps> = ({
           </button>
           <button className={`btn ${showTerritory ? 'btn-active' : ''}`} onClick={onToggleTerritory}>
             เขตแดน
+          </button>
+          <button
+            className={`btn ${showPassability ? 'btn-active' : ''}`}
+            onClick={onTogglePassability}
+            title="ไฮไลต์หน้าผาเดินไม่ได้ (แดง), จุดลงน้ำ/ท่าเรือ (ฟ้า), และด่านคอขวด (ทอง)"
+          >
+            ⛰️ ทางผ่าน
           </button>
           <button className={`btn ${showGrid ? 'btn-active' : ''}`} onClick={onToggleGrid}>
             Grid

@@ -25,6 +25,7 @@ const TERRAIN_NAMES: Record<TerrainId, string> = {
   [TerrainId.Bridge]: 'สะพาน (Bridge)',
   [TerrainId.BaseTile]: 'ฐานที่มั่น (Base)',
   [TerrainId.DevSlot]: 'พื้นที่พัฒนา (DevSlot)',
+  [TerrainId.Landing]: 'หาดลงเรือ (Landing · ขึ้น-ลงน้ำได้)',
 };
 
 interface InspectorPanelProps {

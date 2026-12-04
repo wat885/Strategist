@@ -81,12 +81,13 @@ export const App: React.FC = () => {
   const [state, setState] = useState<GameState>(() =>
     createGameFromScenario(createJingzhouRedCliffsScenario(), 'san11pk_vanilla')
   );
-  const [selectedPos, setSelectedPos] = useState<HexPos | null>({ x: 23, y: 29 }); // Guan Yu vanguard!
+  const [selectedPos, setSelectedPos] = useState<HexPos | null>({ x: 23, y: 28 }); // Guan Yu vanguard!
   const [hoveredPos, setHoveredPos] = useState<HexPos | null>(null);
   const [targeting, setTargeting] = useState<UnitTargetingMode>({ kind: 'idle' });
   const [rendererMode, setRendererMode] = useState<'pixi25d' | 'three3d'>('pixi25d');
   const [showZoc, setShowZoc] = useState(true);
   const [showTerritory, setShowTerritory] = useState(false);
+  const [showPassability, setShowPassability] = useState(false);
   const [showGrid, setShowGrid] = useState(true);
   const [showInspector, setShowInspector] = useState(true);
   const [showTechTree, setShowTechTree] = useState(false);
@@ -202,9 +203,10 @@ export const App: React.FC = () => {
       attackableHexes,
       showZocOverlay: showZoc,
       showTerritoryOverlay: showTerritory,
+      showPassabilityOverlay: showPassability,
       showGridLines: showGrid,
     };
-  }, [state, selectedUnit, selectedPos, hoveredPos, targeting, showZoc, showTerritory, showGrid]);
+  }, [state, selectedUnit, selectedPos, hoveredPos, targeting, showZoc, showTerritory, showPassability, showGrid]);
 
   // Handle Hex Click via latest refs to avoid stale closures in Pixi event listeners
   const clickHandlerRef = useRef<(pos: HexPos) => void>(() => {});
@@ -566,6 +568,7 @@ export const App: React.FC = () => {
         rendererMode={rendererMode}
         showZoc={showZoc}
         showTerritory={showTerritory}
+        showPassability={showPassability}
         showGrid={showGrid}
         showInspector={showInspector}
         isMuted={isMuted}
@@ -583,6 +586,7 @@ export const App: React.FC = () => {
         }}
         onToggleZoc={() => setShowZoc((v) => !v)}
         onToggleTerritory={() => setShowTerritory((v) => !v)}
+        onTogglePassability={() => setShowPassability((v) => !v)}
         onToggleGrid={() => setShowGrid((v) => !v)}
         onToggleInspector={() => setShowInspector((v) => !v)}
         onToggleMute={handleToggleMute}

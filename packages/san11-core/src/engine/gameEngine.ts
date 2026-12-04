@@ -319,10 +319,13 @@ export function dispatchUnit(state: GameState, input: DispatchUnitInput): Comman
   if (food < 200) return { ok: false, message: 'เสบียงไม่พอออกทัพ (ขั้นต่ำ 200)', state };
   const gold = Math.min(input.gold ?? 0, base.gold);
 
-  // Pick spawn hex adjacent to base
+  // Pick spawn hex adjacent to base (land cities only spawn onto passable land, ports can spawn onto water!)
   const candidates = getNeighbors(next.map, base.pos).filter((pos) => {
     const t = getTile(next.map, pos.x, pos.y);
-    return t && t.terrain !== TerrainId.Cliff && t.unitId === -1 && t.baseId === -1;
+    if (!t || t.terrain === TerrainId.Cliff || t.unitId !== -1 || t.baseId !== -1) return false;
+    const isWater = t.terrain === TerrainId.River || t.terrain === TerrainId.Sea;
+    if (isWater && base.type !== 'port') return false;
+    return true;
   });
   let spawn = input.spawnPos;
   if (

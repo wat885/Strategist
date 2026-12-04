@@ -45,10 +45,11 @@ describe('Phase 4B: Transport Convoy Resupply, Diplomacy & District Delegation A
     const convoy = Object.values(state.units).find((u) => u.weaponId === WeaponId.Transport)!;
     expect(convoy).toBeDefined();
 
-    // Place convoy right next to Guan Yu (23,29) -> (23,28)
+    // Place convoy right next to Guan Yu (distance 1)
+    const adjPos = { x: guan.pos.x - 1, y: guan.pos.y };
     state.map.tiles[toIndex(state.map, convoy.pos.x, convoy.pos.y)].unitId = -1;
-    convoy.pos = { x: 23, y: 28 };
-    state.map.tiles[toIndex(state.map, 23, 28)].unitId = convoy.id;
+    convoy.pos = adjPos;
+    state.map.tiles[toIndex(state.map, adjPos.x, adjPos.y)].unitId = convoy.id;
 
     const res = resupplyUnit(state, convoy.id, guan.id);
     expect(res.ok).toBe(true);

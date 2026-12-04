@@ -8,10 +8,21 @@ import {
   ScenarioDefinition,
   ShipId,
   TerrainId,
-  TileData,
   WeaponId,
 } from '@san11/core';
 import { createInitialOfficers } from '../officers.js';
+import {
+  assignBaseAreas,
+  carveExactCorridor,
+  clearCityApron,
+  createBaseMap,
+  drawMapBorderCliffs,
+  drawRiverChannel,
+  drawSolidCliffRidge,
+  ensurePortConnectivity,
+  paintHexDisk,
+  placeLandingBeach,
+} from '../mapSculptor.js';
 
 const MAP_W = 48;
 const MAP_H = 48;
@@ -39,7 +50,7 @@ function defaultShips(scale = 1): Record<ShipId, number> {
   };
 }
 
-function ringDevSlots(center: HexPos, count = 10): HexPos[] {
+function ringDevSlots(center: HexPos, count = 8): HexPos[] {
   const candidates: HexPos[] = [
     { x: center.x - 2, y: center.y - 1 },
     { x: center.x - 1, y: center.y - 2 },
@@ -49,175 +60,175 @@ function ringDevSlots(center: HexPos, count = 10): HexPos[] {
     { x: center.x + 1, y: center.y + 2 },
     { x: center.x - 1, y: center.y + 2 },
     { x: center.x - 2, y: center.y + 1 },
-    { x: center.x - 3, y: center.y },
-    { x: center.x + 3, y: center.y },
-    { x: center.x, y: center.y - 3 },
-    { x: center.x, y: center.y + 3 },
   ];
   return candidates
-    .filter((p) => p.x >= 2 && p.y >= 2 && p.x < MAP_W - 2 && p.y < MAP_H - 2)
+    .filter((p) => p.x >= 3 && p.y >= 3 && p.x < MAP_W - 3 && p.y < MAP_H - 3)
     .slice(0, count);
 }
 
 /**
- * Hand-sculpted + deterministic 48x48 Jingzhou–Red Cliffs Map:
- * - Yangtze River sweeping SW -> NE across the middle of the map
- * - Han River joining from Xiangyang (NW) into Xiakou
- * - Northern Cao Cao plains & Nanyang mountain pass
- * - Central Chibi (Red Cliffs) chokepoint with forests, cliffs & Wulin / Chibi opposing ports
- * - Southern Liu Bei (Jiangxia / Jiangling) & Eastern Sun Quan (Chaisang / Lujiang / Hefei Gate)
+ * Authentic RTK11-Style 48x48 Jingzhou–Red Cliffs Map:
+ * - 100% Solid Impassable Cliff Walls sealing every regional pass (ZERO random holes!)
+ * - 3 True Chokepoint Gates (ด่านหนานหยาง, ด่านเกงหนาน, ด่านหับป๋า) carved 1-hex wide
+ * - Steep Yangtze & Han Riverbanks crossable ONLY via Ports, Landing Beaches, Fords & Bridges!
  */
 function buildJingzhouRedCliffsMap(bases: Base[]): HexMapData {
-  const tiles: TileData[] = new Array(MAP_W * MAP_H);
+  const map = createBaseMap(MAP_W, MAP_H);
 
-  // Deterministic pseudo-noise helper for natural ink-wash terrain variation
   const hash2d = (x: number, y: number): number => {
     const n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
     return n - Math.floor(n);
   };
 
+  // Pass 1: Natural Biomes (Plains, Forests, Sands, Wetlands)
   for (let y = 0; y < MAP_H; y++) {
     for (let x = 0; x < MAP_W; x++) {
-      let terrain = TerrainId.Grass;
-      let elevation = 0;
+      const t = map.tiles[y * MAP_W + x];
       const h = hash2d(x, y);
-
-      // 1. Main Yangtze River curve from (0, 34) -> (24, 24) -> (47, 16)
-      const yangtzeCenterY = 34 - x * 0.38 + Math.sin(x * 0.18) * 2.2;
-      const distYangtze = Math.abs(y - yangtzeCenterY);
-
-      // 2. Han River flowing from (8, 4) -> (21, 24)
-      const hanCenterX = 8 + (y - 4) * 0.65 + Math.cos(y * 0.22) * 1.4;
-      const distHan = y >= 4 && y <= 25 ? Math.abs(x - hanCenterX) : 99;
-
-      // 3. Mountain ranges: NW border, Red Cliffs ridge, Eastern mountains
-      const isBorderMountain = x <= 1 || y <= 1 || x >= MAP_W - 2 || y >= MAP_H - 2;
-      const isNorthRidge = y >= 11 && y <= 14 && x >= 12 && x <= 26 && Math.abs(x - 19) > 1;
-      const isSouthWestRidge = y >= 37 && y <= 41 && x >= 11 && x <= 22 && Math.abs(x - 16) > 1;
-      const isEastRidge = x >= 34 && x <= 37 && y >= 22 && y <= 34 && Math.abs(y - 28) > 1;
-
-      if (distYangtze <= 1.7) {
-        terrain = distYangtze <= 0.7 ? TerrainId.Sea : TerrainId.River;
-        elevation = 0;
-      } else if (distHan <= 1.1) {
-        terrain = TerrainId.River;
-        elevation = 0;
-      } else if (isBorderMountain || isNorthRidge || isSouthWestRidge || isEastRidge) {
-        terrain = h > 0.35 ? TerrainId.Cliff : TerrainId.MountainPath;
-        elevation = terrain === TerrainId.Cliff ? 3 : 2;
-      } else {
-        // Rich natural biomes
-        if (distYangtze > 1.7 && distYangtze <= 3.1 && h > 0.62) {
-          terrain = TerrainId.Wetland;
-        } else if (y < 14 && h > 0.7) {
-          terrain = TerrainId.Sand; // Northern plains cavalry country
-        } else if (h > 0.76) {
-          terrain = TerrainId.Forest;
-          elevation = 1;
-        } else if (h > 0.68) {
-          terrain = TerrainId.Highland;
-          elevation = 2;
-        } else if (h < 0.08 && y > 30) {
-          terrain = TerrainId.Poison;
-        } else if (h < 0.25) {
-          terrain = TerrainId.Earth;
-        }
-      }
-
-      // Key Bridges & Fords across rivers
-      if (Math.abs(x - 13) <= 0 && Math.abs(y - Math.round(yangtzeCenterY)) <= 2) {
-        terrain = TerrainId.Ford;
-      }
-      if (Math.abs(x - 14) <= 1 && Math.abs(y - 14) <= 1) {
-        terrain = TerrainId.Bridge;
-      }
-
-      // Compute owning areaId (nearest base)
-      let nearestBaseId = -1;
-      let bestDist = Infinity;
-      for (const b of bases) {
-        const d = Math.hypot(x - b.pos.x, y - b.pos.y);
-        if (d < bestDist) {
-          bestDist = d;
-          nearestBaseId = b.id;
-        }
-      }
-
-      tiles[y * MAP_W + x] = {
-        x,
-        y,
-        terrain,
-        elevation,
-        areaId: nearestBaseId,
-        baseId: -1,
-        unitId: -1,
-        facilityId: -1,
-        structureId: -1,
-        fireTurns: 0,
-      };
-    }
-  }
-
-  // Carve clear approaches & highway roads between major bases
-  const roadPairs: Array<[HexPos, HexPos]> = [
-    [{ x: 10, y: 8 }, { x: 19, y: 12 }],   // Xiangyang -> Nanyang Gate
-    [{ x: 19, y: 12 }, { x: 26, y: 8 }],   // Nanyang Gate -> Xinye
-    [{ x: 10, y: 8 }, { x: 21, y: 20 }],   // Xiangyang -> Wulin Port
-    [{ x: 26, y: 8 }, { x: 21, y: 20 }],   // Xinye -> Wulin Port
-    [{ x: 10, y: 39 }, { x: 16, y: 39 }],  // Jiangling -> Jingnan Gate
-    [{ x: 16, y: 39 }, { x: 25, y: 35 }],  // Jingnan Gate -> Jiangxia
-    [{ x: 25, y: 35 }, { x: 22, y: 28 }],  // Jiangxia -> Xiakou Port
-    [{ x: 39, y: 36 }, { x: 35, y: 28 }],  // Chaisang -> Hefei Gate
-    [{ x: 35, y: 28 }, { x: 40, y: 23 }],  // Hefei Gate -> Lujiang
-    [{ x: 39, y: 36 }, { x: 29, y: 26 }],  // Chaisang -> Chibi Port
-  ];
-
-  for (const [a, b] of roadPairs) {
-    const steps = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) * 2;
-    for (let i = 0; i <= steps; i++) {
-      const rx = Math.round(a.x + ((b.x - a.x) * i) / steps);
-      const ry = Math.round(a.y + ((b.y - a.y) * i) / steps);
-      const t = tiles[ry * MAP_W + rx];
-      if (t && t.terrain !== TerrainId.River && t.terrain !== TerrainId.Sea) {
-        t.terrain = TerrainId.Road;
-        t.elevation = 0;
+      if (y < 14 && h > 0.72) {
+        t.terrain = TerrainId.Sand;
+      } else if (h > 0.77) {
+        t.terrain = TerrainId.Forest;
+        t.elevation = 1;
+      } else if (h > 0.69) {
+        t.terrain = TerrainId.Highland;
+        t.elevation = 2;
+      } else if (h < 0.08 && y > 32) {
+        t.terrain = TerrainId.Wetland;
+      } else if (h < 0.22) {
+        t.terrain = TerrainId.Earth;
       }
     }
   }
 
-  // Ensure Red Cliffs (Wulin 21,20 <-> Chibi 29,26) has lush forest banks for Fire Plots!
-  const forestClusters: HexPos[] = [
-    { x: 22, y: 19 }, { x: 23, y: 19 }, { x: 24, y: 20 }, { x: 20, y: 19 },
-    { x: 24, y: 27 }, { x: 25, y: 28 }, { x: 26, y: 27 }, { x: 28, y: 27 },
+  // Pass 2: Major Continuous Rivers (Yangtze sweeping SW -> NE, Han River from NW)
+  drawRiverChannel(
+    map,
+    [
+      { x: 0, y: 33 },
+      { x: 12, y: 30 },
+      { x: 22, y: 24 },
+      { x: 32, y: 21 },
+      { x: 47, y: 15 },
+    ],
+    2,
+    true
+  );
+  drawRiverChannel(
+    map,
+    [
+      { x: 14, y: 0 },
+      { x: 15, y: 12 },
+      { x: 19, y: 23 },
+    ],
+    1,
+    false
+  );
+
+  // Pass 3: 100% Solid Impassable Cliff Walls (ZERO leaks!)
+  drawMapBorderCliffs(map, 2);
+
+  // 3A. North Mountain Wall separating Xiangyang (West) from Xinye (East) -> ONLY pass = ด่านหนานหยาง (19,12)!
+  drawSolidCliffRidge(
+    map,
+    [
+      { x: 19, y: 1 },
+      { x: 19, y: 12 },
+      { x: 19, y: 19 },
+    ],
+    2,
+    true
+  );
+
+  // 3B. Southwest Mountain Wall separating Jiangling (10,39) from Jiangxia (25,35) -> ONLY pass = ด่านเกงหนาน (16,39)!
+  drawSolidCliffRidge(
+    map,
+    [
+      { x: 16, y: 28 },
+      { x: 16, y: 39 },
+      { x: 16, y: 46 },
+    ],
+    2,
+    true
+  );
+
+  // 3C. East Dabie Mountain Wall separating Lujiang (40,23) from Chaisang (39,36) -> ONLY pass = ด่านหับป๋า (35,28)!
+  drawSolidCliffRidge(
+    map,
+    [
+      { x: 31, y: 26 },
+      { x: 35, y: 28 },
+      { x: 46, y: 29 },
+    ],
+    2,
+    true
+  );
+
+  // Pass 4: Carve EXACT 1-Hex Historical Chokepoint Corridors through Cliffs & Connect Bases!
+  // North Corridor via ด่านหนานหยาง (19,12) — crosses Han River via Bridge!
+  carveExactCorridor(map, { x: 10, y: 8 }, { x: 19, y: 12 }, TerrainId.Road, 0, {
+    bridgeOverWater: true,
+    mountainInCliff: true,
+  });
+  carveExactCorridor(map, { x: 19, y: 12 }, { x: 26, y: 8 }, TerrainId.Road, 0, {
+    mountainInCliff: true,
+  });
+
+  // Southwest Corridor via ด่านเกงหนาน (16,39)
+  carveExactCorridor(map, { x: 10, y: 39 }, { x: 16, y: 39 }, TerrainId.Road, 0, {
+    mountainInCliff: true,
+  });
+  carveExactCorridor(map, { x: 16, y: 39 }, { x: 25, y: 35 }, TerrainId.Road, 0, {
+    mountainInCliff: true,
+  });
+
+  // East Corridor via ด่านหับป๋า (35,28)
+  carveExactCorridor(map, { x: 39, y: 36 }, { x: 35, y: 28 }, TerrainId.Road, 0, {
+    mountainInCliff: true,
+  });
+  carveExactCorridor(map, { x: 35, y: 28 }, { x: 40, y: 23 }, TerrainId.Road, 0, {
+    mountainInCliff: true,
+  });
+
+  // Interior Roads to Ports (never piercing the 3 mountain walls!)
+  carveExactCorridor(map, { x: 26, y: 8 }, { x: 22, y: 19 }, TerrainId.Road, 0);
+  carveExactCorridor(map, { x: 25, y: 35 }, { x: 22, y: 27 }, TerrainId.Road, 0);
+  carveExactCorridor(map, { x: 39, y: 36 }, { x: 29, y: 25 }, TerrainId.Road, 0);
+  carveExactCorridor(map, { x: 40, y: 23 }, { x: 35, y: 18 }, TerrainId.Road, 0);
+
+  // Explicit River Crossings: Western Ford & Red Cliffs Landing Beaches!
+  paintHexDisk(map, { x: 12, y: 30 }, 1, TerrainId.Ford, 0);
+  carveExactCorridor(map, { x: 10, y: 39 }, { x: 12, y: 30 }, TerrainId.Road, 0);
+  carveExactCorridor(map, { x: 10, y: 8 }, { x: 12, y: 30 }, TerrainId.Road, 0);
+
+  // Red Cliffs North & South Landing Beaches (for amphibious assault!)
+  placeLandingBeach(map, { x: 23, y: 21 }); // North Wulin Beach
+  placeLandingBeach(map, { x: 24, y: 26 }); // South Red Cliffs Beach
+
+  // Lush Forest Banks at Red Cliffs for Fire Plots!
+  const forestSpots: HexPos[] = [
+    { x: 23, y: 19 }, { x: 24, y: 19 }, { x: 24, y: 20 },
+    { x: 25, y: 27 }, { x: 26, y: 27 }, { x: 27, y: 27 },
   ];
-  for (const fc of forestClusters) {
-    const t = tiles[fc.y * MAP_W + fc.x];
-    if (t && t.terrain !== TerrainId.River && t.terrain !== TerrainId.Sea) {
+  for (const fc of forestSpots) {
+    const t = map.tiles[fc.y * MAP_W + fc.x];
+    if (t && t.terrain !== TerrainId.River && t.terrain !== TerrainId.Sea && t.terrain !== TerrainId.Cliff) {
       t.terrain = TerrainId.Forest;
       t.elevation = 1;
     }
   }
 
-  // Ensure area around every base is passable
-  for (const base of bases) {
-    for (let dy = -1; dy <= 1; dy++) {
-      for (let dx = -1; dx <= 1; dx++) {
-        const tx = base.pos.x + dx;
-        const ty = base.pos.y + dy;
-        const t = tiles[ty * MAP_W + tx];
-        if (!t) continue;
-        if (t.terrain === TerrainId.Cliff) {
-          t.terrain = TerrainId.Grass;
-          t.elevation = 0;
-        }
-        if (base.type !== 'port' && (t.terrain === TerrainId.River || t.terrain === TerrainId.Sea)) {
-          t.terrain = TerrainId.Grass;
-        }
-      }
+  // Clear ONLY Cities (NEVER clear Gates' flanking cliffs!) and verify Port water+land links!
+  for (const b of bases) {
+    if (b.type === 'city') {
+      clearCityApron(map, b);
+    } else if (b.type === 'port') {
+      ensurePortConnectivity(map, b.pos);
     }
   }
 
-  return { width: MAP_W, height: MAP_H, tiles };
+  assignBaseAreas(map, bases);
+  return map;
 }
 
 export function createJingzhouRedCliffsScenario(): ScenarioDefinition {
@@ -239,188 +250,184 @@ export function createJingzhouRedCliffsScenario(): ScenarioDefinition {
     },
   ];
 
-  // 6 Cities + 3 Gates + 4 Ports = 13 Bases
+  // 6 Cities + 3 True Chokepoint Gates + 4 Yangtze Ports = 13 Bases
   const bases: Base[] = [
     // === 6 CITIES ===
     {
-      id: 1, name: 'กังแฮ', chineseName: '江夏', type: 'city', forceId: 1, districtId: 1,
+      id: 1, name: 'กังแฮ', chineseName: 'กังแฮ', type: 'city', forceId: 1, districtId: 1,
       pos: { x: 25, y: 35 }, hp: 4500, maxHp: 4500, gold: 4800, food: 42000, troops: 24000,
       will: 92, order: 90, riceRate: 5, weapons: defaultWeapons(1.1), ships: defaultShips(1.0),
-      devSlots: ringDevSlots({ x: 25, y: 35 }, 10), facilityIds: [],
+      devSlots: ringDevSlots({ x: 25, y: 35 }, 8), facilityIds: [],
       description: 'ฐานที่มั่นหลักของเล่าปี่และขงเบ้งฝั่งใต้แม่น้ำแยงซี',
     },
     {
-      id: 2, name: 'กังเหลง', chineseName: '江陵', type: 'city', forceId: 1, districtId: 1,
+      id: 2, name: 'กังเหลง', chineseName: 'กังเหลง', type: 'city', forceId: 1, districtId: 1,
       pos: { x: 10, y: 39 }, hp: 5000, maxHp: 5000, gold: 3600, food: 35000, troops: 19000,
       will: 88, order: 86, riceRate: 4, weapons: defaultWeapons(0.9), ships: defaultShips(0.8),
-      devSlots: ringDevSlots({ x: 10, y: 39 }, 10), facilityIds: [],
+      devSlots: ringDevSlots({ x: 10, y: 39 }, 8), facilityIds: [],
       description: 'เมืองหน้าด่านยุทธศาสตร์ฝั่งตะวันตกของเกงจิ๋ว',
     },
     {
-      id: 3, name: 'ซินเอี๋ย', chineseName: '新野', type: 'city', forceId: 2, districtId: 2,
+      id: 3, name: 'ซินเอี๋ย', chineseName: 'ซินเอี๋ย', type: 'city', forceId: 2, districtId: 2,
       pos: { x: 26, y: 8 }, hp: 4800, maxHp: 4800, gold: 6500, food: 55000, troops: 34000,
       will: 94, order: 92, riceRate: 5, weapons: defaultWeapons(1.4), ships: defaultShips(1.0),
-      devSlots: ringDevSlots({ x: 26, y: 8 }, 10), facilityIds: [],
+      devSlots: ringDevSlots({ x: 26, y: 8 }, 8), facilityIds: [],
       description: 'กองบัญชาการใหญ่ทัพวุยของโจโฉก่อนยกทัพลงใต้',
     },
     {
-      id: 4, name: 'ซงหยง', chineseName: '襄陽', type: 'city', forceId: 2, districtId: 2,
+      id: 4, name: 'ซงหยง', chineseName: 'ซงหยง', type: 'city', forceId: 2, districtId: 2,
       pos: { x: 10, y: 8 }, hp: 5500, maxHp: 5500, gold: 5200, food: 48000, troops: 28000,
       will: 90, order: 88, riceRate: 6, weapons: defaultWeapons(1.2), ships: defaultShips(1.2),
-      devSlots: ringDevSlots({ x: 10, y: 8 }, 10), facilityIds: [],
+      devSlots: ringDevSlots({ x: 10, y: 8 }, 8), facilityIds: [],
       description: 'เมืองหลวงแห่งเกงจิ๋วเหนือ ป้อมปราการแข็งแกร่งริมแม่น้ำฮั่น',
     },
     {
-      id: 5, name: 'ไฉซาง', chineseName: '柴桑', type: 'city', forceId: 3, districtId: 3,
+      id: 5, name: 'ไฉซาง', chineseName: 'ไฉซาง', type: 'city', forceId: 3, districtId: 3,
       pos: { x: 39, y: 36 }, hp: 5000, maxHp: 5000, gold: 5600, food: 46000, troops: 27000,
       will: 94, order: 92, riceRate: 5, weapons: defaultWeapons(1.1), ships: defaultShips(1.6),
-      devSlots: ringDevSlots({ x: 39, y: 36 }, 10), facilityIds: [],
+      devSlots: ringDevSlots({ x: 39, y: 36 }, 8), facilityIds: [],
       description: 'กองบัญชาการใหญ่ทัพเรือของจิวยี่และซุนกวน',
     },
     {
-      id: 6, name: 'ลู่เจียง', chineseName: '廬江', type: 'city', forceId: 3, districtId: 3,
+      id: 6, name: 'ลู่เจียง', chineseName: 'ลู่เจียง', type: 'city', forceId: 3, districtId: 3,
       pos: { x: 40, y: 23 }, hp: 4400, maxHp: 4400, gold: 4000, food: 34000, troops: 20000,
       will: 88, order: 88, riceRate: 5, weapons: defaultWeapons(1.0), ships: defaultShips(1.3),
-      devSlots: ringDevSlots({ x: 40, y: 23 }, 8), facilityIds: [],
+      devSlots: ringDevSlots({ x: 40, y: 23 }, 6), facilityIds: [],
       description: 'เมืองท่าสำคัญทางฝั่งตะวันออกเฉียงเหนือของง่อก๊ก',
     },
 
-    // === 3 STRATEGIC GATES ===
+    // === 3 TRUE 1-HEX CHOKEPOINT GATES ===
     {
-      id: 7, name: 'ด่านเกงหนาน', chineseName: '荊南關', type: 'gate', forceId: 1, districtId: 1,
-      pos: { x: 16, y: 39 }, hp: 3600, maxHp: 3600, gold: 800, food: 12000, troops: 7500,
-      will: 85, order: 90, riceRate: 5, weapons: defaultWeapons(0.4), ships: defaultShips(0),
-      devSlots: [], facilityIds: [],
-      description: 'ด่านภูเขาเชื่อมเส้นทางระหว่างกังเหลงและกังแฮ',
-    },
-    {
-      id: 8, name: 'ด่านหนานหยาง', chineseName: '南陽關', type: 'gate', forceId: 2, districtId: 2,
-      pos: { x: 19, y: 12 }, hp: 4000, maxHp: 4000, gold: 1000, food: 14000, troops: 9000,
-      will: 88, order: 90, riceRate: 5, weapons: defaultWeapons(0.5), ships: defaultShips(0),
-      devSlots: [], facilityIds: [],
-      description: 'ด่านเขาคอขวดคุมแนวรบระหว่างซงหยงกับซินเอี๋ย',
-    },
-    {
-      id: 9, name: 'ด่านหับป๋า', chineseName: '合肥關', type: 'gate', forceId: 3, districtId: 3,
-      pos: { x: 35, y: 28 }, hp: 3800, maxHp: 3800, gold: 900, food: 12000, troops: 8000,
+      id: 7, name: 'ด่านเกงหนาน', chineseName: 'ด่านเกงหนาน', type: 'gate', forceId: 1, districtId: 1,
+      pos: { x: 16, y: 39 }, hp: 3800, maxHp: 3800, gold: 800, food: 12000, troops: 7500,
       will: 88, order: 90, riceRate: 5, weapons: defaultWeapons(0.4), ships: defaultShips(0),
       devSlots: [], facilityIds: [],
-      description: 'ด่านยุทธศาสตร์ป้องกันเส้นทางลงใต้สู่ไฉซาง',
+      description: 'ด่านคอขวดหน้าผา 1 ช่อง เชื่อมเส้นทางบกเดียวระหว่างกังเหลงกับกังแฮ!',
+    },
+    {
+      id: 8, name: 'ด่านหนานหยาง', chineseName: 'ด่านหนานหยาง', type: 'gate', forceId: 2, districtId: 2,
+      pos: { x: 19, y: 12 }, hp: 4200, maxHp: 4200, gold: 1000, food: 14000, troops: 9000,
+      will: 90, order: 90, riceRate: 5, weapons: defaultWeapons(0.5), ships: defaultShips(0),
+      devSlots: [], facilityIds: [],
+      description: 'ด่านคอขวดหน้าผา 1 ช่อง กั้นแนวเขาเด็ดขาดระหว่างซงหยงกับซินเอี๋ย!',
+    },
+    {
+      id: 9, name: 'ด่านหับป๋า', chineseName: 'ด่านหับป๋า', type: 'gate', forceId: 3, districtId: 3,
+      pos: { x: 35, y: 28 }, hp: 4000, maxHp: 4000, gold: 900, food: 12000, troops: 8000,
+      will: 90, order: 90, riceRate: 5, weapons: defaultWeapons(0.4), ships: defaultShips(0),
+      devSlots: [], facilityIds: [],
+      description: 'ด่านคอขวดหน้าผา 1 ช่อง ป้องกันเส้นทางลงใต้จากลู่เจียงสู่ไฉซาง!',
     },
 
-    // === 4 YANGTZE PORTS ===
+    // === 4 YANGTZE PORTS (Key Embarkation Points!) ===
     {
-      id: 10, name: 'ท่าแฮเค้า', chineseName: '夏口港', type: 'port', forceId: 1, districtId: 1,
-      pos: { x: 22, y: 28 }, hp: 2800, maxHp: 2800, gold: 1200, food: 14000, troops: 8000,
+      id: 10, name: 'ท่าแฮเค้า', chineseName: 'ท่าแฮเค้า', type: 'port', forceId: 1, districtId: 1,
+      pos: { x: 22, y: 27 }, hp: 2800, maxHp: 2800, gold: 1200, food: 14000, troops: 8000,
       will: 88, order: 88, riceRate: 5, weapons: defaultWeapons(0.4), ships: defaultShips(1.0),
       devSlots: [], facilityIds: [],
-      description: 'ท่าเรือยุทธศาสตร์ฝั่งใต้ของเล่าปี่ ตรงข้ามท่าอูหลิน',
+      description: 'ท่าเรือยุทธศาสตร์ฝั่งใต้ของเล่าปี่ — จุดลงเรือสู่แม่น้ำแยงซี!',
     },
     {
-      id: 11, name: 'ท่าอูหลิน', chineseName: '烏林港', type: 'port', forceId: 2, districtId: 2,
-      pos: { x: 21, y: 20 }, hp: 3000, maxHp: 3000, gold: 1500, food: 18000, troops: 11000,
+      id: 11, name: 'ท่าอูหลิน', chineseName: 'ท่าอูหลิน', type: 'port', forceId: 2, districtId: 2,
+      pos: { x: 22, y: 21 }, hp: 3000, maxHp: 3000, gold: 1500, food: 18000, troops: 11000,
       will: 86, order: 85, riceRate: 5, weapons: defaultWeapons(0.5), ships: defaultShips(1.4),
       devSlots: [], facilityIds: [],
-      description: 'ค่ายเรือใหญ่ของโจโฉริมฝั่งเหนือของศึกเซ็กเพ็ก — จุดยุทธศาสตร์ที่เสี่ยงต่ออุบายเพลิง!',
+      description: 'ค่ายเรือใหญ่ของโจโฉริมฝั่งเหนือของศึกเซ็กเพ็ก — จุดลงเรือสู่ผาแดง!',
     },
     {
-      id: 12, name: 'ท่าเซ็กเพ็ก', chineseName: '赤壁港', type: 'port', forceId: 3, districtId: 3,
-      pos: { x: 29, y: 26 }, hp: 3000, maxHp: 3000, gold: 1500, food: 16000, troops: 10000,
+      id: 12, name: 'ท่าเซ็กเพ็ก', chineseName: 'ท่าเซ็กเพ็ก', type: 'port', forceId: 3, districtId: 3,
+      pos: { x: 29, y: 24 }, hp: 3000, maxHp: 3000, gold: 1500, food: 16000, troops: 10000,
       will: 92, order: 90, riceRate: 5, weapons: defaultWeapons(0.5), ships: defaultShips(1.5),
       devSlots: [], facilityIds: [],
       description: 'ผาแดงอันเลื่องชื่อ ฐานปล่อยเรือเพลิงของจิวยี่และอุยกาย',
     },
     {
-      id: 13, name: 'ท่าปากน้ำเจียงตง', chineseName: '江東港', type: 'port', forceId: 3, districtId: 3,
-      pos: { x: 35, y: 18 }, hp: 2600, maxHp: 2600, gold: 1000, food: 12000, troops: 7500,
+      id: 13, name: 'ท่าปากน้ำเจียงตง', chineseName: 'ท่าปากน้ำเจียงตง', type: 'port', forceId: 3, districtId: 3,
+      pos: { x: 35, y: 19 }, hp: 2600, maxHp: 2600, gold: 1000, food: 12000, troops: 7500,
       will: 88, order: 88, riceRate: 5, weapons: defaultWeapons(0.4), ships: defaultShips(1.2),
       devSlots: [], facilityIds: [],
       description: 'ท่าเรือลาดตระเวนตอนล่างแม่น้ำแยงซีของง่อก๊ก',
     },
   ];
 
-  // Initial Single-Level Facilities around major cities
+  // Initial Single-Level Facilities
   const jxSlots = bases[0].devSlots;
   const xySlots = bases[2].devSlots;
   const csSlots = bases[4].devSlots;
 
   const initialFacilities: Facility[] = [
-    // Jiangxia (Liu Bei)
     { id: 1001, type: 'market', pos: jxSlots[0], baseId: 1, hp: 300, maxHp: 300, isComplete: true },
     { id: 1002, type: 'market', pos: jxSlots[1], baseId: 1, hp: 300, maxHp: 300, isComplete: true },
     { id: 1003, type: 'farm', pos: jxSlots[2], baseId: 1, hp: 300, maxHp: 300, isComplete: true },
     { id: 1004, type: 'farm', pos: jxSlots[3], baseId: 1, hp: 300, maxHp: 300, isComplete: true },
     { id: 1005, type: 'barracks', pos: jxSlots[4], baseId: 1, hp: 400, maxHp: 400, isComplete: true },
     { id: 1006, type: 'forge', pos: jxSlots[5], baseId: 1, hp: 400, maxHp: 400, isComplete: true },
-    // Xinye (Cao Cao)
     { id: 1010, type: 'market', pos: xySlots[0], baseId: 3, hp: 300, maxHp: 300, isComplete: true },
     { id: 1011, type: 'farm', pos: xySlots[1], baseId: 3, hp: 300, maxHp: 300, isComplete: true },
     { id: 1012, type: 'barracks', pos: xySlots[2], baseId: 3, hp: 400, maxHp: 400, isComplete: true },
     { id: 1013, type: 'stable', pos: xySlots[3], baseId: 3, hp: 400, maxHp: 400, isComplete: true },
-    // Chaisang (Sun Quan)
     { id: 1020, type: 'market', pos: csSlots[0], baseId: 5, hp: 300, maxHp: 300, isComplete: true },
     { id: 1021, type: 'farm', pos: csSlots[1], baseId: 5, hp: 300, maxHp: 300, isComplete: true },
     { id: 1022, type: 'barracks', pos: csSlots[2], baseId: 5, hp: 400, maxHp: 400, isComplete: true },
   ];
 
-  // Pre-placed Battlefield Structures & Red Cliffs Chain-Fire Trap Line!
+  // Red Cliffs Chain-Fire Trap Line!
   const initialStructures: FieldStructure[] = [
-    { id: 2001, type: 'fireBall', forceId: 1, pos: { x: 22, y: 21 }, hp: 120, maxHp: 120 },
-    { id: 2002, type: 'fireTrap', forceId: 1, pos: { x: 23, y: 21 }, hp: 100, maxHp: 100 },
-    { id: 2003, type: 'flameOrb', forceId: 3, pos: { x: 24, y: 21 }, hp: 120, maxHp: 120 },
-    { id: 2004, type: 'drumPlatform', forceId: 1, pos: { x: 23, y: 31 }, hp: 400, maxHp: 400 },
-    { id: 2005, type: 'watchtower', forceId: 2, pos: { x: 20, y: 18 }, hp: 500, maxHp: 500 },
+    { id: 2001, type: 'fireBall', forceId: 1, pos: { x: 23, y: 20 }, hp: 120, maxHp: 120 },
+    { id: 2002, type: 'fireTrap', forceId: 1, pos: { x: 24, y: 20 }, hp: 100, maxHp: 100 },
+    { id: 2003, type: 'flameOrb', forceId: 3, pos: { x: 25, y: 20 }, hp: 120, maxHp: 120 },
+    { id: 2004, type: 'drumPlatform', forceId: 1, pos: { x: 23, y: 30 }, hp: 400, maxHp: 400 },
+    { id: 2005, type: 'watchtower', forceId: 2, pos: { x: 23, y: 17 }, hp: 500, maxHp: 500 },
   ];
 
-  // Initial Vanguard Units deployed on the Yangtze Frontline!
   const initialUnits: ScenarioDefinition['initialUnits'] = [
-    // Liu Bei Vanguard: Sworn Brothers (Guan Yu + Zhang Fei) & Strategists (Zhuge Liang + Pang Tong) & Zhao Yun
+    // Liu Bei Vanguard
     {
       id: 3001, forceId: 1, officerIds: [102, 103], weaponId: WeaponId.Spear, shipId: ShipId.TowerShip,
-      pos: { x: 23, y: 29 }, troops: 9000, maxTroops: 12000, will: 95, food: 12000, gold: 400, originBaseId: 1,
+      pos: { x: 23, y: 28 }, troops: 9000, maxTroops: 12000, will: 95, food: 12000, gold: 400, originBaseId: 1,
     },
     {
       id: 3002, forceId: 1, officerIds: [104, 106], weaponId: WeaponId.Bow, shipId: ShipId.TowerShip,
-      pos: { x: 24, y: 30 }, troops: 7500, maxTroops: 12000, will: 100, food: 10000, gold: 500, originBaseId: 1,
+      pos: { x: 24, y: 29 }, troops: 7500, maxTroops: 12000, will: 100, food: 10000, gold: 500, originBaseId: 1,
     },
     {
       id: 3003, forceId: 1, officerIds: [105], weaponId: WeaponId.Cavalry, shipId: ShipId.TowerShip,
-      pos: { x: 21, y: 30 }, troops: 8000, maxTroops: 11000, will: 95, food: 10000, gold: 300, originBaseId: 1,
+      pos: { x: 21, y: 29 }, troops: 8000, maxTroops: 11000, will: 95, food: 10000, gold: 300, originBaseId: 1,
     },
-    // Cao Cao Vanguard at Wulin North Bank (right near the Chain-Fire trap line!)
+    // Cao Cao Vanguard at Wulin North Bank & Yangtze River
     {
       id: 3010, forceId: 2, officerIds: [201, 208], weaponId: WeaponId.Cavalry, shipId: ShipId.TowerShip,
-      pos: { x: 23, y: 19 }, troops: 11000, maxTroops: 15000, will: 95, food: 15000, gold: 600, originBaseId: 3,
+      pos: { x: 24, y: 18 }, troops: 11000, maxTroops: 15000, will: 95, food: 15000, gold: 600, originBaseId: 3,
     },
     {
       id: 3011, forceId: 2, officerIds: [204, 206], weaponId: WeaponId.Halberd, shipId: ShipId.TowerShip,
-      pos: { x: 22, y: 20 }, troops: 9500, maxTroops: 11000, will: 92, food: 12000, gold: 400, originBaseId: 11,
+      pos: { x: 23, y: 19 }, troops: 9500, maxTroops: 11000, will: 92, food: 12000, gold: 400, originBaseId: 11,
     },
     {
       id: 3012, forceId: 2, officerIds: [202, 205], weaponId: WeaponId.Bow, shipId: ShipId.TowerShip,
-      pos: { x: 24, y: 20 }, troops: 8500, maxTroops: 12000, will: 94, food: 12000, gold: 400, originBaseId: 3,
+      pos: { x: 25, y: 19 }, troops: 8500, maxTroops: 12000, will: 94, food: 12000, gold: 400, originBaseId: 3,
     },
     {
       id: 3013, forceId: 2, officerIds: [212, 213], weaponId: WeaponId.Spear, shipId: ShipId.Warship,
-      pos: { x: 22, y: 23 }, troops: 8000, maxTroops: 9000, will: 88, food: 10000, gold: 300, originBaseId: 11,
+      pos: { x: 22, y: 24 }, troops: 8000, maxTroops: 9000, will: 88, food: 10000, gold: 300, originBaseId: 11,
     },
-    // Sun Quan Allied Red Cliffs Navy!
+    // Sun Quan Allied Navy on Yangtze River!
     {
       id: 3020, forceId: 3, officerIds: [302, 312], weaponId: WeaponId.Bow, shipId: ShipId.Warship,
-      pos: { x: 27, y: 25 }, troops: 9500, maxTroops: 12000, will: 100, food: 13000, gold: 500, originBaseId: 5,
+      pos: { x: 27, y: 24 }, troops: 9500, maxTroops: 12000, will: 100, food: 13000, gold: 500, originBaseId: 5,
     },
     {
       id: 3021, forceId: 3, officerIds: [304, 305], weaponId: WeaponId.Halberd, shipId: ShipId.Warship,
-      pos: { x: 26, y: 24 }, troops: 8500, maxTroops: 10000, will: 96, food: 11000, gold: 400, originBaseId: 12,
+      pos: { x: 26, y: 23 }, troops: 8500, maxTroops: 10000, will: 96, food: 11000, gold: 400, originBaseId: 12,
     },
   ];
 
   return {
     id: 'jingzhou_red_cliffs_208',
     title: 'ศึกเกงจิ๋ว–เซ็กเพ็ก (ค.ศ. 208)',
-    subtitle: 'แผนที่ยุทธศาสตร์ 48×48 · 3 ก๊ก · 6 เมือง + 3 ด่าน + 4 ท่าเรือ · พันธมิตรเล่าปี่–ซุนกวนต้านทัพโจโฉ',
+    subtitle: '48×48 · เทือกเขาหน้าผาปิดตาย + 3 ด่านคอขวด + แม่น้ำแยงซีข้ามได้เฉพาะท่าเรือ/หาดลงเรือ!',
     year: 208,
-    month: 6, // Starts June 208 => 1st of July Annual Harvest triggers in just 3 turns!
+    month: 6,
     width: MAP_W,
     height: MAP_H,
     seed: 2080601,
@@ -431,7 +438,7 @@ export function createJingzhouRedCliffsScenario(): ScenarioDefinition {
     initialFacilities,
     initialStructures,
     diplomacy: [
-      { forceA: 1, forceB: 3, friendliness: 85, state: 'allied', truceTurns: 36 }, // พันธมิตรเล่าปี่-ซุนกวน!
+      { forceA: 1, forceB: 3, friendliness: 85, state: 'allied', truceTurns: 36 },
       { forceA: 1, forceB: 2, friendliness: 5, state: 'hostile', truceTurns: 0 },
       { forceA: 2, forceB: 3, friendliness: 10, state: 'hostile', truceTurns: 0 },
     ],
