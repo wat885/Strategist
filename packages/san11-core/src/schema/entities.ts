@@ -208,6 +208,89 @@ export interface FloatingFX {
   kind: 'damage' | 'crit' | 'fire' | 'stratagem' | 'heal' | 'capture';
 }
 
+export type DuelStance = 'balanced' | 'aggressive' | 'defensive' | 'focus';
+export type DuelAction = 'normal' | 'critical' | 'guardBreak' | 'musou' | 'tagOut';
+
+export interface DuelFighter {
+  personId: number;
+  name: string;
+  war: number;
+  hp: number;
+  maxHp: number;
+  knockedOut: boolean;
+}
+
+export interface DuelRoundLog {
+  round: number;
+  playerFighter: string;
+  enemyFighter: string;
+  playerStance: DuelStance;
+  playerAction: DuelAction;
+  enemyStance: DuelStance;
+  enemyAction: DuelAction;
+  damageToEnemy: number;
+  damageToPlayer: number;
+  summary: string;
+}
+
+export interface DuelState {
+  active: boolean;
+  attackerUnitId: number;
+  defenderUnitId: number;
+  round: number;
+  maxRounds: number;
+  playerTeam: DuelFighter[];
+  enemyTeam: DuelFighter[];
+  playerActiveIdx: number;
+  enemyActiveIdx: number;
+  playerSpirit: number; // 0..300
+  enemySpirit: number;  // 0..300
+  logs: DuelRoundLog[];
+  result: 'ongoing' | 'player_win' | 'enemy_win' | 'draw';
+}
+
+export type DebateTopic = 'reason' | 'time' | 'story';
+export type DebateCardKind = DebateTopic | 'shout' | 'ignore' | 'calm' | 'shift';
+
+export interface DebateCard {
+  id: string;
+  kind: DebateCardKind;
+  power: 1 | 2 | 3; // 1=เล็ก, 2=กลาง, 3=ใหญ่
+  label: string;
+}
+
+export interface DebateRoundLog {
+  round: number;
+  topic: DebateTopic;
+  playerCard: DebateCard;
+  opponentCard: DebateCard;
+  winner: 'player' | 'opponent' | 'draw';
+  damage: number;
+  summary: string;
+}
+
+export interface DebateState {
+  active: boolean;
+  baseId: number;
+  playerOfficerId: number;
+  targetOfficerId: number;
+  purpose: 'recruit_free' | 'recruit_captive';
+  topic: DebateTopic;
+  round: number;
+  playerHp: number;
+  playerMaxHp: number;
+  opponentHp: number;
+  opponentMaxHp: number;
+  playerRage: number;       // 0..100
+  opponentRage: number;     // 0..100
+  playerRageTurns: number;  // >0 = Rage Mode active (1.75x damage!)
+  opponentRageTurns: number;
+  playerHand: DebateCard[];
+  opponentHand: DebateCard[];
+  logs: DebateRoundLog[];
+  result: 'ongoing' | 'player_win' | 'opponent_win';
+}
+
 export interface GameState {
   scenarioId: string;
   scenarioTitle: string;
@@ -226,6 +309,8 @@ export interface GameState {
   persons: Record<number, Person>;
   units: Record<number, Unit>;
   diplomacy: DiplomacyRelation[];
+  activeDuel: DuelState | null;
+  activeDebate: DebateState | null;
   logs: BattleLogEntry[];
   traces: FormulaTrace[];
   recentFX: FloatingFX[];

@@ -341,6 +341,36 @@ const RAW_OFFICERS: OfficerSeed[] = [
     personality: 'calm', loyalty: 98, rankCommandCap: 9000, skillId: 'ironWall',
     bio: 'แม่ทัพป้องกันเมืองและแม่น้ำแยงซีชั้นยอดของง่อก๊ก',
   },
+
+  // ==================== FREE OFFICERS (ขุนพลอิสระในเกงจิ๋ว — โต้วาทีเกลี้ยกล่อมได้!) ====================
+  {
+    id: 401, name: 'ชีซี', chineseName: '徐庶', forceId: null, baseId: 1,
+    stats: [84, 64, 93, 82, 84], apt: ['A', 'A', 'A', 'A', 'B', 'B'],
+    affinity: 76, likedIds: [101, 104], hatedIds: [201],
+    personality: 'calm', loyalty: 0, rankCommandCap: 9000, skillId: 'deepPlot',
+    bio: 'ยอดกุนซือผู้แนะนำขงเบ้งแก่เล่าปี่ เก่งทั้งบุ๋นและบู๊ (อุบายติดคริติคอล 100%)',
+  },
+  {
+    id: 402, name: 'ม้าเลี้ยง', chineseName: '馬良', forceId: null, baseId: 1,
+    stats: [55, 24, 87, 89, 86], apt: ['C', 'C', 'B', 'C', 'B', 'B'],
+    affinity: 75, likedIds: [104, 101], hatedIds: [],
+    personality: 'calm', loyalty: 0, rankCommandCap: 7000, skillId: 'wealth',
+    bio: 'คิ้วขาวผู้ปราดเปรื่องแห่งเกงจิ๋ว ยอดนักบริหารและการคลัง (+50% ทอง)',
+  },
+  {
+    id: 403, name: 'ม้าเจ๊ก', chineseName: '馬謖', forceId: null, baseId: 2,
+    stats: [72, 65, 86, 75, 74], apt: ['A', 'B', 'A', 'B', 'A', 'B'],
+    affinity: 75, likedIds: [104, 402], hatedIds: [],
+    personality: 'bold', loyalty: 0, rankCommandCap: 8000, skillId: 'hundredOuts',
+    bio: 'นักยุทธศาสตร์หนุ่มน้องชายม้าเลี้ยง ผู้เชี่ยวชาญตำราพิชัยสงคราม (ร้อยอุบาย)',
+  },
+  {
+    id: 404, name: 'เตียวเจ๊ก', chineseName: '廖化', forceId: null, baseId: 2,
+    stats: [78, 79, 58, 52, 68], apt: ['A', 'A', 'B', 'A', 'B', 'B'],
+    affinity: 75, likedIds: [102, 101], hatedIds: [],
+    personality: 'bold', loyalty: 0, rankCommandCap: 8000, skillId: 'uplift',
+    bio: 'ขุนพลแนวหน้าผู้ทรหดแห่งเกงจิ๋ว (ฮึกเหิม ฟื้น Will เมื่อตีศัตรูแตก)',
+  },
 ];
 
 export function createInitialOfficers(): Person[] {
@@ -377,7 +407,7 @@ export function createInitialOfficers(): Person[] {
       loyalty: o.loyalty,
       rankCommandCap: o.rankCommandCap,
       skillId: o.skillId,
-      status: 'active',
+      status: o.forceId === null ? 'free' : 'active',
       actionDone: false,
       bio: o.bio,
     };

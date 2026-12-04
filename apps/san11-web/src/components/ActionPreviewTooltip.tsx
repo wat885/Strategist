@@ -5,6 +5,7 @@ import {
   computeCounterDamage,
   computeSiegeBaseDamage,
   evaluateCritTrigger,
+  evaluateDuelAcceptance,
   evaluateStratagem,
   GameState,
   getAssistAttackChance,
@@ -175,6 +176,37 @@ export const ActionPreviewTooltip: React.FC<ActionPreviewTooltipProps> = ({
                   </strong>
                 </div>
               )}
+            </div>
+          </div>
+        );
+      }
+    }
+  }
+
+  // 2.5 Duel Challenge Preview
+  if (targeting.kind === 'duel' && attackableHexes.has(idx) && tile.unitId !== -1) {
+    const defender = state.units[tile.unitId];
+    if (defender && areForcesHostile(state, selectedUnit.forceId, defender.forceId)) {
+      const pLeader = state.persons[selectedUnit.officerIds[0]];
+      const eLeader = state.persons[defender.officerIds[0]];
+      if (pLeader && eLeader) {
+        const acc = evaluateDuelAcceptance(pLeader, eLeader);
+        return (
+          <div className="preview-card preview-combat">
+            <div className="preview-header">
+              <span>⚔️ ท้าดวลตัวต่อตัว: {pLeader.name} vs {eLeader.name}</span>
+              <span className="skill-badge">รับคำท้า {acc.chance}%</span>
+            </div>
+            <div className="preview-grid">
+              <div>
+                <span className="preview-label">พลังบู๊ (WAR):</span>{' '}
+                <strong style={{ color: '#4ade80' }}>{pLeader.stats.war}</strong> vs{' '}
+                <strong style={{ color: '#f87171' }}>{eLeader.stats.war}</strong>
+              </div>
+              <div>
+                <span className="preview-label">ทีมดวล:</span>{' '}
+                <strong>{selectedUnit.officerIds.length}v{defender.officerIds.length} Tag-Team</strong>
+              </div>
             </div>
           </div>
         );

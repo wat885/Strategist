@@ -45,7 +45,7 @@ import {
   toIndex,
   unitHasSkill,
 } from '../map/hexGrid.js';
-import { computeFormationStats, getDerivedUnitStats } from '../formulas/unitStats.js';
+import { affinityDistance, computeFormationStats, getDerivedUnitStats } from '../formulas/unitStats.js';
 import {
   computeCaptureChance,
   computeCombatDamage,
@@ -227,6 +227,8 @@ export function createGameFromScenario(
     persons,
     units,
     diplomacy: structuredClone(scenario.diplomacy),
+    activeDuel: null,
+    activeDebate: null,
     logs: [],
     traces: [],
     recentFX: [],
@@ -1406,4 +1408,180 @@ export function endTurn(state: GameState): CommandResult {
 
   checkVictory(next);
   return { ok: true, message: `เริ่มเทิร์นของ ${nextForce?.name ?? ''}`, state: next };
+}
+
+/**
+ * Relocate a ready officer from one friendly base to another (10 AP).
+ */
+export function relocateOfficer(
+  state: GameState,
+  officerId: number,
+  targetBaseId: number
+): CommandResult {
+  const next = cloneState(state);
+  const officer = next.persons[officerId];
+  const targetBase = next.bases[targetBaseId];
+  if (!officer || !targetBase) return { ok: false, message: 'ไม่พบขุนพลหรือฐานเป้าหมาย', state };
+  if (officer.forceId !== next.activeForceId || targetBase.forceId !== next.activeForceId) {
+    return { ok: false, message: 'ย้ายได้เฉพาะขุนพลและฐานฝ่ายตนเอง', state };
+  }
+  if (officer.status !== 'active' || officer.actionDone || officer.baseId === targetBase.id) {
+    return { ok: false, message: 'ขุนพลไม่พร้อมย้ายฐาน', state };
+  }
+  const force = next.forces[next.activeForceId];
+  if (!force || force.ap < 10) return { ok: false, message: 'AP ไม่พอ (ต้องการ 10 AP)', state };
+
+  const fromName = officer.baseId ? next.bases[officer.baseId]?.name ?? '' : '';
+  force.ap -= 10;
+  officer.baseId = targetBase.id;
+  officer.actionDone = true;
+
+  pushLog(next, 'logistics', `🏇 ย้ายขุนพล ${officer.name} จาก ${fromName} ไปประจำการที่ ${targetBase.name} (-10 AP)`);
+  pushFX(next, targetBase.pos, `ย้าย ${officer.name}`, '#38bdf8', 'heal');
+  return { ok: true, message: `ย้าย ${officer.name} ไปยัง ${targetBase.name} สำเร็จ`, state: next };
+}
+
+/**
+ * Direct Persuasion / Recruitment of a Free Officer or Captive using Affinity Ring + CHA (20 AP).
+ */
+export function recruitOfficerDirect(
+  state: GameState,
+  baseId: number,
+  recruiterId: number,
+  targetOfficerId: number
+): CommandResult {
+  const next = cloneState(state);
+  const base = next.bases[baseId];
+  const recruiter = next.persons[recruiterId];
+  const target = next.persons[targetOfficerId];
+  if (!base || !recruiter || !target) return { ok: false, message: 'ไม่พบข้อมูลขุนพล', state };
+  const force = next.forces[base.forceId];
+  if (!force || force.id !== next.activeForceId || force.ap < 20) {
+    return { ok: false, message: 'ต้องการ 20 AP ในการเกลี้ยกล่อม', state };
+  }
+  if (recruiter.baseId !== base.id || recruiter.status !== 'active' || recruiter.actionDone) {
+    return { ok: false, message: `${recruiter.name} ไม่พร้อมปฏิบัติงาน`, state };
+  }
+  if (target.status !== 'free' && target.status !== 'captive') {
+    return { ok: false, message: 'เป้าหมายไม่ใช่ขุนพลอิสระหรือเชลยศึก', state };
+  }
+
+  const leader = next.persons[force.leaderId];
+  const affDist = leader ? affinityDistance(leader.affinity, target.affinity) : 35;
+  const isHated = leader ? target.hatedIds.includes(leader.id) : false;
+  const isLiked = leader ? target.likedIds.includes(leader.id) : false;
+
+  let chance = isHated
+    ? 5
+    : Math.max(
+        15,
+        Math.min(
+          95,
+          Math.floor(45 + recruiter.stats.cha * 0.45 - affDist * 0.75 + (isLiked ? 20 : 0) - (target.status === 'captive' ? 18 : 0))
+        )
+      );
+
+  const trace: FormulaTrace = {
+    id: `trace_rec_${next.nextId++}`,
+    turn: next.turn,
+    hookId: HookId.FUNC_206_STRATAGEM_CHANCE,
+    preset: next.hookPreset,
+    title: `เกลี้ยกล่อม: ${recruiter.name} → ${target.name}`,
+    summary: `โอกาสสำเร็จ ${chance}% (Affinity Dist = ${affDist})`,
+    steps: [
+      { label: 'ระยะห่าง Affinity (วงแหวน 0–149)', expression: `dist(${leader?.affinity ?? 0}, ${target.affinity})`, value: affDist },
+      { label: 'เสน่ห์ผู้เกลี้ยกล่อม (CHA)', expression: `CHA=${recruiter.stats.cha}, สถานะ=${target.status}`, value: `${chance}%` },
+    ],
+    finalValue: `${chance}%`,
+  };
+
+  force.ap -= 20;
+  recruiter.actionDone = true;
+
+  if (rollPercent(next.rng, chance)) {
+    target.forceId = force.id;
+    target.baseId = base.id;
+    target.status = 'active';
+    target.loyalty = 85;
+    target.actionDone = true;
+    force.tp += 50;
+    pushFX(next, base.pos, `ได้ตัว ${target.name}!`, '#4ade80', 'capture');
+    pushLog(next, 'domestic', `🤝 ${recruiter.name} เกลี้ยกล่อม ${target.name} เข้าร่วม ${force.name} สำเร็จ! (โอกาส ${chance}%)`, trace);
+    return { ok: true, message: `${target.name} ยอมเข้าร่วมทัพแล้ว!`, state: next, trace };
+  }
+
+  pushLog(next, 'domestic', `❌ ${recruiter.name} เกลี้ยกล่อม ${target.name} ไม่สำเร็จ (โอกาส ${chance}%) — ลองเปิดโต๊ะโต้วาทีได้!`, trace);
+  return { ok: true, message: `${target.name} ปฏิเสธคำเชิญ (โอกาส ${chance}%)`, state: next, trace };
+}
+
+/**
+ * Release a Captive Prisoner: returns them home, improves diplomacy (+15), Order (+5), and awards +30 TP.
+ */
+export function releaseCaptive(state: GameState, baseId: number, captiveId: number): CommandResult {
+  const next = cloneState(state);
+  const base = next.bases[baseId];
+  const captive = next.persons[captiveId];
+  if (!base || !captive || base.forceId !== next.activeForceId || captive.status !== 'captive' || captive.baseId !== base.id) {
+    return { ok: false, message: 'ไม่พบเชลยศึกในฐานนี้', state };
+  }
+
+  const origForceId = captive.forceId;
+  const origBase = origForceId ? Object.values(next.bases).find((b) => b.forceId === origForceId) : null;
+  if (origBase) {
+    captive.baseId = origBase.id;
+    captive.status = 'active';
+    captive.actionDone = true;
+  } else {
+    captive.forceId = null;
+    captive.baseId = base.id;
+    captive.status = 'free';
+  }
+
+  if (origForceId) {
+    const rel = next.diplomacy.find(
+      (r) =>
+        (r.forceA === base.forceId && r.forceB === origForceId) ||
+        (r.forceA === origForceId && r.forceB === base.forceId)
+    );
+    if (rel) rel.friendliness = Math.min(100, rel.friendliness + 15);
+  }
+  base.order = Math.min(100, base.order + 5);
+  next.forces[base.forceId].tp += 30;
+
+  pushLog(next, 'domestic', `🕊️ ปล่อยตัวเชลยศึก ${captive.name} ด้วยเมตตาธรรม (ความสงบ +5, TP +30)`);
+  return { ok: true, message: `ปล่อยตัว ${captive.name} แล้ว (+30 TP)`, state: next };
+}
+
+/**
+ * Execute a Captive Prisoner: permanently removes officer, causes grudge with relatives/sworn brothers!
+ */
+export function executeCaptive(state: GameState, baseId: number, captiveId: number): CommandResult {
+  const next = cloneState(state);
+  const base = next.bases[baseId];
+  const captive = next.persons[captiveId];
+  if (!base || !captive || base.forceId !== next.activeForceId || captive.status !== 'captive' || captive.baseId !== base.id) {
+    return { ok: false, message: 'ไม่พบเชลยศึกในฐานนี้', state };
+  }
+
+  const execLeaderId = next.forces[base.forceId]?.leaderId;
+  captive.status = 'dead';
+  captive.baseId = null;
+  captive.unitId = null;
+
+  // Create blood grudge with Sworn Brothers, Spouse, and Liked officers!
+  if (execLeaderId) {
+    for (const p of Object.values(next.persons)) {
+      if (
+        p.id !== captive.id &&
+        ((captive.swornGroupId !== null && p.swornGroupId === captive.swornGroupId) ||
+          p.spouseId === captive.id ||
+          p.likedIds.includes(captive.id))
+      ) {
+        if (!p.hatedIds.includes(execLeaderId)) p.hatedIds.push(execLeaderId);
+      }
+    }
+  }
+
+  pushLog(next, 'combat', `⚔️ ประหารเชลยศึก ${captive.name} ที่ ${base.name} — สร้างความแค้นแก่พี่น้องและสหายร่วมสาบาน!`);
+  return { ok: true, message: `ประหาร ${captive.name} แล้ว`, state: next };
 }

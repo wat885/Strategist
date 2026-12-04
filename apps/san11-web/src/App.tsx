@@ -8,11 +8,16 @@ import {
   dispatchUnit,
   DispatchUnitInput,
   DomesticCommand,
+  DuelAction,
+  DuelStance,
   endTurn,
   executeAttack,
+  executeCaptive,
   executeDomesticAction,
   executeStratagem,
   FacilityType,
+  finishDebate,
+  finishDuel,
   GameState,
   getDerivedUnitStats,
   getHexesInRange,
@@ -22,8 +27,15 @@ import {
   IMapRenderer,
   MapOverlayState,
   moveUnit,
+  playDebateCard,
+  playDuelRound,
+  recruitOfficerDirect,
+  releaseCaptive,
+  relocateOfficer,
   researchTech,
   setHookPreset,
+  startDebate,
+  startDuel,
   STRATAGEM_SPECS,
   TACTIC_SPECS,
   TechId,
@@ -41,6 +53,8 @@ import { BaseCommandPanel } from './components/BaseCommandPanel.js';
 import { TechTreeModal } from './components/TechTreeModal.js';
 import { ActionPreviewTooltip } from './components/ActionPreviewTooltip.js';
 import { SaveLoadModal } from './components/SaveLoadModal.js';
+import { DuelModal } from './components/DuelModal.js';
+import { DebateModal } from './components/DebateModal.js';
 import { soundEngine } from './audio/soundEngine.js';
 import { saveGameToSlot } from './storage/saveManager.js';
 
@@ -107,6 +121,14 @@ export const App: React.FC = () => {
             attackableHexes.add(toIndex(state.map, p.x, p.y));
           }
         }
+      } else if (targeting.kind === 'duel') {
+        for (const p of getHexesInRange(state.map, selectedUnit.pos, 1, 1)) {
+          const t = getTile(state.map, p.x, p.y);
+          const enemyUnit = t && t.unitId !== -1 ? state.units[t.unitId] : null;
+          if (enemyUnit && areForcesHostile(state, selectedUnit.forceId, enemyUnit.forceId)) {
+            attackableHexes.add(toIndex(state.map, p.x, p.y));
+          }
+        }
       } else if (targeting.kind === 'stratagem') {
         const spec = STRATAGEM_SPECS[targeting.stratagemId];
         for (const p of getHexesInRange(state.map, selectedUnit.pos, 0, spec.range)) {
@@ -152,6 +174,17 @@ export const App: React.FC = () => {
         setTargeting({ kind: 'idle' });
         if (!res.ok) flashToast(res.message);
         return;
+      }
+      if (targeting.kind === 'duel' && overlays.attackableHexes.has(idx)) {
+        const t = getTile(state.map, pos.x, pos.y);
+        if (t && t.unitId !== -1) {
+          const res = startDuel(state, selectedUnit.id, t.unitId);
+          if (res.ok) soundEngine.playAttack(true);
+          setState(res.state);
+          setTargeting({ kind: 'idle' });
+          flashToast(res.message);
+          return;
+        }
       }
       if (targeting.kind === 'stratagem' && overlays.attackableHexes.has(idx)) {
         const res = executeStratagem(state, selectedUnit.id, pos, targeting.stratagemId);
@@ -297,6 +330,63 @@ export const App: React.FC = () => {
     flashToast(nextMuted ? 'ปิดเสียงประกอบแล้ว' : 'เปิดเสียงประกอบแล้ว');
   };
 
+  const handleStartDebate = (baseId: number, recruiterId: number, targetOfficerId: number) => {
+    const res = startDebate(state, baseId, recruiterId, targetOfficerId);
+    if (res.ok) soundEngine.playStratagem(true);
+    setState(res.state);
+    flashToast(res.message);
+  };
+
+  const handleRecruitDirect = (baseId: number, recruiterId: number, targetOfficerId: number) => {
+    const res = recruitOfficerDirect(state, baseId, recruiterId, targetOfficerId);
+    if (res.ok) soundEngine.playClick();
+    setState(res.state);
+    flashToast(res.message);
+  };
+
+  const handleReleaseCaptive = (baseId: number, captiveId: number) => {
+    const res = releaseCaptive(state, baseId, captiveId);
+    if (res.ok) soundEngine.playStratagem(true);
+    setState(res.state);
+    flashToast(res.message);
+  };
+
+  const handleExecuteCaptive = (baseId: number, captiveId: number) => {
+    const res = executeCaptive(state, baseId, captiveId);
+    if (res.ok) soundEngine.playAttack(false);
+    setState(res.state);
+    flashToast(res.message);
+  };
+
+  const handleRelocateOfficer = (officerId: number, targetBaseId: number) => {
+    const res = relocateOfficer(state, officerId, targetBaseId);
+    if (res.ok) soundEngine.playMarch();
+    setState(res.state);
+    flashToast(res.message);
+  };
+
+  const handleDuelRound = (stance: DuelStance, action: DuelAction) => {
+    const res = playDuelRound(state, stance, action);
+    if (res.ok) soundEngine.playAttack(action === 'musou' || action === 'critical');
+    setState(res.state);
+  };
+
+  const handleFinishDuel = () => {
+    soundEngine.playTurnDrum();
+    setState((cur) => finishDuel(cur));
+  };
+
+  const handlePlayDebateCard = (cardId: string) => {
+    const res = playDebateCard(state, cardId);
+    if (res.ok) soundEngine.playClick();
+    setState(res.state);
+  };
+
+  const handleFinishDebate = () => {
+    soundEngine.playStratagem(state.activeDebate?.result === 'player_win');
+    setState((cur) => finishDebate(cur));
+  };
+
   const handleResetScenario = () => {
     const fresh = createGameFromScenario(createJingzhouRedCliffsScenario(), state.hookPreset);
     setState(fresh);
@@ -338,9 +428,11 @@ export const App: React.FC = () => {
               🎯 เลือกช่องสีแดงบนแผนที่เพื่อดำเนินการ:{' '}
               {targeting.kind === 'attack'
                 ? TACTIC_SPECS[targeting.tacticId].nameTh
-                : targeting.kind === 'stratagem'
-                  ? STRATAGEM_SPECS[targeting.stratagemId].nameTh
-                  : targeting.structureType}
+                : targeting.kind === 'duel'
+                  ? 'ท้าดวลตัวต่อตัว (3v3 Duel)'
+                  : targeting.kind === 'stratagem'
+                    ? STRATAGEM_SPECS[targeting.stratagemId].nameTh
+                    : targeting.structureType}
             </span>
             <button className="btn" onClick={() => setTargeting({ kind: 'idle' })}>
               ยกเลิก
@@ -380,6 +472,11 @@ export const App: React.FC = () => {
             onBuildFacility={handleBuildFacility}
             onDomestic={handleDomestic}
             onTradeRice={handleTradeRice}
+            onStartDebate={handleStartDebate}
+            onRecruitDirect={handleRecruitDirect}
+            onReleaseCaptive={handleReleaseCaptive}
+            onExecuteCaptive={handleExecuteCaptive}
+            onRelocateOfficer={handleRelocateOfficer}
             onClose={() => setSelectedPos(null)}
           />
         )}
@@ -440,6 +537,23 @@ export const App: React.FC = () => {
             }}
             onResetScenario={handleResetScenario}
             onClose={() => setShowSaveLoad(false)}
+          />
+        )}
+
+        {state.activeDuel && (
+          <DuelModal
+            duel={state.activeDuel}
+            onPlayRound={handleDuelRound}
+            onFinish={handleFinishDuel}
+          />
+        )}
+
+        {state.activeDebate && (
+          <DebateModal
+            state={state}
+            debate={state.activeDebate}
+            onPlayCard={handlePlayDebateCard}
+            onFinish={handleFinishDebate}
           />
         )}
 

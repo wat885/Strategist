@@ -18,6 +18,7 @@ import { SKILL_CATALOG } from '@san11/data';
 export type UnitTargetingMode =
   | { kind: 'idle' }
   | { kind: 'attack'; tacticId: TacticId }
+  | { kind: 'duel' }
   | { kind: 'stratagem'; stratagemId: StratagemId }
   | { kind: 'buildStructure'; structureType: FieldStructureType };
 
@@ -192,6 +193,22 @@ export const UnitCommandPanel: React.FC<UnitCommandPanelProps> = ({
                     </button>
                   );
                 })}
+
+                <button
+                  className={`action-card ${targeting.kind === 'duel' ? 'selected' : ''}`}
+                  style={{ borderColor: 'rgba(250, 204, 21, 0.5)' }}
+                  onClick={() =>
+                    onSelectTargeting(targeting.kind === 'duel' ? { kind: 'idle' } : { kind: 'duel' })
+                  }
+                >
+                  <div>
+                    <div style={{ fontWeight: 700, color: '#facc15' }}>⚔️ ท้าดวลตัวต่อตัว (3v3 Tag-Team)</div>
+                    <div style={{ fontSize: 10.5, color: '#a8a29e' }}>
+                      ระยะประชิด 1 ช่อง · ชนะดวลได้ +100 TP, ลดทหารและทำให้ศัตรูสับสน/จับเชลย!
+                    </div>
+                  </div>
+                  <span className="skill-badge">Duel</span>
+                </button>
               </div>
             )}
 

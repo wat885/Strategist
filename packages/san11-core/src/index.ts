@@ -8,3 +8,5 @@ export * from './formulas/combat.js';
 export * from './formulas/stratagem.js';
 export * from './formulas/economy.js';
 export * from './engine/gameEngine.js';
+export * from './subsystems/duel.js';
+export * from './subsystems/debate.js';

@@ -23,6 +23,11 @@ interface BaseCommandPanelProps {
   onBuildFacility: (baseId: number, facilityType: FacilityType) => void;
   onDomestic: (baseId: number, action: DomesticCommand, officerId: number) => void;
   onTradeRice: (baseId: number, mode: 'buy_food' | 'sell_food', amount: number) => void;
+  onStartDebate: (baseId: number, recruiterId: number, targetOfficerId: number) => void;
+  onRecruitDirect: (baseId: number, recruiterId: number, targetOfficerId: number) => void;
+  onReleaseCaptive: (baseId: number, captiveId: number) => void;
+  onExecuteCaptive: (baseId: number, captiveId: number) => void;
+  onRelocateOfficer: (officerId: number, targetBaseId: number) => void;
   onClose: () => void;
 }
 
@@ -44,13 +49,20 @@ export const BaseCommandPanel: React.FC<BaseCommandPanelProps> = ({
   onBuildFacility,
   onDomestic,
   onTradeRice,
+  onStartDebate,
+  onRecruitDirect,
+  onReleaseCaptive,
+  onExecuteCaptive,
+  onRelocateOfficer,
   onClose,
 }) => {
-  const [tab, setTab] = useState<'dispatch' | 'develop' | 'domestic'>('dispatch');
+  const [tab, setTab] = useState<'dispatch' | 'develop' | 'domestic' | 'personnel'>('dispatch');
   const [selectedOfficerIds, setSelectedOfficerIds] = useState<number[]>([]);
   const [weaponId, setWeaponId] = useState<WeaponId>(WeaponId.Spear);
   const [troops, setTroops] = useState<number>(6000);
   const [food, setFood] = useState<number>(8000);
+  const [relocateOfficerId, setRelocateOfficerId] = useState<number>(0);
+  const [relocateTargetBaseId, setRelocateTargetBaseId] = useState<number>(0);
 
   const force = state.forces[base.forceId];
   const isMine = base.forceId === state.activeForceId && !force?.isAI;
@@ -88,6 +100,24 @@ export const BaseCommandPanel: React.FC<BaseCommandPanelProps> = ({
       return [...prev, id];
     });
   };
+
+  const freeOrCaptiveOfficers = useMemo(
+    () =>
+      Object.values(state.persons).filter(
+        (p) => p.baseId === base.id && (p.status === 'free' || p.status === 'captive')
+      ),
+    [state.persons, base.id]
+  );
+
+  const otherFriendlyBases = useMemo(
+    () => Object.values(state.bases).filter((b) => b.forceId === base.forceId && b.id !== base.id),
+    [state.bases, base.forceId, base.id]
+  );
+
+  const bestDebater = useMemo(
+    () => [...readyOfficers].sort((a, b) => b.stats.int - a.stats.int)[0] ?? null,
+    [readyOfficers]
+  );
 
   const freeSlotsCount = base.devSlots.filter((pos) => {
     const t = state.map.tiles[pos.y * state.map.width + pos.x];
@@ -145,24 +175,31 @@ export const BaseCommandPanel: React.FC<BaseCommandPanelProps> = ({
             <div className="tab-row">
               <button
                 className={`btn ${tab === 'dispatch' ? 'btn-active' : ''}`}
-                style={{ flex: 1 }}
+                style={{ flex: 1, padding: '4px 5px', fontSize: 11 }}
                 onClick={() => setTab('dispatch')}
               >
-                ⚔️ ออกศึก (3 ขุนพล)
+                ⚔️ ออกศึก
               </button>
               <button
                 className={`btn ${tab === 'develop' ? 'btn-active' : ''}`}
-                style={{ flex: 1 }}
+                style={{ flex: 1, padding: '4px 5px', fontSize: 11 }}
                 onClick={() => setTab('develop')}
               >
-                🏗️ พัฒนาเมือง
+                🏗️ พัฒนา
               </button>
               <button
                 className={`btn ${tab === 'domestic' ? 'btn-active' : ''}`}
-                style={{ flex: 1 }}
+                style={{ flex: 1, padding: '4px 5px', fontSize: 11 }}
                 onClick={() => setTab('domestic')}
               >
-                🌾 บริหาร/ข้าว
+                🌾 บริหาร
+              </button>
+              <button
+                className={`btn ${tab === 'personnel' ? 'btn-active' : ''}`}
+                style={{ flex: 1, padding: '4px 5px', fontSize: 11 }}
+                onClick={() => setTab('personnel')}
+              >
+                👥 บุคลากร{freeOrCaptiveOfficers.length > 0 ? ` (${freeOrCaptiveOfficers.length})` : ''}
               </button>
             </div>
 
@@ -357,6 +394,122 @@ export const BaseCommandPanel: React.FC<BaseCommandPanelProps> = ({
                   >
                     💰 ขายข้าว (+500 ทอง)
                   </button>
+                </div>
+              </div>
+            )}
+
+            {tab === 'personnel' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ fontSize: 11.5, color: '#e5c07b', fontWeight: 600 }}>
+                  🎯 ขุนพลอิสระ / เชลยศึกในฐานนี้ ({freeOrCaptiveOfficers.length})
+                </div>
+                {freeOrCaptiveOfficers.length === 0 ? (
+                  <div style={{ fontSize: 11.5, color: '#a8a29e' }}>
+                    ไม่มีขุนพลอิสระหรือเชลยศึกในฐานนี้ (ตีทัพศัตรูแตกหรือชนะดวลเพื่อจับเชลย!)
+                  </div>
+                ) : (
+                  freeOrCaptiveOfficers.map((target) => (
+                    <div key={target.id} className="trace-card" style={{ gap: 6 }}>
+                      <div className="trace-title">
+                        <span>
+                          {target.status === 'captive' ? '⛓️ เชลย: ' : '🌟 อิสระ: '}
+                          {target.name}
+                        </span>
+                        <span className="skill-badge">{SKILL_CATALOG[target.skillId].nameTh}</span>
+                      </div>
+                      <div style={{ fontSize: 10.5, color: '#cbd5e1' }}>
+                        นำ {target.stats.lead} · รบ {target.stats.war} · ปัญญา {target.stats.int} · ปกครอง {target.stats.pol} · เสน่ห์ {target.stats.cha}
+                      </div>
+                      <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+                        <button
+                          className="btn btn-primary"
+                          style={{ fontSize: 11, padding: '3px 7px' }}
+                          disabled={!bestDebater}
+                          onClick={() => bestDebater && onStartDebate(base.id, bestDebater.id, target.id)}
+                          title={bestDebater ? `ส่ง ${bestDebater.name} (INT ${bestDebater.stats.int}) เปิดโต๊ะโต้วาที` : 'ไม่มีขุนพลว่าง'}
+                        >
+                          🗣️ โต้วาที ({bestDebater?.name ?? '-'})
+                        </button>
+                        <button
+                          className="btn btn-jade"
+                          style={{ fontSize: 11, padding: '3px 7px' }}
+                          disabled={!bestDebater}
+                          onClick={() => bestDebater && onRecruitDirect(base.id, bestDebater.id, target.id)}
+                        >
+                          🤝 เกลี้ยกล่อมด่วน
+                        </button>
+                        {target.status === 'captive' && (
+                          <>
+                            <button
+                              className="btn"
+                              style={{ fontSize: 11, padding: '3px 7px' }}
+                              onClick={() => onReleaseCaptive(base.id, target.id)}
+                            >
+                              🕊️ ปล่อยตัว (+30 TP)
+                            </button>
+                            <button
+                              className="btn btn-danger"
+                              style={{ fontSize: 11, padding: '3px 7px' }}
+                              onClick={() => onExecuteCaptive(base.id, target.id)}
+                            >
+                              ⚔️ ประหาร
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  ))
+                )}
+
+                <div style={{ borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <div style={{ fontSize: 11.5, color: '#7dd3fc', fontWeight: 600 }}>
+                    🏇 ย้ายขุนพลข้ามฐาน (-10 AP)
+                  </div>
+                  {readyOfficers.length === 0 || otherFriendlyBases.length === 0 ? (
+                    <div style={{ fontSize: 11, color: '#a8a29e' }}>ไม่มีขุนพลว่างหรือฐานปลายทาง</div>
+                  ) : (
+                    <>
+                      <div className="form-row">
+                        <span>ขุนพล:</span>
+                        <select
+                          className="form-select"
+                          value={relocateOfficerId || readyOfficers[0].id}
+                          onChange={(e) => setRelocateOfficerId(Number(e.target.value))}
+                        >
+                          {readyOfficers.map((o) => (
+                            <option key={o.id} value={o.id}>
+                              {o.name} (นำ{o.stats.lead}/รบ{o.stats.war}/ป{o.stats.int})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="form-row">
+                        <span>ปลายทาง:</span>
+                        <select
+                          className="form-select"
+                          value={relocateTargetBaseId || otherFriendlyBases[0].id}
+                          onChange={(e) => setRelocateTargetBaseId(Number(e.target.value))}
+                        >
+                          {otherFriendlyBases.map((b) => (
+                            <option key={b.id} value={b.id}>
+                              {b.name} ({b.type === 'city' ? 'เมือง' : b.type === 'gate' ? 'ด่าน' : 'ท่าเรือ'})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <button
+                        className="btn btn-jade"
+                        onClick={() =>
+                          onRelocateOfficer(
+                            relocateOfficerId || readyOfficers[0].id,
+                            relocateTargetBaseId || otherFriendlyBases[0].id
+                          )
+                        }
+                      >
+                        🏇 สั่งย้ายประจำการ (-10 AP)
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             )}
