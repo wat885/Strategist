@@ -1,0 +1,388 @@
+import { GameState, HexMapData, HexPos, TileData, Unit } from '../schema/entities.js';
+import { SkillId, TerrainId, WeaponId } from '../schema/enums.js';
+
+/**
+ * Odd-R Offset Hex Grid Geometry (San11 uses Odd-R layout up to 200x200).
+ * Flat array index = y * width + x.
+ */
+
+export const ODD_R_EVEN_DIRS: ReadonlyArray<HexPos> = [
+  { x: +1, y: 0 },  // East (0)
+  { x: 0, y: +1 },  // SE (1)
+  { x: -1, y: +1 }, // SW (2)
+  { x: -1, y: 0 },  // West (3)
+  { x: -1, y: -1 }, // NW (4)
+  { x: 0, y: -1 },  // NE (5)
+];
+
+export const ODD_R_ODD_DIRS: ReadonlyArray<HexPos> = [
+  { x: +1, y: 0 },  // East (0)
+  { x: +1, y: +1 }, // SE (1)
+  { x: 0, y: +1 },  // SW (2)
+  { x: -1, y: 0 },  // West (3)
+  { x: 0, y: -1 },  // NW (4)
+  { x: +1, y: -1 }, // NE (5)
+];
+
+export function inBounds(map: HexMapData, x: number, y: number): boolean {
+  return x >= 0 && y >= 0 && x < map.width && y < map.height;
+}
+
+export function toIndex(map: HexMapData, x: number, y: number): number {
+  return y * map.width + x;
+}
+
+export function fromIndex(map: HexMapData, index: number): HexPos {
+  return { x: index % map.width, y: Math.floor(index / map.width) };
+}
+
+export function getTile(map: HexMapData, x: number, y: number): TileData | null {
+  if (!inBounds(map, x, y)) return null;
+  return map.tiles[y * map.width + x];
+}
+
+export function oddRToCube(pos: HexPos): { q: number; r: number; s: number } {
+  const q = pos.x - ((pos.y - (pos.y & 1)) >> 1);
+  const r = pos.y;
+  const s = -q - r;
+  return { q, r, s };
+}
+
+export function hexDistance(a: HexPos, b: HexPos): number {
+  const ca = oddRToCube(a);
+  const cb = oddRToCube(b);
+  return Math.max(Math.abs(ca.q - cb.q), Math.abs(ca.r - cb.r), Math.abs(ca.s - cb.s));
+}
+
+export function getNeighbors(map: HexMapData, pos: HexPos): HexPos[] {
+  const dirs = (pos.y & 1) === 1 ? ODD_R_ODD_DIRS : ODD_R_EVEN_DIRS;
+  const result: HexPos[] = [];
+  for (const d of dirs) {
+    const nx = pos.x + d.x;
+    const ny = pos.y + d.y;
+    if (inBounds(map, nx, ny)) {
+      result.push({ x: nx, y: ny });
+    }
+  }
+  return result;
+}
+
+export function getNeighborInDirection(map: HexMapData, pos: HexPos, dirIndex: number): HexPos | null {
+  const dirs = (pos.y & 1) === 1 ? ODD_R_ODD_DIRS : ODD_R_EVEN_DIRS;
+  const d = dirs[((dirIndex % 6) + 6) % 6];
+  const nx = pos.x + d.x;
+  const ny = pos.y + d.y;
+  return inBounds(map, nx, ny) ? { x: nx, y: ny } : null;
+}
+
+export function getDirectionIndex(from: HexPos, to: HexPos): number {
+  const dirs = (from.y & 1) === 1 ? ODD_R_ODD_DIRS : ODD_R_EVEN_DIRS;
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  for (let i = 0; i < 6; i++) {
+    if (dirs[i].x === dx && dirs[i].y === dy) return i;
+  }
+  // Approximate angle if distance > 1
+  const angle = Math.atan2(dy, dx);
+  const sector = Math.round(angle / (Math.PI / 3));
+  return ((sector % 6) + 6) % 6;
+}
+
+export function getHexesInRange(map: HexMapData, center: HexPos, minRange: number, maxRange: number): HexPos[] {
+  const res: HexPos[] = [];
+  const minY = Math.max(0, center.y - maxRange);
+  const maxY = Math.min(map.height - 1, center.y + maxRange);
+  const minX = Math.max(0, center.x - maxRange - 1);
+  const maxX = Math.min(map.width - 1, center.x + maxRange + 1);
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      const d = hexDistance(center, { x, y });
+      if (d >= minRange && d <= maxRange) {
+        res.push({ x, y });
+      }
+    }
+  }
+  return res;
+}
+
+export function isWaterTerrain(terrain: TerrainId): boolean {
+  return terrain === TerrainId.River || terrain === TerrainId.Sea;
+}
+
+export function isFlammableTerrain(terrain: TerrainId): boolean {
+  return terrain === TerrainId.Forest || terrain === TerrainId.Grass || terrain === TerrainId.DevSlot;
+}
+
+/**
+ * San11 Terrain x Weapon Movement Cost Matrix (Infinity = impassable).
+ */
+const INF = 999;
+
+export function getTerrainMoveCost(terrain: TerrainId, weapon: WeaponId): number {
+  if (terrain === TerrainId.Cliff) return INF;
+  if (terrain === TerrainId.Road || terrain === TerrainId.Bridge) return 3;
+  if (terrain === TerrainId.BaseTile) return 4;
+  if (terrain === TerrainId.DevSlot) return 4;
+
+  const isSiege =
+    weapon === WeaponId.Ram ||
+    weapon === WeaponId.Tower ||
+    weapon === WeaponId.Catapult ||
+    weapon === WeaponId.Juggernaut;
+
+  switch (terrain) {
+    case TerrainId.Grass:
+    case TerrainId.Earth:
+      return weapon === WeaponId.Cavalry ? 4 : isSiege ? 5 : 4;
+    case TerrainId.Sand:
+      return weapon === WeaponId.Cavalry ? 4 : isSiege ? 7 : 5;
+    case TerrainId.Forest:
+      return weapon === WeaponId.Cavalry ? 9 : isSiege ? 10 : 6;
+    case TerrainId.Wetland:
+      return weapon === WeaponId.Cavalry ? 12 : isSiege ? 12 : 8;
+    case TerrainId.Poison:
+      return 8;
+    case TerrainId.MountainPath:
+      return weapon === WeaponId.Cavalry ? 12 : isSiege ? INF : 8;
+    case TerrainId.Highland:
+      return weapon === WeaponId.Cavalry ? 8 : isSiege ? 9 : 6;
+    case TerrainId.Ford:
+      return isSiege ? 8 : 6;
+    case TerrainId.River:
+    case TerrainId.Sea:
+      return 5; // Auto-embarks onto ship
+    default:
+      return 5;
+  }
+}
+
+export function areForcesHostile(state: GameState, forceA: number, forceB: number): boolean {
+  if (forceA === forceB) return false;
+  const rel = state.diplomacy.find(
+    (r) => (r.forceA === forceA && r.forceB === forceB) || (r.forceA === forceB && r.forceB === forceA)
+  );
+  if (!rel) return true;
+  return rel.state !== 'allied' && rel.state !== 'truce';
+}
+
+export function unitHasSkill(state: GameState, unit: Unit, skill: SkillId): boolean {
+  for (const pid of unit.officerIds) {
+    const p = state.persons[pid];
+    if (p && p.skillId === skill) return true;
+  }
+  return false;
+}
+
+/**
+ * San11 Zone of Control (ZOC):
+ * Returns true if `pos` is exerted upon by any adjacent hostile unit (not confused/stunned)
+ * or hostile base/fort.
+ */
+export function isTileInEnemyZOC(state: GameState, pos: HexPos, movingForceId: number): boolean {
+  const neighbors = getNeighbors(state.map, pos);
+  for (const n of neighbors) {
+    const tile = getTile(state.map, n.x, n.y);
+    if (!tile) continue;
+    if (tile.unitId !== -1) {
+      const other = state.units[tile.unitId];
+      if (
+        other &&
+        areForcesHostile(state, movingForceId, other.forceId) &&
+        other.status === 'normal'
+      ) {
+        return true;
+      }
+    }
+    if (tile.baseId !== -1) {
+      const base = state.bases[tile.baseId];
+      if (base && areForcesHostile(state, movingForceId, base.forceId)) {
+        return true;
+      }
+    }
+    if (tile.structureId !== -1) {
+      const s = state.structures[tile.structureId];
+      if (s && s.type === 'fort' && areForcesHostile(state, movingForceId, s.forceId)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Compute all tiles currently inside enemy ZOC for a given force (used by ZOC Heatmap Overlay).
+ */
+export function computeZocMap(state: GameState, viewerForceId: number): Set<number> {
+  const zocSet = new Set<number>();
+  for (const unit of Object.values(state.units)) {
+    if (!areForcesHostile(state, viewerForceId, unit.forceId) || unit.status !== 'normal') {
+      continue;
+    }
+    for (const n of getNeighbors(state.map, unit.pos)) {
+      const tile = getTile(state.map, n.x, n.y);
+      if (tile && tile.terrain !== TerrainId.Cliff) {
+        zocSet.add(toIndex(state.map, n.x, n.y));
+      }
+    }
+  }
+  for (const base of Object.values(state.bases)) {
+    if (!areForcesHostile(state, viewerForceId, base.forceId)) continue;
+    for (const n of getNeighbors(state.map, base.pos)) {
+      const tile = getTile(state.map, n.x, n.y);
+      if (tile && tile.terrain !== TerrainId.Cliff) {
+        zocSet.add(toIndex(state.map, n.x, n.y));
+      }
+    }
+  }
+  return zocSet;
+}
+
+export interface ReachableResult {
+  reachable: Map<number, number>; // tileIndex -> remaining move points
+  parent: Map<number, number>;    // tileIndex -> parent tileIndex for path reconstruction
+}
+
+/**
+ * San11 Authentic Dijkstra Reachability with ZOC Stop & Allied Pass-Through.
+ */
+export function computeReachableHexes(
+  state: GameState,
+  unit: Unit,
+  maxMovePoints: number
+): ReachableResult {
+  const map = state.map;
+  const startIdx = toIndex(map, unit.pos.x, unit.pos.y);
+  const ignoresZoc =
+    unitHasSkill(state, unit, 'escape') || unitHasSkill(state, unit, 'flyingGeneral');
+
+  const bestRem = new Map<number, number>();
+  const parent = new Map<number, number>();
+  const queue: Array<{ idx: number; rem: number }> = [{ idx: startIdx, rem: maxMovePoints }];
+  bestRem.set(startIdx, maxMovePoints);
+
+  while (queue.length > 0) {
+    // Extract highest remaining move (small frontier -> linear scan is fast)
+    let bestI = 0;
+    for (let i = 1; i < queue.length; i++) {
+      if (queue[i].rem > queue[bestI].rem) bestI = i;
+    }
+    const cur = queue.splice(bestI, 1)[0];
+    if (cur.rem < (bestRem.get(cur.idx) ?? -1)) continue;
+    if (cur.rem <= 0) continue;
+
+    const curPos = fromIndex(map, cur.idx);
+    const neighbors = getNeighbors(map, curPos);
+
+    for (const n of neighbors) {
+      const nIdx = toIndex(map, n.x, n.y);
+      const tile = map.tiles[nIdx];
+      const cost = getTerrainMoveCost(tile.terrain, unit.weaponId);
+      if (cost >= INF) continue;
+
+      // Hostile units / hostile bases / blocking enemy forts cannot be entered
+      if (tile.unitId !== -1 && tile.unitId !== unit.id) {
+        const occ = state.units[tile.unitId];
+        if (occ && areForcesHostile(state, unit.forceId, occ.forceId)) continue;
+      }
+      if (tile.baseId !== -1) {
+        const base = state.bases[tile.baseId];
+        if (base && areForcesHostile(state, unit.forceId, base.forceId)) continue;
+      }
+      if (tile.structureId !== -1) {
+        const s = state.structures[tile.structureId];
+        if (
+          s &&
+          (s.type === 'fort' || s.type === 'watchtower' || s.type === 'camp') &&
+          areForcesHostile(state, unit.forceId, s.forceId)
+        ) {
+          continue;
+        }
+      }
+
+      if (cur.rem < cost) continue;
+      let nextRem = cur.rem - cost;
+
+      // ZOC Halt Rule: entering an enemy ZOC tile consumes all remaining movement!
+      const isFriendlyBase =
+        tile.baseId !== -1 && state.bases[tile.baseId]?.forceId === unit.forceId;
+      if (!ignoresZoc && !isFriendlyBase && isTileInEnemyZOC(state, n, unit.forceId)) {
+        nextRem = 0;
+      }
+
+      const prevBest = bestRem.get(nIdx);
+      if (prevBest === undefined || nextRem > prevBest) {
+        bestRem.set(nIdx, nextRem);
+        parent.set(nIdx, cur.idx);
+        if (nextRem > 0) {
+          queue.push({ idx: nIdx, rem: nextRem });
+        }
+      }
+    }
+  }
+
+  // Filter out tiles occupied by allied units (can pass through, cannot end on same hex)
+  // Friendly bases CAN be entered (to re-enter/garrison the base!)
+  const reachable = new Map<number, number>();
+  for (const [idx, rem] of bestRem.entries()) {
+    if (idx === startIdx) continue;
+    const tile = map.tiles[idx];
+    if (tile.unitId !== -1 && tile.unitId !== unit.id) continue;
+    reachable.set(idx, rem);
+  }
+
+  return { reachable, parent };
+}
+
+/**
+ * Chain-Fire Detonation BFS (San11 signature mechanic!):
+ * Igniting a FireTrap / FireBall / FlameOrb chains to nearby fire traps in range!
+ */
+export function resolveChainFireTiles(state: GameState, origin: HexPos): {
+  ignitedIndices: number[];
+  detonatedStructureIds: number[];
+} {
+  const map = state.map;
+  const visited = new Set<number>();
+  const ignited = new Set<number>();
+  const detonatedIds: number[] = [];
+  const queue: HexPos[] = [origin];
+
+  while (queue.length > 0) {
+    const pos = queue.shift()!;
+    const idx = toIndex(map, pos.x, pos.y);
+    if (visited.has(idx)) continue;
+    visited.add(idx);
+
+    const tile = map.tiles[idx];
+    if (tile.terrain !== TerrainId.River && tile.terrain !== TerrainId.Sea && tile.terrain !== TerrainId.Cliff) {
+      ignited.add(idx);
+    }
+
+    if (tile.structureId !== -1) {
+      const s = state.structures[tile.structureId];
+      if (s && (s.type === 'fireTrap' || s.type === 'fireBall' || s.type === 'flameOrb')) {
+        detonatedIds.push(s.id);
+        const radius = s.type === 'flameOrb' ? 2 : 1;
+        const blastHexes = getHexesInRange(map, pos, 1, radius);
+        for (const bh of blastHexes) {
+          const bIdx = toIndex(map, bh.x, bh.y);
+          const bTile = map.tiles[bIdx];
+          if (bTile.terrain !== TerrainId.River && bTile.terrain !== TerrainId.Sea && bTile.terrain !== TerrainId.Cliff) {
+            ignited.add(bIdx);
+          }
+          if (bTile.structureId !== -1 && !visited.has(bIdx)) {
+            const bs = state.structures[bTile.structureId];
+            if (bs && (bs.type === 'fireTrap' || bs.type === 'fireBall' || bs.type === 'flameOrb')) {
+              queue.push(bh);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return {
+    ignitedIndices: Array.from(ignited),
+    detonatedStructureIds: detonatedIds,
+  };
+}

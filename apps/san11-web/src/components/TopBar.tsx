@@ -1,0 +1,147 @@
+import React from 'react';
+import {
+  formatDateLabel,
+  GameState,
+  HOOK_PRESETS,
+  HookPresetId,
+} from '@san11/core';
+
+const WIND_ARROWS = ['→ ตะวันออก', '↘ ตอ./ใต้', '↙ ตต./ใต้', '← ตะวันตก', '↖ ตต./เหนือ', '↗ ตอ./เหนือ'];
+
+interface TopBarProps {
+  state: GameState;
+  rendererMode: 'pixi25d' | 'three3d';
+  showZoc: boolean;
+  showTerritory: boolean;
+  showGrid: boolean;
+  showInspector: boolean;
+  isMuted: boolean;
+  onToggleRendererMode: () => void;
+  onToggleZoc: () => void;
+  onToggleTerritory: () => void;
+  onToggleGrid: () => void;
+  onToggleInspector: () => void;
+  onToggleMute: () => void;
+  onSwitchPreset: (preset: HookPresetId) => void;
+  onOpenTechTree: () => void;
+  onOpenDiplomacy: () => void;
+  onOpenSaveLoad: () => void;
+  onEndTurn: () => void;
+  onFocusCapital: () => void;
+}
+
+export const TopBar: React.FC<TopBarProps> = ({
+  state,
+  rendererMode,
+  showZoc,
+  showTerritory,
+  showGrid,
+  showInspector,
+  isMuted,
+  onToggleRendererMode,
+  onToggleZoc,
+  onToggleTerritory,
+  onToggleGrid,
+  onToggleInspector,
+  onToggleMute,
+  onSwitchPreset,
+  onOpenTechTree,
+  onOpenDiplomacy,
+  onOpenSaveLoad,
+  onEndTurn,
+  onFocusCapital,
+}) => {
+  const activeForce = state.forces[state.activeForceId];
+  const isPlayerTurn = activeForce && !activeForce.isAI;
+
+  return (
+    <header className="top-bar">
+      <div className="top-group">
+        <div className="brand-badge">
+          <span>สามก๊ก XI · San11-RE</span>
+          <span className="brand-tag">v2 Clean-Room</span>
+        </div>
+        <div className="pill pill-gold">📅 {formatDateLabel(state.date)}</div>
+        <div className="pill">🌬️ ลม {WIND_ARROWS[state.date.windDir]}</div>
+      </div>
+
+      <div className="top-group">
+        {activeForce && (
+          <div className="pill" style={{ borderColor: activeForce.color }}>
+            <span
+              style={{
+                width: 9,
+                height: 9,
+                borderRadius: '50%',
+                background: activeForce.color,
+                display: 'inline-block',
+              }}
+            />
+            <strong>{activeForce.name}</strong>
+          </div>
+        )}
+        <div className="pill pill-gold">⚡ AP {activeForce?.ap ?? 0}/{activeForce?.maxAp ?? 255}</div>
+        <div className="pill" style={{ color: '#7dd3fc' }}>🔬 TP {activeForce?.tp ?? 0}</div>
+        <button className="btn" onClick={onOpenTechTree} title="วิจัยเทคโนโลยี">
+          📜 วิจัย Tech
+        </button>
+        <button className="btn" onClick={onOpenDiplomacy} title="หอการทูต: พันธมิตร สงบศึก ส่งบรรณาการ ไถ่เชลย">
+          🕊️ การทูต
+        </button>
+        <button className="btn" onClick={onFocusCapital} title="กลับไปยังฐานหลัก">
+          🧭 ฐานหลัก
+        </button>
+        <button className="btn" onClick={onOpenSaveLoad} title="บันทึก/โหลดเกม หรือส่งออก JSON Snapshot">
+          💾 บันทึก/โหลด
+        </button>
+        <button className="btn" onClick={onToggleMute} title={isMuted ? 'เปิดเสียงประกอบ' : 'ปิดเสียงประกอบ'}>
+          {isMuted ? '🔇' : '🔊'}
+        </button>
+      </div>
+
+      <div className="top-group">
+        <select
+          className="preset-select"
+          value={state.hookPreset}
+          onChange={(e) => onSwitchPreset(e.target.value as HookPresetId)}
+          title="สลับ PKHookRegistry Formula Preset แบบ PK2.2 / SIRE"
+        >
+          {Object.values(HOOK_PRESETS).map((p) => (
+            <option key={p.id} value={p.id}>
+              ⚙️ {p.label}
+            </option>
+          ))}
+        </select>
+
+        <button
+          className={`btn ${rendererMode === 'three3d' ? 'btn-active' : ''}`}
+          onClick={onToggleRendererMode}
+          title="สลับ Renderer ระหว่าง PixiJS 2.5D กับ Three.js 3D หมุนกล้อง 360° (ผ่าน IMapRenderer)"
+        >
+          {rendererMode === 'three3d' ? '🏔️ โหมด 3D' : '🗺️ โหมด 2.5D'}
+        </button>
+
+        <button className={`btn ${showZoc ? 'btn-active' : ''}`} onClick={onToggleZoc}>
+          ZOC
+        </button>
+        <button className={`btn ${showTerritory ? 'btn-active' : ''}`} onClick={onToggleTerritory}>
+          เขตแดน
+        </button>
+        <button className={`btn ${showGrid ? 'btn-active' : ''}`} onClick={onToggleGrid}>
+          Grid
+        </button>
+        <button className={`btn ${showInspector ? 'btn-active' : ''}`} onClick={onToggleInspector}>
+          🔍 RE Inspector
+        </button>
+
+        <button
+          className="btn btn-primary"
+          disabled={!isPlayerTurn || state.winnerForceId !== null}
+          onClick={onEndTurn}
+        >
+          จบเทิร์น (10 วัน) ▶
+        </button>
+      </div>
+    </header>
+  );
+};
