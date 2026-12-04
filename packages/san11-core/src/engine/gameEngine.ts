@@ -1,6 +1,7 @@
 import {
   Base,
   BattleLogEntry,
+  DistrictPolicy,
   Facility,
   FieldStructure,
   FloatingFX,
@@ -1347,6 +1348,19 @@ export function endTurn(state: GameState): CommandResult {
         tile.fireTurns -= 1;
       }
     }
+
+    // Decrement Truce timers on diplomacy relations
+    for (const rel of next.diplomacy) {
+      if (rel.state === 'truce' && rel.truceTurns > 0) {
+        rel.truceTurns -= 1;
+        if (rel.truceTurns === 0) {
+          rel.state = 'neutral';
+          const fa = next.forces[rel.forceA]?.shortName ?? '';
+          const fb = next.forces[rel.forceB]?.shortName ?? '';
+          pushLog(next, 'system', `🕊️ สัญญาสงบศึกระหว่าง ${fa} และ ${fb} หมดอายุแล้ว`);
+        }
+      }
+    }
     for (const bp of burningToSpread) {
       const downwind = getNeighborInDirection(next.map, bp, next.date.windDir);
       if (downwind) {
@@ -1584,4 +1598,96 @@ export function executeCaptive(state: GameState, baseId: number, captiveId: numb
 
   pushLog(next, 'combat', `⚔️ ประหารเชลยศึก ${captive.name} ที่ ${base.name} — สร้างความแค้นแก่พี่น้องและสหายร่วมสาบาน!`);
   return { ok: true, message: `ประหาร ${captive.name} แล้ว`, state: next };
+}
+
+/**
+ * Transport Convoy Resupply: Transfer Food, Reinforcements (Troops up to maxTroops), and Gold
+ * to an adjacent friendly unit right on the battlefield!
+ */
+export function resupplyUnit(
+  state: GameState,
+  transportUnitId: number,
+  targetUnitId: number
+): CommandResult {
+  const next = cloneState(state);
+  const convoy = next.units[transportUnitId];
+  const target = next.units[targetUnitId];
+  if (!convoy || !target || convoy.id === target.id) {
+    return { ok: false, message: 'ไม่พบกองลำเลียงหรือทัพเป้าหมาย', state };
+  }
+  if (convoy.forceId !== next.activeForceId || target.forceId !== convoy.forceId) {
+    return { ok: false, message: 'ส่งกำลังบำรุงได้เฉพาะทัพฝ่ายตนเอง', state };
+  }
+  if (convoy.weaponId !== WeaponId.Transport) {
+    return { ok: false, message: 'ต้องเป็นกองลำเลียงจึงจะถ่ายโอนเสบียงและกำลังเสริมได้', state };
+  }
+  if (convoy.actionDone || convoy.status !== 'normal') {
+    return { ok: false, message: 'กองลำเลียงนี้ดำเนินการแล้วในเทิร์นนี้', state };
+  }
+  if (hexDistance(convoy.pos, target.pos) !== 1) {
+    return { ok: false, message: 'กองลำเลียงต้องอยู่ประชิดทัพเป้าหมาย (ระยะ 1 ช่อง)', state };
+  }
+
+  // Keep minimal food (400) and troops (500) on the convoy so it can return safely
+  const transferableFood = Math.max(0, Math.min(6000, convoy.food - 400));
+  const troopNeed = Math.max(0, target.maxTroops - target.troops);
+  const transferableTroops = Math.max(0, Math.min(troopNeed, convoy.troops - 500));
+  const transferableGold = Math.min(300, convoy.gold);
+
+  if (transferableFood === 0 && transferableTroops === 0 && transferableGold === 0) {
+    return { ok: false, message: 'กองลำเลียงมีเสบียง/ทหารไม่พอแบ่งส่งเพิ่ม หรือทัพเป้าหมายเต็มแล้ว', state };
+  }
+
+  convoy.food -= transferableFood;
+  target.food += transferableFood;
+
+  convoy.troops -= transferableTroops;
+  target.troops += transferableTroops;
+
+  convoy.gold -= transferableGold;
+  target.gold += transferableGold;
+
+  convoy.actionDone = true;
+  convoy.hasMoved = true;
+
+  const convoyName = next.persons[convoy.officerIds[0]]?.name ?? 'กองลำเลียง';
+  const targetName = next.persons[target.officerIds[0]]?.name ?? 'ทัพแนวหน้า';
+  pushFX(
+    next,
+    target.pos,
+    `📦 +${transferableFood} ข้าว${transferableTroops > 0 ? ` +${transferableTroops} พล` : ''}`,
+    '#4ade80',
+    'heal'
+  );
+  pushLog(
+    next,
+    'logistics',
+    `📦 กองลำเลียง ${convoyName} เติมกำลังบำรุงให้ทัพ ${targetName} (เสบียง +${transferableFood.toLocaleString()}, ทหาร +${transferableTroops.toLocaleString()})`
+  );
+
+  return { ok: true, message: `ถ่ายโอนเสบียง +${transferableFood.toLocaleString()} และทหาร +${transferableTroops.toLocaleString()} สำเร็จ!`, state: next };
+}
+
+/**
+ * Assign an Auto-District Delegation policy to a friendly Base (San11 Corps / District system).
+ */
+export function setBaseDistrictPolicy(
+  state: GameState,
+  baseId: number,
+  policy: DistrictPolicy
+): CommandResult {
+  const next = cloneState(state);
+  const base = next.bases[baseId];
+  if (!base || base.forceId !== next.activeForceId) {
+    return { ok: false, message: 'ไม่สามารถตั้งค่านโยบายเขตปกครองของฐานนี้ได้', state };
+  }
+  base.districtPolicy = policy;
+  const label =
+    policy === 'manual'
+      ? 'สั่งการด้วยตนเอง'
+      : policy === 'develop_economy'
+        ? 'เขตพัฒนาเศรษฐกิจอัตโนมัติ'
+        : 'เขตส่งเสบียงขึ้นแนวหน้าอัตโนมัติ';
+  pushLog(next, 'domestic', `🏛️ กำหนดนโยบายเขตปกครองให้ ${base.name} → [${label}]`);
+  return { ok: true, message: `ตั้งค่า ${base.name} เป็น [${label}]`, state: next };
 }

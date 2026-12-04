@@ -22,6 +22,7 @@ interface TopBarProps {
   onToggleMute: () => void;
   onSwitchPreset: (preset: HookPresetId) => void;
   onOpenTechTree: () => void;
+  onOpenDiplomacy: () => void;
   onOpenSaveLoad: () => void;
   onEndTurn: () => void;
   onFocusCapital: () => void;
@@ -41,6 +42,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onToggleMute,
   onSwitchPreset,
   onOpenTechTree,
+  onOpenDiplomacy,
   onOpenSaveLoad,
   onEndTurn,
   onFocusCapital,
@@ -78,6 +80,9 @@ export const TopBar: React.FC<TopBarProps> = ({
         <div className="pill" style={{ color: '#7dd3fc' }}>🔬 TP {activeForce?.tp ?? 0}</div>
         <button className="btn" onClick={onOpenTechTree} title="วิจัยเทคโนโลยี">
           📜 วิจัย Tech
+        </button>
+        <button className="btn" onClick={onOpenDiplomacy} title="หอการทูต: พันธมิตร สงบศึก ส่งบรรณาการ ไถ่เชลย">
+          🕊️ การทูต
         </button>
         <button className="btn" onClick={onFocusCapital} title="กลับไปยังฐานหลัก">
           🧭 ฐานหลัก

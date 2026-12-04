@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   areForcesHostile,
+  breakDiplomacy,
   buildCityFacility,
   buildFieldStructure,
   computeReachableHexes,
   createGameFromScenario,
   dispatchUnit,
   DispatchUnitInput,
+  DistrictPolicy,
   DomesticCommand,
   DuelAction,
   DuelStance,
@@ -29,10 +31,16 @@ import {
   moveUnit,
   playDebateCard,
   playDuelRound,
+  proposeAlliance,
+  proposeTruce,
+  ransomCaptive,
   recruitOfficerDirect,
   releaseCaptive,
   relocateOfficer,
   researchTech,
+  resupplyUnit,
+  sendDiplomaticGift,
+  setBaseDistrictPolicy,
   setHookPreset,
   startDebate,
   startDuel,
@@ -43,7 +51,7 @@ import {
   tradeRice,
 } from '@san11/core';
 import { createJingzhouRedCliffsScenario } from '@san11/data';
-import { runAiTurn } from '@san11/ai';
+import { runAiTurn, runPlayerDistrictAutomation } from '@san11/ai';
 import { PixiMapRenderer } from './renderer/PixiMapRenderer.js';
 import { TopBar } from './components/TopBar.js';
 import { Minimap } from './components/Minimap.js';
@@ -55,6 +63,7 @@ import { ActionPreviewTooltip } from './components/ActionPreviewTooltip.js';
 import { SaveLoadModal } from './components/SaveLoadModal.js';
 import { DuelModal } from './components/DuelModal.js';
 import { DebateModal } from './components/DebateModal.js';
+import { DiplomacyModal } from './components/DiplomacyModal.js';
 import { soundEngine } from './audio/soundEngine.js';
 import { saveGameToSlot } from './storage/saveManager.js';
 
@@ -70,6 +79,7 @@ export const App: React.FC = () => {
   const [showGrid, setShowGrid] = useState(true);
   const [showInspector, setShowInspector] = useState(true);
   const [showTechTree, setShowTechTree] = useState(false);
+  const [showDiplomacy, setShowDiplomacy] = useState(false);
   const [showSaveLoad, setShowSaveLoad] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -129,6 +139,14 @@ export const App: React.FC = () => {
             attackableHexes.add(toIndex(state.map, p.x, p.y));
           }
         }
+      } else if (targeting.kind === 'resupply') {
+        for (const p of getHexesInRange(state.map, selectedUnit.pos, 1, 1)) {
+          const t = getTile(state.map, p.x, p.y);
+          const allyUnit = t && t.unitId !== -1 ? state.units[t.unitId] : null;
+          if (allyUnit && allyUnit.forceId === selectedUnit.forceId && allyUnit.id !== selectedUnit.id) {
+            attackableHexes.add(toIndex(state.map, p.x, p.y));
+          }
+        }
       } else if (targeting.kind === 'stratagem') {
         const spec = STRATAGEM_SPECS[targeting.stratagemId];
         for (const p of getHexesInRange(state.map, selectedUnit.pos, 0, spec.range)) {
@@ -180,6 +198,17 @@ export const App: React.FC = () => {
         if (t && t.unitId !== -1) {
           const res = startDuel(state, selectedUnit.id, t.unitId);
           if (res.ok) soundEngine.playAttack(true);
+          setState(res.state);
+          setTargeting({ kind: 'idle' });
+          flashToast(res.message);
+          return;
+        }
+      }
+      if (targeting.kind === 'resupply' && overlays.attackableHexes.has(idx)) {
+        const t = getTile(state.map, pos.x, pos.y);
+        if (t && t.unitId !== -1) {
+          const res = resupplyUnit(state, selectedUnit.id, t.unitId);
+          if (res.ok) soundEngine.playBuild();
           setState(res.state);
           setTargeting({ kind: 'idle' });
           flashToast(res.message);
@@ -254,11 +283,12 @@ export const App: React.FC = () => {
     rendererRef.current?.syncState(state, overlays);
   }, [state, overlays]);
 
-  // End Turn + Automated AI Turns for Cao Cao & Sun Quan + Auto-Save
+  // End Turn + Auto-District Delegation + AI Turns for Cao Cao & Sun Quan + Auto-Save
   const handleEndTurn = () => {
     soundEngine.playTurnDrum();
     setTargeting({ kind: 'idle' });
-    let next = endTurn(state).state;
+    const afterDistricts = runPlayerDistrictAutomation(state);
+    let next = endTurn(afterDistricts).state;
     let safety = 0;
     while (
       next.winnerForceId === null &&
@@ -387,6 +417,48 @@ export const App: React.FC = () => {
     setState((cur) => finishDebate(cur));
   };
 
+  const handleSetDistrictPolicy = (baseId: number, policy: DistrictPolicy) => {
+    const res = setBaseDistrictPolicy(state, baseId, policy);
+    soundEngine.playClick();
+    setState(res.state);
+    flashToast(res.message);
+  };
+
+  const handleSendGift = (targetForceId: number, envoyId: number) => {
+    const res = sendDiplomaticGift(state, targetForceId, envoyId);
+    if (res.ok) soundEngine.playStratagem(true);
+    setState(res.state);
+    flashToast(res.message);
+  };
+
+  const handleProposeTruce = (targetForceId: number, envoyId: number) => {
+    const res = proposeTruce(state, targetForceId, envoyId);
+    if (res.ok) soundEngine.playStratagem(res.message.includes('สำเร็จ'));
+    setState(res.state);
+    flashToast(res.message);
+  };
+
+  const handleProposeAlliance = (targetForceId: number, envoyId: number) => {
+    const res = proposeAlliance(state, targetForceId, envoyId);
+    if (res.ok) soundEngine.playStratagem(res.message.includes('สำเร็จ'));
+    setState(res.state);
+    flashToast(res.message);
+  };
+
+  const handleBreakDiplomacy = (targetForceId: number) => {
+    const res = breakDiplomacy(state, targetForceId);
+    soundEngine.playTurnDrum();
+    setState(res.state);
+    flashToast(res.message);
+  };
+
+  const handleRansomCaptive = (captivePersonId: number) => {
+    const res = ransomCaptive(state, captivePersonId);
+    if (res.ok) soundEngine.playBuild();
+    setState(res.state);
+    flashToast(res.message);
+  };
+
   const handleResetScenario = () => {
     const fresh = createGameFromScenario(createJingzhouRedCliffsScenario(), state.hookPreset);
     setState(fresh);
@@ -412,6 +484,7 @@ export const App: React.FC = () => {
         onToggleMute={handleToggleMute}
         onSwitchPreset={handleSwitchPreset}
         onOpenTechTree={() => setShowTechTree(true)}
+        onOpenDiplomacy={() => setShowDiplomacy(true)}
         onOpenSaveLoad={() => setShowSaveLoad(true)}
         onEndTurn={handleEndTurn}
         onFocusCapital={() => rendererRef.current?.focusHex(state.bases[1].pos)}
@@ -430,9 +503,11 @@ export const App: React.FC = () => {
                 ? TACTIC_SPECS[targeting.tacticId].nameTh
                 : targeting.kind === 'duel'
                   ? 'ท้าดวลตัวต่อตัว (3v3 Duel)'
-                  : targeting.kind === 'stratagem'
-                    ? STRATAGEM_SPECS[targeting.stratagemId].nameTh
-                    : targeting.structureType}
+                  : targeting.kind === 'resupply'
+                    ? 'ถ่ายโอนเสบียง & ทหารเสริม (กองลำเลียง)'
+                    : targeting.kind === 'stratagem'
+                      ? STRATAGEM_SPECS[targeting.stratagemId].nameTh
+                      : targeting.structureType}
             </span>
             <button className="btn" onClick={() => setTargeting({ kind: 'idle' })}>
               ยกเลิก
@@ -477,6 +552,7 @@ export const App: React.FC = () => {
             onReleaseCaptive={handleReleaseCaptive}
             onExecuteCaptive={handleExecuteCaptive}
             onRelocateOfficer={handleRelocateOfficer}
+            onSetDistrictPolicy={handleSetDistrictPolicy}
             onClose={() => setSelectedPos(null)}
           />
         )}
@@ -523,6 +599,18 @@ export const App: React.FC = () => {
             state={state}
             onResearch={handleResearch}
             onClose={() => setShowTechTree(false)}
+          />
+        )}
+
+        {showDiplomacy && (
+          <DiplomacyModal
+            state={state}
+            onSendGift={handleSendGift}
+            onProposeTruce={handleProposeTruce}
+            onProposeAlliance={handleProposeAlliance}
+            onBreakDiplomacy={handleBreakDiplomacy}
+            onRansomCaptive={handleRansomCaptive}
+            onClose={() => setShowDiplomacy(false)}
           />
         )}
 

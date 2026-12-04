@@ -214,6 +214,34 @@ export const ActionPreviewTooltip: React.FC<ActionPreviewTooltipProps> = ({
     }
   }
 
+  // 2.6 Transport Convoy Resupply Preview
+  if (targeting.kind === 'resupply' && attackableHexes.has(idx) && tile.unitId !== -1) {
+    const ally = state.units[tile.unitId];
+    if (ally && ally.forceId === selectedUnit.forceId && ally.id !== selectedUnit.id) {
+      const foodTransfer = Math.max(0, Math.min(6000, selectedUnit.food - 400));
+      const troopTransfer = Math.max(0, Math.min(ally.maxTroops - ally.troops, selectedUnit.troops - 500));
+      const allyName = state.persons[ally.officerIds[0]]?.name ?? 'ทัพพันธมิตร';
+      return (
+        <div className="preview-card" style={{ borderColor: '#4ade80' }}>
+          <div className="preview-header" style={{ color: '#4ade80' }}>
+            <span>📦 เติมกำลังบำรุงให้ทัพ {allyName}</span>
+            <span className="skill-badge">กองลำเลียง</span>
+          </div>
+          <div className="preview-grid">
+            <div>
+              <span className="preview-label">ถ่ายโอนเสบียง:</span>{' '}
+              <strong style={{ color: '#fde047' }}>+{foodTransfer.toLocaleString()}</strong>
+            </div>
+            <div>
+              <span className="preview-label">ทหารเสริม:</span>{' '}
+              <strong style={{ color: '#4ade80' }}>+{troopTransfer.toLocaleString()}</strong>
+            </div>
+          </div>
+        </div>
+      );
+    }
+  }
+
   // 3. Stratagem Preview
   if (targeting.kind === 'stratagem' && attackableHexes.has(idx)) {
     const spec = STRATAGEM_SPECS[targeting.stratagemId];

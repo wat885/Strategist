@@ -10,3 +10,4 @@ export * from './formulas/economy.js';
 export * from './engine/gameEngine.js';
 export * from './subsystems/duel.js';
 export * from './subsystems/debate.js';
+export * from './subsystems/diplomacy.js';

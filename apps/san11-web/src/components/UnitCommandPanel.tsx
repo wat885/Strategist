@@ -12,6 +12,7 @@ import {
   TacticId,
   Unit,
   WEAPON_SPECS,
+  WeaponId,
 } from '@san11/core';
 import { SKILL_CATALOG } from '@san11/data';
 
@@ -19,6 +20,7 @@ export type UnitTargetingMode =
   | { kind: 'idle' }
   | { kind: 'attack'; tacticId: TacticId }
   | { kind: 'duel' }
+  | { kind: 'resupply' }
   | { kind: 'stratagem'; stratagemId: StratagemId }
   | { kind: 'buildStructure'; structureType: FieldStructureType };
 
@@ -170,45 +172,65 @@ export const UnitCommandPanel: React.FC<UnitCommandPanelProps> = ({
 
             {tab === 'combat' && (
               <div className="action-list">
-                {tactics.map((tid) => {
-                  const spec = TACTIC_SPECS[tid];
-                  const active = targeting.kind === 'attack' && targeting.tacticId === tid;
-                  return (
+                {unit.weaponId === WeaponId.Transport ? (
+                  <button
+                    className={`action-card ${targeting.kind === 'resupply' ? 'selected' : ''}`}
+                    style={{ borderColor: 'rgba(34, 197, 94, 0.65)' }}
+                    onClick={() =>
+                      onSelectTargeting(targeting.kind === 'resupply' ? { kind: 'idle' } : { kind: 'resupply' })
+                    }
+                  >
+                    <div>
+                      <div style={{ fontWeight: 700, color: '#4ade80' }}>📦 ถ่ายเสบียง & เติมทหารให้ทัพพันธมิตร</div>
+                      <div style={{ fontSize: 10.5, color: '#a8a29e' }}>
+                        ระยะประชิด 1 ช่อง · แบ่งเสบียง (สูงสุด 6,000) และกำลังเสริมให้ทัพแนวหน้าทันที!
+                      </div>
+                    </div>
+                    <span className="skill-badge">ส่งเสบียง</span>
+                  </button>
+                ) : (
+                  <>
+                    {tactics.map((tid) => {
+                      const spec = TACTIC_SPECS[tid];
+                      const active = targeting.kind === 'attack' && targeting.tacticId === tid;
+                      return (
+                        <button
+                          key={tid}
+                          className={`action-card ${active ? 'selected' : ''}`}
+                          onClick={() =>
+                            onSelectTargeting(active ? { kind: 'idle' } : { kind: 'attack', tacticId: tid })
+                          }
+                        >
+                          <div>
+                            <div style={{ fontWeight: 600 }}>{spec.nameTh}</div>
+                            <div style={{ fontSize: 10.5, color: '#a8a29e' }}>
+                              DmgCoeff={spec.dmgCoeff} · ระยะ {spec.minRange}–{spec.maxRange}
+                              {spec.isAoE ? ' · AoE' : ''}
+                              {spec.ignitesTile ? ' · จุดไฟ/ลูกโซ่' : ''}
+                            </div>
+                          </div>
+                          <span className="skill-badge">Will -{spec.willCost}</span>
+                        </button>
+                      );
+                    })}
+
                     <button
-                      key={tid}
-                      className={`action-card ${active ? 'selected' : ''}`}
+                      className={`action-card ${targeting.kind === 'duel' ? 'selected' : ''}`}
+                      style={{ borderColor: 'rgba(250, 204, 21, 0.5)' }}
                       onClick={() =>
-                        onSelectTargeting(active ? { kind: 'idle' } : { kind: 'attack', tacticId: tid })
+                        onSelectTargeting(targeting.kind === 'duel' ? { kind: 'idle' } : { kind: 'duel' })
                       }
                     >
                       <div>
-                        <div style={{ fontWeight: 600 }}>{spec.nameTh}</div>
+                        <div style={{ fontWeight: 700, color: '#facc15' }}>⚔️ ท้าดวลตัวต่อตัว (3v3 Tag-Team)</div>
                         <div style={{ fontSize: 10.5, color: '#a8a29e' }}>
-                          DmgCoeff={spec.dmgCoeff} · ระยะ {spec.minRange}–{spec.maxRange}
-                          {spec.isAoE ? ' · AoE' : ''}
-                          {spec.ignitesTile ? ' · จุดไฟ/ลูกโซ่' : ''}
+                          ระยะประชิด 1 ช่อง · ชนะดวลได้ +100 TP, ลดทหารและทำให้ศัตรูสับสน/จับเชลย!
                         </div>
                       </div>
-                      <span className="skill-badge">Will -{spec.willCost}</span>
+                      <span className="skill-badge">Duel</span>
                     </button>
-                  );
-                })}
-
-                <button
-                  className={`action-card ${targeting.kind === 'duel' ? 'selected' : ''}`}
-                  style={{ borderColor: 'rgba(250, 204, 21, 0.5)' }}
-                  onClick={() =>
-                    onSelectTargeting(targeting.kind === 'duel' ? { kind: 'idle' } : { kind: 'duel' })
-                  }
-                >
-                  <div>
-                    <div style={{ fontWeight: 700, color: '#facc15' }}>⚔️ ท้าดวลตัวต่อตัว (3v3 Tag-Team)</div>
-                    <div style={{ fontSize: 10.5, color: '#a8a29e' }}>
-                      ระยะประชิด 1 ช่อง · ชนะดวลได้ +100 TP, ลดทหารและทำให้ศัตรูสับสน/จับเชลย!
-                    </div>
-                  </div>
-                  <span className="skill-badge">Duel</span>
-                </button>
+                  </>
+                )}
               </div>
             )}
 

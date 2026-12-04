@@ -79,6 +79,8 @@ export interface Facility {
   isComplete: boolean;
 }
 
+export type DistrictPolicy = 'manual' | 'develop_economy' | 'supply_frontline';
+
 export interface Base {
   id: number;
   name: string;
@@ -86,6 +88,7 @@ export interface Base {
   type: BaseType; // 'city' | 'gate' | 'port'
   forceId: number;
   districtId: number;
+  districtPolicy?: DistrictPolicy;
   pos: HexPos;
   hp: number;
   maxHp: number;

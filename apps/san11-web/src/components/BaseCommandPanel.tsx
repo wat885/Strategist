@@ -3,6 +3,7 @@ import {
   Base,
   computeFormationStats,
   DispatchUnitInput,
+  DistrictPolicy,
   DomesticCommand,
   FACILITY_SPECS,
   FacilityType,
@@ -28,6 +29,7 @@ interface BaseCommandPanelProps {
   onReleaseCaptive: (baseId: number, captiveId: number) => void;
   onExecuteCaptive: (baseId: number, captiveId: number) => void;
   onRelocateOfficer: (officerId: number, targetBaseId: number) => void;
+  onSetDistrictPolicy: (baseId: number, policy: DistrictPolicy) => void;
   onClose: () => void;
 }
 
@@ -54,6 +56,7 @@ export const BaseCommandPanel: React.FC<BaseCommandPanelProps> = ({
   onReleaseCaptive,
   onExecuteCaptive,
   onRelocateOfficer,
+  onSetDistrictPolicy,
   onClose,
 }) => {
   const [tab, setTab] = useState<'dispatch' | 'develop' | 'domestic' | 'personnel'>('dispatch');
@@ -277,7 +280,7 @@ export const BaseCommandPanel: React.FC<BaseCommandPanelProps> = ({
                     className="form-range"
                     type="range"
                     min={1000}
-                    max={Math.max(1000, Math.min(20000, base.food))}
+                    max={Math.max(1000, Math.min(weaponId === WeaponId.Transport ? 30000 : 20000, base.food))}
                     step={1000}
                     value={food}
                     onChange={(e) => setFood(Number(e.target.value))}
@@ -394,6 +397,21 @@ export const BaseCommandPanel: React.FC<BaseCommandPanelProps> = ({
                   >
                     💰 ขายข้าว (+500 ทอง)
                   </button>
+                </div>
+
+                <div style={{ borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 5 }}>
+                  <div style={{ fontSize: 11.5, color: '#e5c07b', fontWeight: 600 }}>
+                    🏛️ มอบหมายเขตปกครองอัตโนมัติ (District Delegation)
+                  </div>
+                  <select
+                    className="form-select"
+                    value={base.districtPolicy ?? 'manual'}
+                    onChange={(e) => onSetDistrictPolicy(base.id, e.target.value as DistrictPolicy)}
+                  >
+                    <option value="manual">✋ สั่งการด้วยตนเอง (Manual)</option>
+                    <option value="develop_economy">🏗️ พัฒนาเศรษฐกิจ & ความสงบอัตโนมัติ</option>
+                    <option value="supply_frontline">📦 ส่งกองลำเลียงเสบียงขึ้นแนวหน้าอัตโนมัติ</option>
+                  </select>
                 </div>
               </div>
             )}
