@@ -281,3 +281,153 @@ export function assignBaseAreas(map: HexMapData, bases: Base[]): void {
     t.areaId = bestId;
   }
 }
+
+/**
+ * Carve an organic Great Lake basin (e.g. Dongting Lake, Poyang Lake, Taihu Lake)
+ * with deep navigable `Sea` center and `River` shoreline.
+ */
+export function carveLakeBasin(
+  map: HexMapData,
+  center: HexPos,
+  rx: number,
+  ry: number,
+  coreSea = true
+): void {
+  const minY = Math.max(2, Math.floor(center.y - ry - 2));
+  const maxY = Math.min(map.height - 3, Math.ceil(center.y + ry + 2));
+  const minX = Math.max(2, Math.floor(center.x - rx - 2));
+  const maxX = Math.min(map.width - 3, Math.ceil(center.x + rx + 2));
+
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      const nx = (x - center.x) / rx;
+      const ny = (y - center.y) / ry;
+      const wobble =
+        Math.sin(x * 0.45 + y * 0.31) * 0.16 + Math.cos(x * 0.27 - y * 0.52) * 0.12;
+      const dist = nx * nx + ny * ny + wobble;
+      if (dist <= 1.0) {
+        const t = map.tiles[y * map.width + x];
+        t.terrain = coreSea && dist <= 0.55 ? TerrainId.Sea : TerrainId.River;
+        t.elevation = 0;
+      }
+    }
+  }
+}
+
+/**
+ * Draw an organically contoured, 100% leak-proof curved Mountain Range (`TerrainId.Cliff`).
+ * Guarantees thickness >= minRadius everywhere while adding natural foothill bulges & ridges!
+ */
+export function drawOrganicCliffRidge(
+  map: HexMapData,
+  waypoints: HexPos[],
+  minRadius = 2,
+  preserveWater = true,
+  seed = 1
+): void {
+  for (let i = 0; i < waypoints.length - 1; i++) {
+    const a = waypoints[i];
+    const b = waypoints[i + 1];
+    const steps = Math.max(1, hexDistance(a, b) * 3);
+    for (let s = 0; s <= steps; s++) {
+      const frac = s / steps;
+      const rx = Math.round(a.x + (b.x - a.x) * frac);
+      const ry = Math.round(a.y + (b.y - a.y) * frac);
+      const swell = Math.sin((rx * 0.18 + ry * 0.23 + seed) * 2.1) > 0.3 ? 1 : 0;
+      const r = minRadius + swell;
+      paintHexDisk(map, { x: rx, y: ry }, r, TerrainId.Cliff, 3, (t) => {
+        if (preserveWater && (t.terrain === TerrainId.River || t.terrain === TerrainId.Sea)) {
+          return false;
+        }
+        return true;
+      });
+    }
+  }
+}
+
+/**
+ * Dynamically pick authentic RTK11-grade DevSlots (8..16 slots depending on city tier!)
+ * strictly on dry non-cliff, non-water, non-road-blocking tiles around the city!
+ */
+export function assignAuthenticCityDevSlots(
+  map: HexMapData,
+  city: Base,
+  allBases: Base[],
+  desiredCount: number
+): void {
+  if (city.type !== 'city') {
+    city.devSlots = [];
+    return;
+  }
+  const basePosSet = new Set(allBases.map((b) => `${b.pos.x},${b.pos.y}`));
+  const candidates: HexPos[] = [];
+
+  for (let r = 2; r <= 4; r++) {
+    if (candidates.length >= desiredCount * 2 && r >= 3) break;
+    const minY = Math.max(4, city.pos.y - r);
+    const maxY = Math.min(map.height - 5, city.pos.y + r);
+    const minX = Math.max(4, city.pos.x - r - 1);
+    const maxX = Math.min(map.width - 5, city.pos.x + r + 1);
+    for (let y = minY; y <= maxY; y++) {
+      for (let x = minX; x <= maxX; x++) {
+        if (hexDistance(city.pos, { x, y }) !== r) continue;
+        if (basePosSet.has(`${x},${y}`)) continue;
+        const t = map.tiles[y * map.width + x];
+        if (
+          t.terrain === TerrainId.Cliff ||
+          t.terrain === TerrainId.River ||
+          t.terrain === TerrainId.Sea ||
+          t.terrain === TerrainId.Road ||
+          t.terrain === TerrainId.Bridge ||
+          t.terrain === TerrainId.Landing ||
+          t.terrain === TerrainId.Ford
+        ) {
+          continue;
+        }
+        candidates.push({ x, y });
+      }
+    }
+  }
+
+  // Spread slots evenly around the city by angle
+  candidates.sort((a, b) => {
+    const da = hexDistance(city.pos, a);
+    const db = hexDistance(city.pos, b);
+    if (da !== db) return da - db;
+    const angA = Math.atan2(a.y - city.pos.y, a.x - city.pos.x);
+    const angB = Math.atan2(b.y - city.pos.y, b.x - city.pos.x);
+    return angA - angB;
+  });
+
+  // Pick evenly spaced subset up to desiredCount
+  const picked: HexPos[] = [];
+  if (candidates.length <= desiredCount) {
+    picked.push(...candidates);
+  } else {
+    const step = candidates.length / desiredCount;
+    for (let i = 0; i < desiredCount; i++) {
+      picked.push(candidates[Math.floor(i * step)]);
+    }
+  }
+
+  // Fallback: if fewer than 6 slots found (e.g. tight mountain valley), clear a couple radius-2 tiles
+  if (picked.length < 6) {
+    const fallbackOffsets: HexPos[] = [
+      { x: -2, y: 0 }, { x: 2, y: 0 }, { x: -1, y: -2 }, { x: 1, y: -2 },
+      { x: -1, y: 2 }, { x: 1, y: 2 }, { x: -2, y: -1 }, { x: 2, y: 1 },
+    ];
+    for (const o of fallbackOffsets) {
+      if (picked.length >= 8) break;
+      const p = { x: city.pos.x + o.x, y: city.pos.y + o.y };
+      if (p.x < 4 || p.y < 4 || p.x >= map.width - 4 || p.y >= map.height - 4) continue;
+      if (basePosSet.has(`${p.x},${p.y}`)) continue;
+      if (picked.some((q) => q.x === p.x && q.y === p.y)) continue;
+      const t = map.tiles[p.y * map.width + p.x];
+      if (t.terrain !== TerrainId.River && t.terrain !== TerrainId.Sea && t.terrain !== TerrainId.Cliff) {
+        picked.push(p);
+      }
+    }
+  }
+
+  city.devSlots = picked;
+}

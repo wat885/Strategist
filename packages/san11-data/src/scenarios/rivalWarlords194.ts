@@ -71,31 +71,38 @@ const BASE_OWNER_194: Record<number, { forceId: number; scale: number }> = {
   // Force 20: ซื่อเซี่ย (เจียวจื่อ)
   42: { forceId: 20, scale: 0.95 },
 
-  // === 12 EMPTY / NEUTRAL CITIES (forceId = 0) ===
+  // === 13 EMPTY / NEUTRAL CITIES (forceId = 0) ===
   // 12 ลั่วหยาง, 18 สวี่ชาง, 21 ว่านเฉิง, 22 ซินเอี๋ย, 26 อู่หลิง, 27 ฉางซา,
-  // 28 หลิงหลิง, 29 กุ้ยหยาง, 31 ไฉซาง, 39 หย่งอัน, 40 เจี้ยนหนิง, 41 อวิ๋นหนาน
+  // 28 หลิงหลิง, 29 กุ้ยหยาง, 31 ไฉซาง, 39 หย่งอัน, 40 เจี้ยนหนิง, 41 อวิ๋นหนาน, 43 ซ่างยง!
   // (All omitted city IDs default to forceId: 0!)
 
-  // === GATES OWNED BY BORDERING WARLORDS (Gates bordering empty Luoyang/Yong'an remain Neutral = 0!) ===
-  101: { forceId: 6, scale: 0.9 },  // ด่านถงกวน -> ลิฉุย
-  104: { forceId: 14, scale: 0.85 }, // ด่านหู -> จางหยาง
-  105: { forceId: 6, scale: 0.85 }, // ด่านซานกวน -> ลิฉุย
+  // === 10 CANONICAL RTK11 GATES (101..110) ===
+  101: { forceId: 14, scale: 0.85 }, // ด่านหู -> จางหยาง
+  // 102 ด่านหู่เหลา, 103 ด่านหานกู่, 105 ด่านอู่กวน -> ว่าง (0) รอบลั่วหยางที่ร้าง!
+  104: { forceId: 6, scale: 0.9 },   // ด่านถงกวน -> ลิฉุย
   106: { forceId: 16, scale: 0.85 }, // ด่านหยางผิง -> เตียวฬ่อ
-  107: { forceId: 3, scale: 0.9 },  // ด่านเจี้ยนเก๋อ -> เล่าเจี้ยง
-  108: { forceId: 3, scale: 0.85 }, // ด่านฝูสุ่ย -> เล่าเจี้ยง
-  110: { forceId: 4, scale: 0.85 }, // ด่านหับป๋า -> อ้วนสุด
+  107: { forceId: 3, scale: 0.9 },   // ด่านเจี้ยนเก๋อ -> เล่าเจี้ยง
+  108: { forceId: 3, scale: 0.85 },  // ด่านเจียเหมิง -> เล่าเจี้ยง
+  109: { forceId: 3, scale: 0.85 },  // ด่านฝูสุ่ย -> เล่าเจี้ยง
+  110: { forceId: 3, scale: 0.9 },   // ด่านเหมียนจู๋ -> เล่าเจี้ยง
 
-  // === PORTS OWNED BY ADJACENT WARLORDS ===
-  201: { forceId: 1, scale: 0.8 },  // ท่ากัวต๋อ -> อ้วนเสี้ยว
-  202: { forceId: 10, scale: 0.8 }, // ท่าไป๋หม่า -> ลิโป้
-  203: { forceId: 1, scale: 0.8 },  // ท่าหลินจี้ -> อ้วนเสี้ยว
-  204: { forceId: 13, scale: 0.75 }, // ท่าตงไห่ -> ขงหยง
-  205: { forceId: 2, scale: 0.8 },  // ท่าอูหลิน -> เล่าเปียว
-  206: { forceId: 2, scale: 0.8 },  // ท่าแฮเค้า -> เล่าเปียว
-  209: { forceId: 9, scale: 0.85 }, // ท่าหรูซวี -> ซุนเซ็ก
-  210: { forceId: 17, scale: 0.8 }, // ท่าเจี้ยนเย่ -> เล่าอิ้ว
-  211: { forceId: 18, scale: 0.75 }, // ท่าปากน้ำอู๋ -> เหยียนไป๋หู่
-  212: { forceId: 2, scale: 0.8 },  // ท่ากังเหลง -> เล่าเปียว
+  // === 22 AUTHENTIC RTK11 PORTS (201..222) ===
+  201: { forceId: 8, scale: 0.8 },   // ท่ากัวต๋อ -> โจโฉ
+  202: { forceId: 10, scale: 0.8 },  // ท่าไป๋หม่า -> ลิโป้
+  203: { forceId: 1, scale: 0.85 },  // ท่าหลีหยาง -> อ้วนเสี้ยว
+  205: { forceId: 1, scale: 0.8 },   // ท่าหลินจี้ -> อ้วนเสี้ยว
+  206: { forceId: 13, scale: 0.75 }, // ท่าตงอา -> ขงหยง
+  207: { forceId: 5, scale: 0.8 },   // ท่าอันผิง -> กองซุนจ้าน
+  208: { forceId: 2, scale: 0.8 },   // ท่าจงหลิง -> เล่าเปียว
+  209: { forceId: 2, scale: 0.8 },   // ท่าอูหลิน -> เล่าเปียว
+  210: { forceId: 2, scale: 0.8 },   // ท่าแฮเค้า -> เล่าเปียว
+  211: { forceId: 2, scale: 0.8 },   // ท่ากังเหลง -> เล่าเปียว
+  216: { forceId: 9, scale: 0.85 },  // ท่าหรูซวี -> ซุนเซ็ก
+  217: { forceId: 17, scale: 0.8 },  // ท่าเจี้ยนเย่ -> เล่าอิ้ว
+  218: { forceId: 12, scale: 0.75 }, // ท่าเจียงตู -> โตเกี๋ยม
+  219: { forceId: 9, scale: 0.8 },   // ท่าฉือถิง -> ซุนเซ็ก
+  220: { forceId: 18, scale: 0.75 }, // ท่าปากน้ำอู๋ -> เหยียนไป๋หู่
+  222: { forceId: 3, scale: 0.8 },   // ท่าเจียงโจว -> เล่าเจี้ยง
 };
 
 export function createRivalWarlords194Scenario(): ScenarioDefinition {
@@ -208,6 +215,10 @@ export function createRivalWarlords194Scenario(): ScenarioDefinition {
     return createMasterBase(tpl, owner ? owner.forceId : 0, owner ? owner.scale : 1);
   });
 
+  // Sculpt authentic RTK11 China geography once so every city receives its exact validated 8..16 dry devSlots!
+  let initialMapUsed = false;
+  const sculptedInitialMap = buildMasterChina200x200Map(bases);
+
   const persons = createOfficers194();
 
   // Starter economic facilities on major faction capitals (single-level only!)
@@ -246,8 +257,8 @@ export function createRivalWarlords194Scenario(): ScenarioDefinition {
 
   return {
     id: 'rival_warlords_194',
-    title: 'ค.ศ. 194 — ขุนศึกตั้งตัว (Rival Warlords · 42 เมือง / 20 ก๊ก)',
-    subtitle: '20 ก๊กขุนศึกต้นฉบับ RTK11 · 42 เมือง (12 เมืองว่าง) + 10 ด่านคอขวด + 12 ท่าเรือ · ขุนพล 152 นาย',
+    title: 'ค.ศ. 194 — ขุนศึกตั้งตัว (Rival Warlords · 43 เมือง / 20 ก๊ก)',
+    subtitle: 'ภูมิศาสตร์แผ่นดินจีนต้นฉบับ RTK11 · 43 เมือง (13 เมืองว่าง รวมซ่างยง!) + 10 ด่านแท้ + 22 ท่าเรือ + 3 ทะเลสาบยักษ์ · ขุนพล 152 นาย',
     year: 194,
     month: 6,
     width: MASTER_MAP_W,
@@ -258,6 +269,12 @@ export function createRivalWarlords194Scenario(): ScenarioDefinition {
     persons,
     diplomacy,
     initialFacilities,
-    buildMap: () => buildMasterChina200x200Map(bases),
+    buildMap: () => {
+      if (!initialMapUsed) {
+        initialMapUsed = true;
+        return sculptedInitialMap;
+      }
+      return buildMasterChina200x200Map(bases);
+    },
   };
 }

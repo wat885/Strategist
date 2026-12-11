@@ -17,7 +17,7 @@ export const SCENARIO_CATALOG: ScenarioCatalogEntry[] = [
   {
     id: 'rival_warlords_194',
     title: 'ค.ศ. 194 — ขุนศึกตั้งตัว (Rival Warlords)',
-    subtitle: '20 ก๊กขุนศึกต้นฉบับ RTK11 · ครบ 42 เมือง (12 เมืองว่าง!) + 10 ด่านคอขวด + 12 ท่าเรือ · ขุนพล 152 นาย!',
+    subtitle: 'ภูมิศาสตร์จีนต้นฉบับ RTK11 · 20 ก๊ก · 43 เมือง (13 เมืองว่าง รวมซ่างยง!) + 10 ด่านแท้ + 22 ท่าเรือ + 3 ทะเลสาบ · ขุนพล 152 นาย!',
     sizeLabel: '200×200',
     recommended: true,
     create: createRivalWarlords194Scenario,
