@@ -3,11 +3,13 @@ import {
   computeZocMap,
   FacilityType,
   FieldStructureType,
+  formatOfficerBannerLines,
   GameState,
   HexPos,
   IMapRenderer,
   MapCameraState,
   MapOverlayState,
+  NameDisplayMode,
   Season,
   TerrainId,
   WeaponId,
@@ -297,7 +299,7 @@ export class ThreeMapRenderer implements IMapRenderer {
     }
 
     this.renderOverlays(state, overlays);
-    this.renderEntities(state);
+    this.renderEntities(state, overlays.nameDisplayMode ?? 'en_th');
     this.spawnPendingFX(state);
   }
 
@@ -688,7 +690,7 @@ export class ThreeMapRenderer implements IMapRenderer {
     }
   }
 
-  private renderEntities(state: GameState): void {
+  private renderEntities(state: GameState, nameMode: NameDisplayMode = 'en_th'): void {
     this.disposeGroup(this.entityGroup);
     this.clearDynamicTextures();
 
@@ -823,16 +825,23 @@ export class ThreeMapRenderer implements IMapRenderer {
       flag.position.set(wx + 0.12, sy + 1.32, wz);
       this.entityGroup.add(flag);
 
+      const [nameLine1, nameLine2] = formatOfficerBannerLines(leader, nameMode);
+      const billboardLines = nameLine2
+        ? [
+            `${WEAPON_BADGE[unit.weaponId]}·${nameLine1}`,
+            `${nameLine2} · ${(unit.troops / 1000).toFixed(1)}k${unit.officerIds.length > 1 ? ` ×${unit.officerIds.length}` : ''}`,
+          ]
+        : [
+            `${WEAPON_BADGE[unit.weaponId]}·${nameLine1}`,
+            `${(unit.troops / 1000).toFixed(1)}k${unit.officerIds.length > 1 ? ` ×${unit.officerIds.length}` : ''}`,
+          ];
       const label = this.createBillboard(
-        [
-          `${WEAPON_BADGE[unit.weaponId]}·${leader?.name ?? 'ทัพ'}`,
-          `${(unit.troops / 1000).toFixed(1)}k${unit.officerIds.length > 1 ? ` ×${unit.officerIds.length}` : ''}`,
-        ],
+        billboardLines,
         {
           bg: unit.actionDone ? 'rgba(18, 22, 28, 0.7)' : 'rgba(18, 22, 28, 0.94)',
           border: unit.status === 'confused' ? '#c084fc' : force?.color ?? '#ffffff',
           textColor: '#ffffff',
-          scale: 2.05,
+          scale: 2.15,
         }
       );
       label.position.set(wx, sy + 2.35, wz);

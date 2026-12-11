@@ -1,13 +1,19 @@
 import React, { useMemo, useState } from 'react';
-import { GameState } from '@san11/core';
+import {
+  formatOfficerName,
+  GameState,
+  matchesOfficerQuery,
+  NameDisplayMode,
+} from '@san11/core';
 import { SKILL_CATALOG } from '@san11/data';
 
 interface CodexModalProps {
   state: GameState;
+  nameDisplayMode: NameDisplayMode;
   onClose: () => void;
 }
 
-export const CodexModal: React.FC<CodexModalProps> = ({ state, onClose }) => {
+export const CodexModal: React.FC<CodexModalProps> = ({ state, nameDisplayMode, onClose }) => {
   const [tab, setTab] = useState<'officers' | 'skills' | 'replay'>('officers');
   const [query, setQuery] = useState('');
   const [forceFilter, setForceFilter] = useState<string>('all');
@@ -22,7 +28,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({ state, onClose }) => {
         if (query.trim()) {
           const q = query.trim().toLowerCase();
           return (
-            p.name.toLowerCase().includes(q) ||
+            matchesOfficerQuery(p, q) ||
             SKILL_CATALOG[p.skillId].nameTh.toLowerCase().includes(q)
           );
         }
@@ -69,7 +75,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({ state, onClose }) => {
                 <input
                   className="form-select"
                   style={{ flex: 1 }}
-                  placeholder="ค้นหาชื่อขุนพล หรือชื่อสกิล..."
+                  placeholder="ค้นหาชื่อขุนพล (ENG / ไทย) หรือชื่อสกิล..."
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                 />
@@ -101,7 +107,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({ state, onClose }) => {
                     <div key={p.id} className="trace-card" style={{ borderColor: force?.color ?? 'rgba(255,255,255,0.15)' }}>
                       <div className="trace-title">
                         <span style={{ color: force?.accentColor ?? '#fde047' }}>
-                          {p.name} ({force?.shortName ?? 'อิสระ'} · {loc})
+                          {formatOfficerName(p, nameDisplayMode)} ({force?.shortName ?? 'อิสระ'} · {loc})
                         </span>
                         <span className="skill-badge">{sk.nameTh}</span>
                       </div>

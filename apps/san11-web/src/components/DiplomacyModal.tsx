@@ -1,12 +1,15 @@
 import React, { useMemo, useState } from 'react';
 import {
+  formatOfficerName,
   GameState,
   getDiplomacyLabel,
   getDiplomacyRelation,
+  NameDisplayMode,
 } from '@san11/core';
 
 interface DiplomacyModalProps {
   state: GameState;
+  nameDisplayMode: NameDisplayMode;
   onSendGift: (targetForceId: number, envoyId: number) => void;
   onProposeTruce: (targetForceId: number, envoyId: number) => void;
   onProposeAlliance: (targetForceId: number, envoyId: number) => void;
@@ -17,6 +20,7 @@ interface DiplomacyModalProps {
 
 export const DiplomacyModal: React.FC<DiplomacyModalProps> = ({
   state,
+  nameDisplayMode,
   onSendGift,
   onProposeTruce,
   onProposeAlliance,
@@ -81,7 +85,7 @@ export const DiplomacyModal: React.FC<DiplomacyModalProps> = ({
               >
                 {readyEnvoys.map((e) => (
                   <option key={e.id} value={e.id}>
-                    {e.name} (เสน่ห์ {e.stats.cha} · ปกครอง {e.stats.pol})
+                    {formatOfficerName(e, nameDisplayMode)} (เสน่ห์ {e.stats.cha} · ปกครอง {e.stats.pol})
                   </option>
                 ))}
               </select>
@@ -175,7 +179,7 @@ export const DiplomacyModal: React.FC<DiplomacyModalProps> = ({
                 return (
                   <div key={cap.id} className="officer-chip" style={{ marginBottom: 4 }}>
                     <div>
-                      <strong>{cap.name}</strong>{' '}
+                      <strong>{formatOfficerName(cap, nameDisplayMode)}</strong>{' '}
                       <span style={{ fontSize: 11, color: '#a8a29e' }}>
                         ถูกคุมขังที่ {jailBase?.name ?? 'ค่ายศัตรู'}
                       </span>

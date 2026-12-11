@@ -4,6 +4,8 @@ import {
   GameState,
   HOOK_PRESETS,
   HookPresetId,
+  NAME_MODE_LABELS,
+  NameDisplayMode,
 } from '@san11/core';
 
 const WIND_ARROWS = ['→ ตะวันออก', '↘ ตอ./ใต้', '↙ ตต./ใต้', '← ตะวันตก', '↖ ตต./เหนือ', '↗ ตอ./เหนือ'];
@@ -11,6 +13,7 @@ const WIND_ARROWS = ['→ ตะวันออก', '↘ ตอ./ใต้', '�
 interface TopBarProps {
   state: GameState;
   rendererMode: 'pixi25d' | 'three3d';
+  nameDisplayMode: NameDisplayMode;
   showZoc: boolean;
   showTerritory: boolean;
   showPassability: boolean;
@@ -18,6 +21,7 @@ interface TopBarProps {
   showInspector: boolean;
   isMuted: boolean;
   onToggleRendererMode: () => void;
+  onCycleNameDisplayMode: () => void;
   onToggleZoc: () => void;
   onToggleTerritory: () => void;
   onTogglePassability: () => void;
@@ -38,6 +42,7 @@ interface TopBarProps {
 export const TopBar: React.FC<TopBarProps> = ({
   state,
   rendererMode,
+  nameDisplayMode,
   showZoc,
   showTerritory,
   showPassability,
@@ -45,6 +50,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   showInspector,
   isMuted,
   onToggleRendererMode,
+  onCycleNameDisplayMode,
   onToggleZoc,
   onToggleTerritory,
   onTogglePassability,
@@ -151,6 +157,13 @@ export const TopBar: React.FC<TopBarProps> = ({
         </div>
 
         <div className="top-group">
+          <button
+            className="btn"
+            onClick={onCycleNameDisplayMode}
+            title="สลับภาษาชื่อตัวละคร/ขุนพล (ENG/ไทย · ไทย/ENG · ENG · ไทย)"
+          >
+            🌐 {NAME_MODE_LABELS[nameDisplayMode]}
+          </button>
           <button
             className={`btn ${rendererMode === 'three3d' ? 'btn-active' : ''}`}
             onClick={onToggleRendererMode}

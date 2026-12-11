@@ -7,6 +7,7 @@ import {
   evaluateCritTrigger,
   evaluateDuelAcceptance,
   evaluateStratagem,
+  formatOfficerName,
   GameState,
   getAssistAttackChance,
   getDerivedUnitStats,
@@ -14,6 +15,7 @@ import {
   getTile,
   HexPos,
   hexDistance,
+  NameDisplayMode,
   STRATAGEM_SPECS,
   TACTIC_SPECS,
   toIndex,
@@ -23,6 +25,7 @@ import { UnitTargetingMode } from './UnitCommandPanel.js';
 
 interface ActionPreviewTooltipProps {
   state: GameState;
+  nameDisplayMode: NameDisplayMode;
   selectedUnit: Unit | null;
   hoveredPos: HexPos | null;
   targeting: UnitTargetingMode;
@@ -37,6 +40,7 @@ interface ActionPreviewTooltipProps {
  */
 export const ActionPreviewTooltip: React.FC<ActionPreviewTooltipProps> = ({
   state,
+  nameDisplayMode,
   selectedUnit,
   hoveredPos,
   targeting,
@@ -67,7 +71,7 @@ export const ActionPreviewTooltip: React.FC<ActionPreviewTooltipProps> = ({
   // 2. Attack / Tactic Preview
   if (targeting.kind === 'attack' && attackableHexes.has(idx)) {
     const tactic = TACTIC_SPECS[targeting.tacticId];
-    const atkName = state.persons[selectedUnit.officerIds[0]]?.name ?? 'ทัพเรา';
+    const atkName = formatOfficerName(state.persons[selectedUnit.officerIds[0]], nameDisplayMode) || 'ทัพเรา';
 
     // Target = Enemy Base
     if (tile.baseId !== -1) {
@@ -117,12 +121,12 @@ export const ActionPreviewTooltip: React.FC<ActionPreviewTooltipProps> = ({
           .map((id) => state.units[id])
           .filter((u): u is Unit => Boolean(u && u.id !== selectedUnit.id && u.forceId === selectedUnit.forceId))
           .map((ally) => ({
-            name: state.persons[ally.officerIds[0]]?.name ?? 'พันธมิตร',
+            name: formatOfficerName(state.persons[ally.officerIds[0]], nameDisplayMode) || 'พันธมิตร',
             chance: getAssistAttackChance(state, selectedUnit, ally, defender),
           }))
           .filter((a) => a.chance > 0);
 
-        const defName = state.persons[defender.officerIds[0]]?.name ?? 'ศัตรู';
+        const defName = formatOfficerName(state.persons[defender.officerIds[0]], nameDisplayMode) || 'ศัตรู';
         const counterTag =
           normalRes.counterMultiplier > 1
             ? 'ชนะทาง ×' + normalRes.counterMultiplier
@@ -194,7 +198,7 @@ export const ActionPreviewTooltip: React.FC<ActionPreviewTooltipProps> = ({
         return (
           <div className="preview-card preview-combat">
             <div className="preview-header">
-              <span>⚔️ ท้าดวลตัวต่อตัว: {pLeader.name} vs {eLeader.name}</span>
+              <span>⚔️ ท้าดวลตัวต่อตัว: {formatOfficerName(pLeader, nameDisplayMode)} vs {formatOfficerName(eLeader, nameDisplayMode)}</span>
               <span className="skill-badge">รับคำท้า {acc.chance}%</span>
             </div>
             <div className="preview-grid">
@@ -220,7 +224,7 @@ export const ActionPreviewTooltip: React.FC<ActionPreviewTooltipProps> = ({
     if (ally && ally.forceId === selectedUnit.forceId && ally.id !== selectedUnit.id) {
       const foodTransfer = Math.max(0, Math.min(6000, selectedUnit.food - 400));
       const troopTransfer = Math.max(0, Math.min(ally.maxTroops - ally.troops, selectedUnit.troops - 500));
-      const allyName = state.persons[ally.officerIds[0]]?.name ?? 'ทัพพันธมิตร';
+      const allyName = formatOfficerName(state.persons[ally.officerIds[0]], nameDisplayMode) || 'ทัพพันธมิตร';
       return (
         <div className="preview-card" style={{ borderColor: '#4ade80' }}>
           <div className="preview-header" style={{ color: '#4ade80' }}>
@@ -248,7 +252,7 @@ export const ActionPreviewTooltip: React.FC<ActionPreviewTooltipProps> = ({
     const targetUnit = tile.unitId !== -1 ? state.units[tile.unitId] : null;
     const evalRes = evaluateStratagem(state, selectedUnit, targetUnit, targeting.stratagemId);
     const targetLabel = targetUnit
-      ? state.persons[targetUnit.officerIds[0]]?.name ?? 'เป้าหมาย'
+      ? formatOfficerName(state.persons[targetUnit.officerIds[0]], nameDisplayMode) || 'เป้าหมาย'
       : `พื้นที่ (${hoveredPos.x}, ${hoveredPos.y})`;
 
     return (

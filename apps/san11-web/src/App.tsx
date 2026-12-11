@@ -26,6 +26,7 @@ import {
   GameState,
   getDerivedUnitStats,
   getHexesInRange,
+  getNextNameDisplayMode,
   getTile,
   HexPos,
   HookPresetConfig,
@@ -33,6 +34,8 @@ import {
   IMapRenderer,
   MapOverlayState,
   moveUnit,
+  NAME_MODE_LABELS,
+  NameDisplayMode,
   playDebateCard,
   playDuelRound,
   proposeAlliance,
@@ -85,6 +88,15 @@ export const App: React.FC = () => {
   const [hoveredPos, setHoveredPos] = useState<HexPos | null>(null);
   const [targeting, setTargeting] = useState<UnitTargetingMode>({ kind: 'idle' });
   const [rendererMode, setRendererMode] = useState<'pixi25d' | 'three3d'>('pixi25d');
+  const [nameDisplayMode, setNameDisplayMode] = useState<NameDisplayMode>(() => {
+    try {
+      const saved = window.localStorage.getItem('san11_name_display_mode');
+      if (saved === 'en_th' || saved === 'th_en' || saved === 'en' || saved === 'th') return saved;
+    } catch {
+      // ignore storage errors
+    }
+    return 'en_th';
+  });
   const [showZoc, setShowZoc] = useState(true);
   const [showTerritory, setShowTerritory] = useState(false);
   const [showPassability, setShowPassability] = useState(false);
@@ -205,8 +217,9 @@ export const App: React.FC = () => {
       showTerritoryOverlay: showTerritory,
       showPassabilityOverlay: showPassability,
       showGridLines: showGrid,
+      nameDisplayMode,
     };
-  }, [state, selectedUnit, selectedPos, hoveredPos, targeting, showZoc, showTerritory, showPassability, showGrid]);
+  }, [state, selectedUnit, selectedPos, hoveredPos, targeting, showZoc, showTerritory, showPassability, showGrid, nameDisplayMode]);
 
   // Handle Hex Click via latest refs to avoid stale closures in Pixi event listeners
   const clickHandlerRef = useRef<(pos: HexPos) => void>(() => {});
@@ -567,6 +580,7 @@ export const App: React.FC = () => {
       <TopBar
         state={state}
         rendererMode={rendererMode}
+        nameDisplayMode={nameDisplayMode}
         showZoc={showZoc}
         showTerritory={showTerritory}
         showPassability={showPassability}
@@ -582,6 +596,19 @@ export const App: React.FC = () => {
                 ? '🏔️ สลับเป็นโหมด Three.js 3D (คลิกขวาค้าง+ลาก หรือ Q/E หมุนกล้อง 360°)'
                 : '🗺️ สลับกลับเป็นโหมด PixiJS 2.5D'
             );
+            return nextMode;
+          });
+        }}
+        onCycleNameDisplayMode={() => {
+          soundEngine.playClick();
+          setNameDisplayMode((cur) => {
+            const nextMode = getNextNameDisplayMode(cur);
+            try {
+              window.localStorage.setItem('san11_name_display_mode', nextMode);
+            } catch {
+              // ignore storage errors
+            }
+            flashToast(`🌐 เปลี่ยนรูปแบบชื่อตัวละครเป็น [${NAME_MODE_LABELS[nextMode]}]`);
             return nextMode;
           });
         }}
@@ -633,6 +660,7 @@ export const App: React.FC = () => {
         {/* Live Pre-Action Combat / Stratagem / ZOC Preview Card */}
         <ActionPreviewTooltip
           state={state}
+          nameDisplayMode={nameDisplayMode}
           selectedUnit={selectedUnit}
           hoveredPos={hoveredPos}
           targeting={targeting}
@@ -645,6 +673,7 @@ export const App: React.FC = () => {
           <UnitCommandPanel
             state={state}
             unit={selectedUnit}
+            nameDisplayMode={nameDisplayMode}
             targeting={targeting}
             onSelectTargeting={setTargeting}
             onClose={() => {
@@ -658,6 +687,7 @@ export const App: React.FC = () => {
           <BaseCommandPanel
             state={state}
             base={selectedBase}
+            nameDisplayMode={nameDisplayMode}
             onDispatch={handleDispatch}
             onBuildFacility={handleBuildFacility}
             onDomestic={handleDomestic}
@@ -722,6 +752,7 @@ export const App: React.FC = () => {
         {showDiplomacy && (
           <DiplomacyModal
             state={state}
+            nameDisplayMode={nameDisplayMode}
             onSendGift={handleSendGift}
             onProposeTruce={handleProposeTruce}
             onProposeAlliance={handleProposeAlliance}
@@ -731,7 +762,13 @@ export const App: React.FC = () => {
           />
         )}
 
-        {showCodex && <CodexModal state={state} onClose={() => setShowCodex(false)} />}
+        {showCodex && (
+          <CodexModal
+            state={state}
+            nameDisplayMode={nameDisplayMode}
+            onClose={() => setShowCodex(false)}
+          />
+        )}
 
         {showModEditor && (
           <ModEditorModal
@@ -774,7 +811,9 @@ export const App: React.FC = () => {
 
         {state.activeDuel && (
           <DuelModal
+            state={state}
             duel={state.activeDuel}
+            nameDisplayMode={nameDisplayMode}
             onPlayRound={handleDuelRound}
             onFinish={handleFinishDuel}
           />
@@ -784,6 +823,7 @@ export const App: React.FC = () => {
           <DebateModal
             state={state}
             debate={state.activeDebate}
+            nameDisplayMode={nameDisplayMode}
             onPlayCard={handlePlayDebateCard}
             onFinish={handleFinishDebate}
           />

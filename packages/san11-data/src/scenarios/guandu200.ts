@@ -176,23 +176,24 @@ function buildGuanduMap(bases: Base[]): HexMapData {
 
 function createYuanShaoOfficers(): Person[] {
   const seeds: Array<{
-    id: number; name: string; baseId: number; stats: [number, number, number, number, number];
+    id: number; name: string; englishName: string; baseId: number; stats: [number, number, number, number, number];
     apt: ['S' | 'A' | 'B' | 'C', 'S' | 'A' | 'B' | 'C', 'S' | 'A' | 'B' | 'C', 'S' | 'A' | 'B' | 'C', 'S' | 'A' | 'B' | 'C', 'S' | 'A' | 'B' | 'C'];
     skill: Person['skillId']; personality: Person['personality']; cap: number; bio: string;
   }> = [
-    { id: 501, name: 'อ้วนเสี้ยว', baseId: 201, stats: [81, 69, 71, 74, 92], apt: ['A', 'A', 'A', 'A', 'B', 'B'], skill: 'fame', personality: 'bold', cap: 15000, bio: 'ประมุขสี่มณฑลแห่งเหอเป่ย ผู้ครองกำลังพลมหาศาลในศึกกัวต๋อ' },
-    { id: 502, name: 'งันเหลียง', baseId: 201, stats: [84, 94, 42, 31, 62], apt: ['S', 'A', 'B', 'S', 'C', 'C'], skill: 'braveGeneral', personality: 'reckless', cap: 11000, bio: 'ยอดขุนพลอันดับหนึ่งแห่งเหอเป่ย พลังบู๊สะท้านฟ้า' },
-    { id: 503, name: 'บุนทิว', baseId: 201, stats: [82, 93, 45, 33, 60], apt: ['A', 'S', 'A', 'S', 'C', 'C'], skill: 'cavGod', personality: 'reckless', cap: 11000, bio: 'ขุนพลม้าศึกคู่ใจอ้วนเสี้ยว เก่งทั้งม้าและธนู' },
-    { id: 504, name: 'เทียนเฟิง', baseId: 201, stats: [74, 29, 93, 88, 65], apt: ['B', 'B', 'A', 'C', 'A', 'B'], skill: 'deepPlot', personality: 'calm', cap: 8000, bio: 'ยอดกุนซือผู้ซื่อตรงแห่งเหอเป่ย' },
-    { id: 505, name: 'จูโซ่ว', baseId: 202, stats: [78, 35, 92, 87, 74], apt: ['B', 'B', 'A', 'B', 'A', 'B'], skill: 'harvest', personality: 'calm', cap: 9000, bio: 'เสนาธิการใหญ่ผู้ดูแลเสบียงและยุทธศาสตร์ระยะยาว' },
-    { id: 506, name: 'จุนหยูฉง', baseId: 203, stats: [73, 76, 51, 40, 48], apt: ['A', 'A', 'B', 'B', 'B', 'C'], skill: 'sweep', personality: 'reckless', cap: 9000, bio: 'แม่ทัพผู้เฝ้าคลังเสบียงอูเฉา' },
-    { id: 507, name: 'เกาลำ', baseId: 202, stats: [82, 83, 64, 52, 65], apt: ['A', 'A', 'B', 'A', 'B', 'C'], skill: 'ironWall', personality: 'calm', cap: 9000, bio: 'ขุนพลฝีมือดีแห่งสี่เสาหลักเหอเป่ย' },
-    { id: 508, name: 'อ้วนถำ', baseId: 202, stats: [70, 72, 58, 56, 70], apt: ['B', 'B', 'B', 'A', 'C', 'C'], skill: 'uplift', personality: 'bold', cap: 9000, bio: 'บุตรชายคนโตของอ้วนเสี้ยว' },
+    { id: 501, name: 'อ้วนเสี้ยว', englishName: 'Yuan Shao', baseId: 201, stats: [81, 69, 71, 74, 92], apt: ['A', 'A', 'A', 'A', 'B', 'B'], skill: 'fame', personality: 'bold', cap: 15000, bio: 'ประมุขสี่มณฑลแห่งเหอเป่ย ผู้ครองกำลังพลมหาศาลในศึกกัวต๋อ' },
+    { id: 502, name: 'งันเหลียง', englishName: 'Yan Liang', baseId: 201, stats: [84, 94, 42, 31, 62], apt: ['S', 'A', 'B', 'S', 'C', 'C'], skill: 'braveGeneral', personality: 'reckless', cap: 11000, bio: 'ยอดขุนพลอันดับหนึ่งแห่งเหอเป่ย พลังบู๊สะท้านฟ้า' },
+    { id: 503, name: 'บุนทิว', englishName: 'Wen Chou', baseId: 201, stats: [82, 93, 45, 33, 60], apt: ['A', 'S', 'A', 'S', 'C', 'C'], skill: 'cavGod', personality: 'reckless', cap: 11000, bio: 'ขุนพลม้าศึกคู่ใจอ้วนเสี้ยว เก่งทั้งม้าและธนู' },
+    { id: 504, name: 'เทียนเฟิง', englishName: 'Tian Feng', baseId: 201, stats: [74, 29, 93, 88, 65], apt: ['B', 'B', 'A', 'C', 'A', 'B'], skill: 'deepPlot', personality: 'calm', cap: 8000, bio: 'ยอดกุนซือผู้ซื่อตรงแห่งเหอเป่ย' },
+    { id: 505, name: 'จูโซ่ว', englishName: 'Ju Shou', baseId: 202, stats: [78, 35, 92, 87, 74], apt: ['B', 'B', 'A', 'B', 'A', 'B'], skill: 'harvest', personality: 'calm', cap: 9000, bio: 'เสนาธิการใหญ่ผู้ดูแลเสบียงและยุทธศาสตร์ระยะยาว' },
+    { id: 506, name: 'จุนหยูฉง', englishName: 'Chunyu Qiong', baseId: 203, stats: [73, 76, 51, 40, 48], apt: ['A', 'A', 'B', 'B', 'B', 'C'], skill: 'sweep', personality: 'reckless', cap: 9000, bio: 'แม่ทัพผู้เฝ้าคลังเสบียงอูเฉา' },
+    { id: 507, name: 'เกาลำ', englishName: 'Gao Lan', baseId: 202, stats: [82, 83, 64, 52, 65], apt: ['A', 'A', 'B', 'A', 'B', 'C'], skill: 'ironWall', personality: 'calm', cap: 9000, bio: 'ขุนพลฝีมือดีแห่งสี่เสาหลักเหอเป่ย' },
+    { id: 508, name: 'อ้วนถำ', englishName: 'Yuan Tan', baseId: 202, stats: [70, 72, 58, 56, 70], apt: ['B', 'B', 'B', 'A', 'C', 'C'], skill: 'uplift', personality: 'bold', cap: 9000, bio: 'บุตรชายคนโตของอ้วนเสี้ยว' },
   ];
 
   return seeds.map((s) => ({
     id: s.id,
     name: s.name,
+    englishName: s.englishName,
     chineseName: s.name,
     forceId: 2,
     baseId: s.baseId,

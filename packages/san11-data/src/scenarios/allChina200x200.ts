@@ -314,20 +314,21 @@ function buildAllChina200x200Map(bases: Base[]): HexMapData {
 
 function createWesternOfficers(): Person[] {
   const seeds: Array<{
-    id: number; name: string; baseId: number; stats: [number, number, number, number, number];
+    id: number; name: string; englishName: string; baseId: number; stats: [number, number, number, number, number];
     skill: Person['skillId']; cap: number; bio: string;
   }> = [
-    { id: 601, name: 'ม้าเท้ง', baseId: 301, stats: [83, 81, 56, 60, 82], skill: 'breed', cap: 12000, bio: 'ขุนศึกใหญ่แห่งเหลียงโจว ยอดนักเพาะพันธุ์ม้าศึกตะวันตก' },
-    { id: 602, name: 'ม้าเฉียว', baseId: 301, stats: [91, 97, 44, 26, 82], skill: 'cavGod', cap: 12000, bio: 'เทพม้าศึกแห่งซีเหลียง ท่าไม้ตายม้าติดคริติคอล 100%!' },
-    { id: 603, name: 'บังเต๊ก', baseId: 301, stats: [86, 94, 65, 42, 70], skill: 'braveGeneral', cap: 10000, bio: 'ขุนพลโลงศพผู้กล้าหาญแห่งซีเหลียง' },
-    { id: 604, name: 'ม้าต้าย', baseId: 302, stats: [81, 85, 62, 54, 72], skill: 'march', cap: 9000, bio: 'แม่ทัพม้าเร็วผู้ภักดีแห่งตระกูลม้า' },
-    { id: 605, name: 'หันซุย', baseId: 302, stats: [82, 71, 83, 74, 76], skill: 'virtualReality', cap: 11000, bio: 'เจ้าเมืองเสเหลียงผู้เจนจัดสงครามตะวันตก' },
-    { id: 606, name: 'ลิโป้', baseId: 303, stats: [87, 100, 26, 13, 40], skill: 'flyingGeneral', cap: 12000, bio: 'ยอดขุนพลอันดับหนึ่งใต้หล้า (ขุนพลเหิน ทะลุ ZOC + คริติคอลทุกเหล่าเมื่อ WAR สูงกว่า!)' },
+    { id: 601, name: 'ม้าเท้ง', englishName: 'Ma Teng', baseId: 301, stats: [83, 81, 56, 60, 82], skill: 'breed', cap: 12000, bio: 'ขุนศึกใหญ่แห่งเหลียงโจว ยอดนักเพาะพันธุ์ม้าศึกตะวันตก' },
+    { id: 602, name: 'ม้าเฉียว', englishName: 'Ma Chao', baseId: 301, stats: [91, 97, 44, 26, 82], skill: 'cavGod', cap: 12000, bio: 'เทพม้าศึกแห่งซีเหลียง ท่าไม้ตายม้าติดคริติคอล 100%!' },
+    { id: 603, name: 'บังเต๊ก', englishName: 'Pang De', baseId: 301, stats: [86, 94, 65, 42, 70], skill: 'braveGeneral', cap: 10000, bio: 'ขุนพลโลงศพผู้กล้าหาญแห่งซีเหลียง' },
+    { id: 604, name: 'ม้าต้าย', englishName: 'Ma Dai', baseId: 302, stats: [81, 85, 62, 54, 72], skill: 'march', cap: 9000, bio: 'แม่ทัพม้าเร็วผู้ภักดีแห่งตระกูลม้า' },
+    { id: 605, name: 'หันซุย', englishName: 'Han Sui', baseId: 302, stats: [82, 71, 83, 74, 76], skill: 'virtualReality', cap: 11000, bio: 'เจ้าเมืองเสเหลียงผู้เจนจัดสงครามตะวันตก' },
+    { id: 606, name: 'ลิโป้', englishName: 'Lu Bu', baseId: 303, stats: [87, 100, 26, 13, 40], skill: 'flyingGeneral', cap: 12000, bio: 'ยอดขุนพลอันดับหนึ่งใต้หล้า (ขุนพลเหิน ทะลุ ZOC + คริติคอลทุกเหล่าเมื่อ WAR สูงกว่า!)' },
   ];
 
   return seeds.map((s) => ({
     id: s.id,
     name: s.name,
+    englishName: s.englishName,
     chineseName: s.name,
     forceId: 4,
     baseId: s.baseId,

@@ -7,8 +7,10 @@ import {
   DomesticCommand,
   FACILITY_SPECS,
   FacilityType,
+  formatOfficerName,
   GameState,
   getRelationshipDivisor,
+  NameDisplayMode,
   Person,
   PKHookRegistry,
   ShipId,
@@ -20,6 +22,7 @@ import { SKILL_CATALOG } from '@san11/data';
 interface BaseCommandPanelProps {
   state: GameState;
   base: Base;
+  nameDisplayMode: NameDisplayMode;
   onDispatch: (input: DispatchUnitInput) => void;
   onBuildFacility: (baseId: number, facilityType: FacilityType) => void;
   onDomestic: (baseId: number, action: DomesticCommand, officerId: number) => void;
@@ -47,6 +50,7 @@ const DISPATCH_WEAPONS: WeaponId[] = [
 export const BaseCommandPanel: React.FC<BaseCommandPanelProps> = ({
   state,
   base,
+  nameDisplayMode,
   onDispatch,
   onBuildFacility,
   onDomestic,
@@ -231,7 +235,7 @@ export const BaseCommandPanel: React.FC<BaseCommandPanelProps> = ({
                           <div>
                             <strong>
                               {checked ? '☑ ' : '☐ '}
-                              {p.name}
+                              {formatOfficerName(p, nameDisplayMode)}
                             </strong>{' '}
                             <span style={{ fontSize: 10.5, color: '#a8a29e' }}>
                               นำ{p.stats.lead} รบ{p.stats.war} ป{p.stats.int} · หอก{p.aptitudes.spear}/ง้าว{p.aptitudes.halberd}/ธนู{p.aptitudes.bow}/ม้า{p.aptitudes.cavalry}
@@ -360,7 +364,7 @@ export const BaseCommandPanel: React.FC<BaseCommandPanelProps> = ({
             {tab === 'domestic' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <div style={{ fontSize: 11, color: '#a8a29e' }}>
-                  ผู้ปฏิบัติงานอัตโนมัติ: {readyOfficers[0]?.name ?? 'ไม่มีขุนพลว่าง'}
+                  ผู้ปฏิบัติงานอัตโนมัติ: {readyOfficers[0] ? formatOfficerName(readyOfficers[0], nameDisplayMode) : 'ไม่มีขุนพลว่าง'}
                 </div>
                 {(
                   [
@@ -431,7 +435,7 @@ export const BaseCommandPanel: React.FC<BaseCommandPanelProps> = ({
                       <div className="trace-title">
                         <span>
                           {target.status === 'captive' ? '⛓️ เชลย: ' : '🌟 อิสระ: '}
-                          {target.name}
+                          {formatOfficerName(target, nameDisplayMode)}
                         </span>
                         <span className="skill-badge">{SKILL_CATALOG[target.skillId].nameTh}</span>
                       </div>
@@ -444,9 +448,9 @@ export const BaseCommandPanel: React.FC<BaseCommandPanelProps> = ({
                           style={{ fontSize: 11, padding: '3px 7px' }}
                           disabled={!bestDebater}
                           onClick={() => bestDebater && onStartDebate(base.id, bestDebater.id, target.id)}
-                          title={bestDebater ? `ส่ง ${bestDebater.name} (INT ${bestDebater.stats.int}) เปิดโต๊ะโต้วาที` : 'ไม่มีขุนพลว่าง'}
+                          title={bestDebater ? `ส่ง ${formatOfficerName(bestDebater, nameDisplayMode)} (INT ${bestDebater.stats.int}) เปิดโต๊ะโต้วาที` : 'ไม่มีขุนพลว่าง'}
                         >
-                          🗣️ โต้วาที ({bestDebater?.name ?? '-'})
+                          🗣️ โต้วาที ({bestDebater ? formatOfficerName(bestDebater, nameDisplayMode) : '-'})
                         </button>
                         <button
                           className="btn btn-jade"
@@ -496,7 +500,7 @@ export const BaseCommandPanel: React.FC<BaseCommandPanelProps> = ({
                         >
                           {readyOfficers.map((o) => (
                             <option key={o.id} value={o.id}>
-                              {o.name} (นำ{o.stats.lead}/รบ{o.stats.war}/ป{o.stats.int})
+                              {formatOfficerName(o, nameDisplayMode)} (นำ{o.stats.lead}/รบ{o.stats.war}/ป{o.stats.int})
                             </option>
                           ))}
                         </select>

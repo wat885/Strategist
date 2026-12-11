@@ -5,16 +5,23 @@ import {
   DuelAction,
   DuelStance,
   DuelState,
+  formatOfficerName,
+  GameState,
+  NameDisplayMode,
 } from '@san11/core';
 
 interface DuelModalProps {
+  state: GameState;
   duel: DuelState;
+  nameDisplayMode: NameDisplayMode;
   onPlayRound: (stance: DuelStance, action: DuelAction) => void;
   onFinish: () => void;
 }
 
 export const DuelModal: React.FC<DuelModalProps> = ({
+  state,
   duel,
+  nameDisplayMode,
   onPlayRound,
   onFinish,
 }) => {
@@ -22,6 +29,8 @@ export const DuelModal: React.FC<DuelModalProps> = ({
   const pActive = duel.playerTeam[duel.playerActiveIdx];
   const eActive = duel.enemyTeam[duel.enemyActiveIdx];
   const hasStandbyDeputy = duel.playerTeam.some((f, i) => i !== duel.playerActiveIdx && !f.knockedOut);
+  const labelFor = (personId: number, fallback: string) =>
+    state.persons[personId] ? formatOfficerName(state.persons[personId], nameDisplayMode) : fallback;
 
   return (
     <div className="modal-backdrop">
@@ -47,7 +56,7 @@ export const DuelModal: React.FC<DuelModalProps> = ({
             {/* Player Side */}
             <div className="trace-card" style={{ borderColor: '#22c55e' }}>
               <div className="trace-title" style={{ color: '#4ade80' }}>
-                <span>🛡️ {pActive.name}</span>
+                <span>🛡️ {labelFor(pActive.personId, pActive.name)}</span>
                 <span>WAR {pActive.war}</span>
               </div>
               <div style={{ fontSize: 11.5 }}>
@@ -87,7 +96,7 @@ export const DuelModal: React.FC<DuelModalProps> = ({
                     }}
                   >
                     {f.knockedOut ? '✖ ' : i === duel.playerActiveIdx ? '▶ ' : ''}
-                    {f.name} ({f.hp})
+                    {labelFor(f.personId, f.name)} ({f.hp})
                   </span>
                 ))}
               </div>
@@ -100,7 +109,7 @@ export const DuelModal: React.FC<DuelModalProps> = ({
             {/* Enemy Side */}
             <div className="trace-card" style={{ borderColor: '#ef4444' }}>
               <div className="trace-title" style={{ color: '#f87171' }}>
-                <span>⚔️ {eActive.name}</span>
+                <span>⚔️ {labelFor(eActive.personId, eActive.name)}</span>
                 <span>WAR {eActive.war}</span>
               </div>
               <div style={{ fontSize: 11.5 }}>
@@ -140,7 +149,7 @@ export const DuelModal: React.FC<DuelModalProps> = ({
                     }}
                   >
                     {f.knockedOut ? '✖ ' : i === duel.enemyActiveIdx ? '▶ ' : ''}
-                    {f.name} ({f.hp})
+                    {labelFor(f.personId, f.name)} ({f.hp})
                   </span>
                 ))}
               </div>

@@ -2,12 +2,15 @@ import React from 'react';
 import {
   DEBATE_TOPIC_LABELS,
   DebateState,
+  formatOfficerName,
   GameState,
+  NameDisplayMode,
 } from '@san11/core';
 
 interface DebateModalProps {
   state: GameState;
   debate: DebateState;
+  nameDisplayMode: NameDisplayMode;
   onPlayCard: (cardId: string) => void;
   onFinish: () => void;
 }
@@ -15,11 +18,14 @@ interface DebateModalProps {
 export const DebateModal: React.FC<DebateModalProps> = ({
   state,
   debate,
+  nameDisplayMode,
   onPlayCard,
   onFinish,
 }) => {
   const playerOff = state.persons[debate.playerOfficerId];
   const oppOff = state.persons[debate.targetOfficerId];
+  const playerName = formatOfficerName(playerOff, nameDisplayMode);
+  const oppName = formatOfficerName(oppOff, nameDisplayMode);
 
   return (
     <div className="modal-backdrop">
@@ -38,7 +44,7 @@ export const DebateModal: React.FC<DebateModalProps> = ({
           <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 12, alignItems: 'center' }}>
             <div className="trace-card" style={{ borderColor: '#38bdf8' }}>
               <div className="trace-title" style={{ color: '#7dd3fc' }}>
-                <span>🎓 {playerOff?.name}</span>
+                <span>🎓 {playerName}</span>
                 <span>INT {playerOff?.stats.int}</span>
               </div>
               <div style={{ fontSize: 11.5 }}>
@@ -72,7 +78,7 @@ export const DebateModal: React.FC<DebateModalProps> = ({
 
             <div className="trace-card" style={{ borderColor: '#c084fc' }}>
               <div className="trace-title" style={{ color: '#e9d5ff' }}>
-                <span>🎯 {oppOff?.name}</span>
+                <span>🎯 {oppName}</span>
                 <span>INT {oppOff?.stats.int}</span>
               </div>
               <div style={{ fontSize: 11.5 }}>
@@ -143,8 +149,8 @@ export const DebateModal: React.FC<DebateModalProps> = ({
             <div style={{ textAlign: 'center', padding: '8px 0' }}>
               <button className="btn btn-primary" style={{ padding: '9px 22px', fontSize: 13.5 }} onClick={onFinish}>
                 {debate.result === 'player_win'
-                  ? `🎉 ชนะโต้วาที! รับตัว ${oppOff?.name} เข้าทัพ (+80 TP)`
-                  : `จบการโต้วาที (${oppOff?.name} ยังไม่ยอมสวามิภักดิ์)`}
+                  ? `🎉 ชนะโต้วาที! รับตัว ${oppName} เข้าทัพ (+80 TP)`
+                  : `จบการโต้วาที (${oppName} ยังไม่ยอมสวามิภักดิ์)`}
               </button>
             </div>
           )}

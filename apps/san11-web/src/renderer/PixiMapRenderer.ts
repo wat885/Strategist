@@ -3,11 +3,13 @@ import {
   computeZocMap,
   FacilityType,
   FieldStructureType,
+  formatOfficerBannerLines,
   GameState,
   HexPos,
   IMapRenderer,
   MapCameraState,
   MapOverlayState,
+  NameDisplayMode,
   TerrainId,
   toIndex,
   WeaponId,
@@ -228,7 +230,7 @@ export class PixiMapRenderer implements IMapRenderer {
     }
 
     this.renderOverlays(state, overlays);
-    this.renderEntities(state);
+    this.renderEntities(state, overlays.nameDisplayMode ?? 'en_th');
     this.spawnPendingFX(state);
   }
 
@@ -553,7 +555,7 @@ export class PixiMapRenderer implements IMapRenderer {
     }
   }
 
-  private renderEntities(state: GameState): void {
+  private renderEntities(state: GameState, nameMode: NameDisplayMode = 'en_th'): void {
     const oldChildren = this.entityLayer.removeChildren();
     for (const c of oldChildren) c.destroy({ children: true });
 
@@ -714,12 +716,13 @@ export class PixiMapRenderer implements IMapRenderer {
         this.entityLayer.addChild(depText);
       }
 
-      // Leader Name
+      // Leader Name (supports EN/TH 2-line compact banner or single-line)
+      const [line1, line2] = formatOfficerBannerLines(leader, nameMode);
       const uName = new Text({
-        text: leader?.name ?? 'ทัพ',
+        text: line1,
         style: {
           fontFamily: 'Noto Sans Thai, sans-serif',
-          fontSize: 10,
+          fontSize: line2 ? 8.5 : 10,
           fill: '#ffffff',
           fontWeight: '700',
           stroke: { color: '#000000', width: 2.2 },
@@ -727,8 +730,25 @@ export class PixiMapRenderer implements IMapRenderer {
       });
       uName.anchor.set(0.5);
       uName.alpha = alpha;
-      uName.position.set(px, py - 3);
+      uName.position.set(px, line2 ? py - 6.5 : py - 3);
       this.entityLayer.addChild(uName);
+
+      if (line2) {
+        const subName = new Text({
+          text: line2,
+          style: {
+            fontFamily: 'Noto Sans Thai, sans-serif',
+            fontSize: 8,
+            fill: '#fef08a',
+            fontWeight: '700',
+            stroke: { color: '#000000', width: 2 },
+          },
+        });
+        subName.anchor.set(0.5);
+        subName.alpha = alpha;
+        subName.position.set(px, py + 1.2);
+        this.entityLayer.addChild(subName);
+      }
 
       // Troops & HP bar
       const ratio = Math.max(0.05, Math.min(1, unit.troops / unit.maxTroops));

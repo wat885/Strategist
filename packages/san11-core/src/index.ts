@@ -1,5 +1,6 @@
 export * from './schema/enums.js';
 export * from './schema/entities.js';
+export * from './schema/names.js';
 export * from './rng.js';
 export * from './hooks/registry.js';
 export * from './map/hexGrid.js';

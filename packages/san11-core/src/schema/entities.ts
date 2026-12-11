@@ -49,6 +49,7 @@ export interface OfficerStats {
 export interface Person {
   id: number;
   name: string;
+  englishName?: string;
   chineseName: string;
   forceId: number | null;
   baseId: number | null;
@@ -375,6 +376,7 @@ export interface MapOverlayState {
   showTerritoryOverlay: boolean;
   showPassabilityOverlay?: boolean;
   showGridLines: boolean;
+  nameDisplayMode?: 'en_th' | 'th_en' | 'en' | 'th';
 }
 
 export interface MapCameraState {

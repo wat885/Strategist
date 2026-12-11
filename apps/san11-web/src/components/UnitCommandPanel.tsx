@@ -3,9 +3,11 @@ import {
   computeUnitFoodConsumption,
   FIELD_STRUCTURE_SPECS,
   FieldStructureType,
+  formatOfficerName,
   GameState,
   getAvailableTactics,
   getDerivedUnitStats,
+  NameDisplayMode,
   STRATAGEM_SPECS,
   StratagemId,
   TACTIC_SPECS,
@@ -27,6 +29,7 @@ export type UnitTargetingMode =
 interface UnitCommandPanelProps {
   state: GameState;
   unit: Unit;
+  nameDisplayMode: NameDisplayMode;
   targeting: UnitTargetingMode;
   onSelectTargeting: (mode: UnitTargetingMode) => void;
   onClose: () => void;
@@ -35,6 +38,7 @@ interface UnitCommandPanelProps {
 export const UnitCommandPanel: React.FC<UnitCommandPanelProps> = ({
   state,
   unit,
+  nameDisplayMode,
   targeting,
   onSelectTargeting,
   onClose,
@@ -54,7 +58,7 @@ export const UnitCommandPanel: React.FC<UnitCommandPanelProps> = ({
       <div className="panel-header">
         <div>
           <div className="panel-title">
-            ⚔️ {state.persons[unit.officerIds[0]]?.name} · {WEAPON_SPECS[unit.weaponId].nameTh}
+            ⚔️ {formatOfficerName(state.persons[unit.officerIds[0]], nameDisplayMode)} · {WEAPON_SPECS[unit.weaponId].nameTh}
           </div>
           <div style={{ fontSize: 11, color: '#a8a29e' }}>
             {force?.name} · พิกัด ({unit.pos.x}, {unit.pos.y})
@@ -121,7 +125,7 @@ export const UnitCommandPanel: React.FC<UnitCommandPanelProps> = ({
               <div key={pid} className="officer-chip">
                 <div>
                   <strong style={{ fontSize: 12 }}>
-                    {i === 0 ? '👑' : '↳'} {p.name}
+                    {i === 0 ? '👑' : '↳'} {formatOfficerName(p, nameDisplayMode)}
                   </strong>
                   <div style={{ fontSize: 10.5, color: '#a8a29e' }}>
                     นำ {p.stats.lead} · รบ {p.stats.war} · ปัญญา {p.stats.int}
