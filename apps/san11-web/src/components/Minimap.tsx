@@ -1,16 +1,62 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { GameState, HexPos, TerrainId } from '@san11/core';
+import { fbm2d, getSeasonalTerrainRGB, isHugeChinaScenario } from '../renderer/terrainArt.js';
 
 interface MinimapProps {
   state: GameState;
   onFocusHex: (pos: HexPos) => void;
 }
 
-const MINI_W = 192;
-const MINI_H = 192;
+const MINI_W = 200;
+const MINI_H = 200;
 
 export const Minimap: React.FC<MinimapProps> = ({ state, onFocusHex }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  // Cache seasonal terrain layer on offscreen canvas so moving units is instant!
+  const terrainBackdrop = useMemo(() => {
+    const off = document.createElement('canvas');
+    off.width = MINI_W;
+    off.height = MINI_H;
+    const ctx = off.getContext('2d');
+    if (!ctx) return off;
+
+    const { width, height, tiles } = state.map;
+    const isHuge = isHugeChinaScenario(state);
+    const season = state.date.season;
+    const img = ctx.createImageData(MINI_W, MINI_H);
+    const data = img.data;
+
+    for (let py = 0; py < MINI_H; py++) {
+      const ty = Math.min(height - 1, Math.floor((py / MINI_H) * height));
+      const latRatio = ty / Math.max(1, height - 1);
+      for (let px = 0; px < MINI_W; px++) {
+        const tx = Math.min(width - 1, Math.floor((px / MINI_W) * width));
+        const tile = tiles[ty * width + tx];
+        const n = fbm2d(tx * 0.14 + 3.1, ty * 0.14 + 7.4, 2);
+        let [r, g, b] = getSeasonalTerrainRGB(tile.terrain, season, latRatio, n, isHuge);
+
+        // Emphasize mountain ridges & roads subtly on minimap for instant strategic readability
+        if (tile.terrain === TerrainId.Cliff) {
+          r = Math.max(0, r - 18);
+          g = Math.max(0, g - 16);
+          b = Math.max(0, b - 14);
+        } else if (tile.terrain === TerrainId.Road || tile.terrain === TerrainId.Bridge) {
+          r = Math.min(255, r + 24);
+          g = Math.min(255, g + 18);
+          b = Math.min(255, b + 8);
+        }
+
+        const i = (py * MINI_W + px) * 4;
+        data[i] = r;
+        data[i + 1] = g;
+        data[i + 2] = b;
+        data[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return off;
+  }, [state.scenarioId, state.map.width, state.map.height, state.date.season]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -18,33 +64,20 @@ export const Minimap: React.FC<MinimapProps> = ({ state, onFocusHex }) => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const { width, height, tiles } = state.map;
+    const { width, height } = state.map;
     const cellW = MINI_W / width;
     const cellH = MINI_H / height;
 
-    ctx.fillStyle = '#111519';
-    ctx.fillRect(0, 0, MINI_W, MINI_H);
-
-    for (const t of tiles) {
-      let color = '#465c42';
-      if (t.terrain === TerrainId.River || t.terrain === TerrainId.Sea) color = '#1e4e68';
-      else if (t.terrain === TerrainId.Cliff) color = '#1c2026';
-      else if (t.terrain === TerrainId.Landing || t.terrain === TerrainId.Ford) color = '#d6bd82';
-      else if (t.terrain === TerrainId.Forest) color = '#27422d';
-      else if (t.terrain === TerrainId.Road || t.terrain === TerrainId.Bridge) color = '#857355';
-      else if (t.terrain === TerrainId.Sand) color = '#8a7a56';
-      ctx.fillStyle = color;
-      ctx.fillRect(t.x * cellW, t.y * cellH, Math.ceil(cellW), Math.ceil(cellH));
-    }
+    ctx.drawImage(terrainBackdrop, 0, 0);
 
     // Bases
     for (const b of Object.values(state.bases)) {
       const f = state.forces[b.forceId];
       const isNeutral = b.forceId === 0;
-      ctx.fillStyle = isNeutral ? '#94a3b8' : f?.color ?? '#ffffff';
-      const sz = b.type === 'city' ? 5.5 : 3.5;
+      ctx.fillStyle = isNeutral ? '#cbd5e1' : f?.color ?? '#ffffff';
+      const sz = b.type === 'city' ? 6 : 3.8;
       ctx.fillRect(b.pos.x * cellW - sz / 2, b.pos.y * cellH - sz / 2, sz, sz);
-      ctx.strokeStyle = isNeutral ? '#1e293b' : '#fef3c7';
+      ctx.strokeStyle = isNeutral ? '#0f172a' : '#fef3c7';
       ctx.lineWidth = 1;
       ctx.strokeRect(b.pos.x * cellW - sz / 2, b.pos.y * cellH - sz / 2, sz, sz);
     }
@@ -56,8 +89,11 @@ export const Minimap: React.FC<MinimapProps> = ({ state, onFocusHex }) => {
       ctx.beginPath();
       ctx.arc(u.pos.x * cellW + cellW / 2, u.pos.y * cellH + cellH / 2, 2.5, 0, Math.PI * 2);
       ctx.fill();
+      ctx.strokeStyle = '#090b0f';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
     }
-  }, [state]);
+  }, [state, terrainBackdrop]);
 
   const handleClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -79,7 +115,7 @@ export const Minimap: React.FC<MinimapProps> = ({ state, onFocusHex }) => {
         width={MINI_W}
         height={MINI_H}
         onClick={handleClick}
-        style={{ display: 'block', borderRadius: 4, cursor: 'crosshair', border: '1px solid rgba(229,192,123,0.35)' }}
+        style={{ display: 'block', borderRadius: 4, cursor: 'crosshair', border: '1px solid rgba(229,192,123,0.42)' }}
       />
     </div>
   );
