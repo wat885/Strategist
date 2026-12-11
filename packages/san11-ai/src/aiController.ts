@@ -48,32 +48,41 @@ export function runAiTurn(initialState: GameState): GameState {
     const enemyUnits = Object.values(state.units).filter((e) =>
       areForcesHostile(state, forceId, e.forceId)
     );
-    const enemyBases = Object.values(state.bases).filter((b) =>
-      areForcesHostile(state, forceId, b.forceId)
+    const enemyBases = Object.values(state.bases).filter(
+      (b) => b.forceId === 0 || areForcesHostile(state, forceId, b.forceId)
     );
     if (enemyUnits.length === 0 && enemyBases.length === 0) continue;
 
-    // Pick closest strategic target (unit or base)
+    // Pick closest strategic target (unit, neutral empty city, or enemy base)
     let bestTargetPos = enemyBases[0]?.pos ?? enemyUnits[0].pos;
+    let bestTargetIsNeutral = Boolean(enemyBases[0] && enemyBases[0].forceId === 0);
     let bestTargetDist = Infinity;
     for (const eu of enemyUnits) {
       const d = hexDistance(unit.pos, eu.pos);
       if (d < bestTargetDist) {
         bestTargetDist = d;
         bestTargetPos = eu.pos;
+        bestTargetIsNeutral = false;
       }
     }
     for (const eb of enemyBases) {
-      const d = hexDistance(unit.pos, eb.pos) + 1; // Slight preference to engage nearby units first
+      // Neutral empty cities within 22 hexes are high-priority free land grabs (like RTK11 AI!)
+      const rawDist = hexDistance(unit.pos, eb.pos);
+      const d = eb.forceId === 0 && rawDist <= 22 ? rawDist - 2 : rawDist + 1;
       if (d < bestTargetDist) {
         bestTargetDist = d;
         bestTargetPos = eb.pos;
+        bestTargetIsNeutral = eb.forceId === 0;
       }
     }
 
     // Move closer using ZOC-aware reachability if not already in ideal range
     const derived = getDerivedUnitStats(state, unit);
-    const preferredRange = unit.weaponId === WeaponId.Bow || unit.weaponId === WeaponId.Catapult ? 2 : 1;
+    const preferredRange = bestTargetIsNeutral
+      ? 0
+      : unit.weaponId === WeaponId.Bow || unit.weaponId === WeaponId.Catapult
+        ? 2
+        : 1;
 
     if (!unit.hasMoved && bestTargetDist > preferredRange) {
       const { reachable } = computeReachableHexes(state, unit, derived.move);
@@ -92,12 +101,15 @@ export function runAiTurn(initialState: GameState): GameState {
       for (const idx of reachable.keys()) {
         const pos = fromIndex(state.map, idx);
         const tile = state.map.tiles[idx];
+        const tileBase = tile.baseId !== -1 ? state.bases[tile.baseId] : null;
         // Don't accidentally re-enter friendly base unless retreating for resupply
-        if (!needsRetreat && tile.baseId !== -1) continue;
+        // DO allow stepping onto Neutral Empty Bases (forceId === 0) to capture them instantly!
+        if (!needsRetreat && tileBase && tileBase.forceId === forceId) continue;
         const dist = hexDistance(pos, moveGoal);
+        const neutralCaptureBonus = !needsRetreat && tileBase && tileBase.forceId === 0 ? 120 : 0;
         const score = needsRetreat
-          ? -dist * 15 + (tile.baseId !== -1 ? 50 : 0)
-          : -Math.abs(dist - preferredRange) * 10 - dist * 2;
+          ? -dist * 15 + (tileBase && tileBase.forceId === forceId ? 50 : 0)
+          : -Math.abs(dist - preferredRange) * 10 - dist * 2 + neutralCaptureBonus;
         if (score > bestMoveScore) {
           bestMoveScore = score;
           bestMovePos = pos;
@@ -160,7 +172,7 @@ export function runAiTurn(initialState: GameState): GameState {
       }
 
       const targetBase = Object.values(state.bases).find((b) => {
-        if (!areForcesHostile(state, forceId, b.forceId)) return false;
+        if (b.forceId !== 0 && !areForcesHostile(state, forceId, b.forceId)) return false;
         const d = hexDistance(unit.pos, b.pos);
         return d >= spec.minRange && d <= spec.maxRange;
       });
@@ -203,14 +215,17 @@ export function runAiTurn(initialState: GameState): GameState {
 
   // 2. Strategic Base & Logistics AI (Build / Recruit / Dispatch Reinforcements)
   const myBases = Object.values(state.bases).filter((b) => b.forceId === forceId);
-  const myUnitCount = Object.values(state.units).filter((u) => u.forceId === forceId).length;
+  let myUnitCount = Object.values(state.units).filter((u) => u.forceId === forceId).length;
+  const isLargeCampaign = state.forceOrder.length >= 10;
+  const maxAiUnits = isLargeCampaign ? 3 : 6;
+  let builtThisTurn = false;
 
   for (const base of myBases) {
     const curForce = state.forces[forceId];
     if (!curForce || curForce.ap < 25) break;
 
-    // Build economy on empty dev slots if rich
-    if (base.type === 'city' && base.gold >= 1200) {
+    // Build economy on empty dev slots if rich (cap to 1 build/turn in 10+ force campaigns for speed)
+    if (base.type === 'city' && base.gold >= 1200 && (!isLargeCampaign || !builtThisTurn)) {
       const freeSlot = base.devSlots.find((pos) => {
         const tile = state.map.tiles[pos.y * state.map.width + pos.x];
         return tile && tile.facilityId === -1;
@@ -219,7 +234,10 @@ export function runAiTurn(initialState: GameState): GameState {
         const hasFarm = base.facilityIds.some((id) => state.facilities[id]?.type === 'farm');
         const buildType = hasFarm ? 'market' : 'farm';
         const br = buildCityFacility(state, base.id, freeSlot, buildType);
-        if (br.ok) state = br.state;
+        if (br.ok) {
+          state = br.state;
+          builtThisTurn = true;
+        }
       }
     }
 
@@ -229,7 +247,7 @@ export function runAiTurn(initialState: GameState): GameState {
       .sort((a, b) => b.stats.lead + b.stats.war - (a.stats.lead + a.stats.war));
 
     if (
-      myUnitCount < 6 &&
+      myUnitCount < maxAiUnits &&
       base.troops >= 13000 &&
       base.food >= 12000 &&
       activeOfficers.length >= 1 &&
@@ -253,7 +271,10 @@ export function runAiTurn(initialState: GameState): GameState {
         food: 9000,
         gold: 300,
       });
-      if (dr.ok) state = dr.state;
+      if (dr.ok) {
+        state = dr.state;
+        myUnitCount += 1;
+      }
     } else if (base.will < 80 && activeOfficers.length >= 1 && state.forces[forceId].ap >= 20) {
       const dr = executeDomesticAction(state, base.id, 'drill', activeOfficers[0].id);
       if (dr.ok) state = dr.state;

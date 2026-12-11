@@ -53,8 +53,127 @@ export function evaluateCalendarEvents(state: GameState): HistoricalEvent | null
     };
   }
 
-  // 3. Anti-Hegemon Coalition Check (when 1 force controls > 55% of all bases & >= 3 forces survive)
-  const allBases = Object.values(state.bases);
+  // 2B. Historical Events for 194 AD Rival Warlords!
+  if (state.scenarioId === 'rival_warlords_194') {
+    // (a) Tao Qian cedes Xu Province (Xiapi) to Liu Bei (Oct 194, Xun 1)
+    if (
+      state.date.year === 194 &&
+      state.date.month === 10 &&
+      state.date.xun === 1 &&
+      !state.triggeredEventIds.includes('evt_tao_qian_legacy_194')
+    ) {
+      const taoBases = Object.values(state.bases).filter((b) => b.forceId === 12);
+      const liuBases = Object.values(state.bases).filter((b) => b.forceId === 11);
+      if (taoBases.length > 0 && liuBases.length > 0) {
+        state.triggeredEventIds.push('evt_tao_qian_legacy_194');
+        for (const tb of taoBases) {
+          tb.forceId = 11;
+          tb.districtId = 11;
+        }
+        for (const p of Object.values(state.persons)) {
+          if (p.forceId === 12 && p.status !== 'dead') {
+            p.forceId = 11;
+            p.loyalty = Math.min(100, p.loyalty + 10);
+          }
+        }
+        for (const u of Object.values(state.units)) {
+          if (u.forceId === 12) u.forceId = 11;
+        }
+        if (state.forces[11]) state.forces[11].tp += 200;
+        return {
+          id: 'evt_tao_qian_legacy_194',
+          title: '📜 เหตุการณ์ประวัติศาสตร์: โตเกี๋ยมยกมณฑลสวีโจวให้เล่าปี่!',
+          subtitle: 'ค.ศ. 194 เดือน 10 · เมืองเซี่ยพี',
+          kind: 'historical',
+          description:
+            'โตเกี๋ยมล้มป่วยหนักก่อนสิ้นใจได้ยกตำแหน่งเจ้าเมืองสวีโจวพร้อมเมืองเซี่ยพี ขุนพล และเสบียงทั้งหมดมอบให้แก่เล่าปี่ผู้เปี่ยมคุณธรรม!',
+          effectSummary: 'เล่าปี่ได้รับเมืองเซี่ยพี ขุนพลโตเกี๋ยมทั้งหมด และ +200 TP!',
+        };
+      }
+    }
+
+    // (b) Cao Cao welcomes Emperor Xian to Xuchang (when Cao Cao holds Xuchang or Luoyang)
+    if (!state.triggeredEventIds.includes('evt_cao_emperor_194')) {
+      const xuchangOrLuoyang = Object.values(state.bases).some(
+        (b) => b.forceId === 8 && (b.name === 'สวี่ชาง' || b.name === 'ลั่วหยาง')
+      );
+      if (xuchangOrLuoyang && state.forces[8]) {
+        state.triggeredEventIds.push('evt_cao_emperor_194');
+        state.forces[8].tp += 400;
+        for (const b of Object.values(state.bases)) {
+          if (b.forceId === 8) b.order = Math.min(100, b.order + 15);
+        }
+        return {
+          id: 'evt_cao_emperor_194',
+          title: '👑 เหตุการณ์ประวัติศาสตร์: โจโฉอัญเชิญพระเจ้าเหี้ยนเต้สู่สวี่ชาง!',
+          subtitle: 'ค.ศ. ' + state.date.year + ' · ชูธงราชสำนักบัญชาขุนศึกทั่วหล้า',
+          kind: 'historical',
+          description:
+            'โจโฉอัญเชิญพระเจ้าเหี้ยนเต้เสด็จมาประทับ ณ เมืองสวี่ชาง ชูคำขวัญ "อิงองค์ฮ่องเต้บัญชาขุนศึกทั่วหล้า" สร้างความชอบธรรมเหนือคู่แข่งทั้งแผ่นดิน!',
+          effectSummary: 'ก๊กโจโฉได้รับ +400 TP และความสงบทุกเมือง +15',
+        };
+      }
+    }
+
+    // (c) Sun Ce Conquers Jiangdong (when Sun Ce holds Jianye)
+    if (!state.triggeredEventIds.includes('evt_sun_ce_jiangdong_194')) {
+      const holdsJianye = Object.values(state.bases).some(
+        (b) => b.forceId === 9 && b.name === 'เจี้ยนเย่'
+      );
+      if (holdsJianye && state.forces[9]) {
+        state.triggeredEventIds.push('evt_sun_ce_jiangdong_194');
+        state.forces[9].tp += 300;
+        for (const b of Object.values(state.bases)) {
+          if (b.forceId === 9) b.will = Math.min(100, b.will + 15);
+        }
+        return {
+          id: 'evt_sun_ce_jiangdong_194',
+          title: '⚔️ เหตุการณ์ประวัติศาสตร์: ปาอ๋องน้อยซุนเซ็กพิชิตกังตั๋ง!',
+          subtitle: 'ค.ศ. ' + state.date.year + ' · เจี้ยนเย่',
+          kind: 'historical',
+          description:
+            'ซุนเซ็กและจิวยี่นำทัพข้ามแม่น้ำแยงซียึดเมืองเจี้ยนเย่ได้สำเร็จ วางรากฐานอาณาจักรง่อก๊กอันยิ่งใหญ่ทางฝั่งตะวันออกเฉียงใต้!',
+          effectSummary: 'ก๊กซุนเซ็กได้รับ +300 TP และขวัญกำลังใจทุกฐาน +15',
+        };
+      }
+    }
+
+    // (d) Yuan Shu declares himself Emperor (June 195, Xun 1) -> All factions turn hostile!
+    if (
+      state.date.year === 195 &&
+      state.date.month === 6 &&
+      state.date.xun === 1 &&
+      !state.triggeredEventIds.includes('evt_yuan_shu_emperor_195')
+    ) {
+      const yuanShuHasShouchun = Object.values(state.bases).some(
+        (b) => b.forceId === 4 && b.name === 'โซ่วชุน'
+      );
+      if (yuanShuHasShouchun) {
+        state.triggeredEventIds.push('evt_yuan_shu_emperor_195');
+        for (const rel of state.diplomacy) {
+          if (rel.forceA === 4 || rel.forceB === 4) {
+            rel.friendliness = Math.max(0, rel.friendliness - 45);
+            if (rel.state === 'allied' || rel.state === 'truce') {
+              rel.state = 'hostile';
+              rel.truceTurns = 0;
+            }
+          }
+        }
+        return {
+          id: 'evt_yuan_shu_emperor_195',
+          title: '🔥 เหตุการณ์ประวัติศาสตร์: อ้วนสุดตั้งตนเป็นจักรพรรดิ ณ โซ่วชุน!',
+          subtitle: 'ค.ศ. 195 เดือน 6 · ราชวงศ์จ้ง (จอมปลอม)',
+          kind: 'coalition',
+          description:
+            'อ้วนสุดหลงระเริงในตราหยกแผ่นดิน ประกาศสถาปนาตนเองเป็นฮ่องเต้! สร้างความโกรธแค้นไปทั่วแผ่นดิน ซุนเซ็กตัดขาดพันธมิตร และทุกก๊กต่างยกทัพรุมปราบกบฏ!',
+          effectSummary: 'ความสัมพันธ์อ้วนสุดกับทุกก๊กลดลง -45 และพันธมิตรทั้งหมดถูกยกเลิก!',
+        };
+      }
+    }
+  }
+
+  // 3. Anti-Hegemon Coalition Check (when 1 force controls > 55% of all occupied bases & >= 3 forces survive)
+  const allBases = Object.values(state.bases).filter((b) => b.forceId > 0);
   const counts = new Map<number, number>();
   for (const b of allBases) counts.set(b.forceId, (counts.get(b.forceId) ?? 0) + 1);
   const surviving = Array.from(counts.keys());
@@ -97,7 +216,7 @@ export function evaluateCalendarEvents(state: GameState): HistoricalEvent | null
 
   // 4. Random Seasonal Events (1st of Month only, ~24% chance)
   if (state.date.xun === 1 && state.turn > 2 && rollPercent(state.rng, 24)) {
-    const cities = Object.values(state.bases).filter((b) => b.type === 'city');
+    const cities = Object.values(state.bases).filter((b) => b.type === 'city' && b.forceId > 0);
     if (cities.length === 0) return null;
     const targetCity = cities[nextInt(state.rng, 0, cities.length - 1)];
 

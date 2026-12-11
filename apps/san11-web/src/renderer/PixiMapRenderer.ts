@@ -652,8 +652,13 @@ export class PixiMapRenderer implements IMapRenderer {
       this.entityLayer.addChild(nameText);
 
       const troopText = new Text({
-        text: `${Math.round(base.troops / 100) / 10}k`,
-        style: { fontSize: 9.5, fill: '#fde047', fontWeight: '700' },
+        text: base.forceId === 0 ? 'ว่าง' : `${Math.round(base.troops / 100) / 10}k`,
+        style: {
+          fontFamily: 'Noto Sans Thai, sans-serif',
+          fontSize: 9.5,
+          fill: base.forceId === 0 ? '#cbd5e1' : '#fde047',
+          fontWeight: '700',
+        },
       });
       troopText.anchor.set(0.5);
       troopText.position.set(px, py + 9);

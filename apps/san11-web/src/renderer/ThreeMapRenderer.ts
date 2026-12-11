@@ -783,11 +783,11 @@ export class ThreeMapRenderer implements IMapRenderer {
       }
 
       const label = this.createBillboard(
-        [base.name, `${(base.troops / 1000).toFixed(1)}k`],
+        [base.name, base.forceId === 0 ? 'ว่าง' : `${(base.troops / 1000).toFixed(1)}k`],
         {
           bg: 'rgba(15, 20, 26, 0.92)',
-          border: force?.color ?? '#e5c07b',
-          textColor: '#fefce8',
+          border: base.forceId === 0 ? '#94a3b8' : force?.color ?? '#e5c07b',
+          textColor: base.forceId === 0 ? '#cbd5e1' : '#fefce8',
           scale: 2.15,
         }
       );

@@ -2,6 +2,7 @@ import { ScenarioDefinition } from '@san11/core';
 import { createJingzhouRedCliffsScenario } from './jingzhouRedCliffs.js';
 import { createGuanduScenario } from './guandu200.js';
 import { createAllChina200x200Scenario } from './allChina200x200.js';
+import { createRivalWarlords194Scenario } from './rivalWarlords194.js';
 
 export interface ScenarioCatalogEntry {
   id: string;
@@ -13,6 +14,14 @@ export interface ScenarioCatalogEntry {
 }
 
 export const SCENARIO_CATALOG: ScenarioCatalogEntry[] = [
+  {
+    id: 'rival_warlords_194',
+    title: 'ค.ศ. 194 — ขุนศึกตั้งตัว (Rival Warlords)',
+    subtitle: '20 ก๊กขุนศึกต้นฉบับ RTK11 · ครบ 42 เมือง (12 เมืองว่าง!) + 10 ด่านคอขวด + 12 ท่าเรือ · ขุนพล 152 นาย!',
+    sizeLabel: '200×200',
+    recommended: true,
+    create: createRivalWarlords194Scenario,
+  },
   {
     id: 'jingzhou_red_cliffs_208',
     title: 'ศึกเกงจิ๋ว–เซ็กเพ็ก (ค.ศ. 208)',
@@ -32,7 +41,7 @@ export const SCENARIO_CATALOG: ScenarioCatalogEntry[] = [
   {
     id: 'all_china_200x200',
     title: 'แผ่นดินจีนสามก๊กเต็มรูปแบบ',
-    subtitle: '4 ก๊ก (เล่าปี่ / โจโฉ / ซุนกวน / ซีเหลียง-ลิโป้) · 32 ฐานที่มั่นทั่วแผ่นดินจีน (40,000 ช่อง!)',
+    subtitle: '4 ก๊ก (เล่าปี่ / โจโฉ / ซุนกวน / ซีเหลียง-ลิโป้) · 43 ฐานที่มั่นทั่วแผ่นดินจีน (40,000 ช่อง!)',
     sizeLabel: '200×200',
     recommended: false,
     create: createAllChina200x200Scenario,

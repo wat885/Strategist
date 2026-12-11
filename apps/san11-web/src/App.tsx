@@ -348,10 +348,11 @@ export const App: React.FC = () => {
     const afterDistricts = runPlayerDistrictAutomation(state);
     let next = endTurn(afterDistricts).state;
     let safety = 0;
+    const maxAiSteps = Math.max(24, next.forceOrder.length + 2);
     while (
       next.winnerForceId === null &&
       next.forces[next.activeForceId]?.isAI &&
-      safety < 8
+      safety < maxAiSteps
     ) {
       next = runAiTurn(next);
       safety++;
@@ -546,7 +547,7 @@ export const App: React.FC = () => {
     setTargeting({ kind: 'idle' });
     setTimeout(() => rendererRef.current?.focusHex(focusPos), 60);
     soundEngine.playTurnDrum();
-    flashToast(`เปิดฉาก ${sc.title} (${sc.width}×${sc.height}) สำเร็จ!`);
+    flashToast(`เปิดฉาก ${sc.title} (${fresh.map.width}×${fresh.map.height}) สำเร็จ!`);
   };
 
   const handleResetScenario = () => {

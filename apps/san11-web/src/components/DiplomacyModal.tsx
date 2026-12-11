@@ -39,7 +39,18 @@ export const DiplomacyModal: React.FC<DiplomacyModalProps> = ({
 
   if (!myForce) return null;
 
-  const otherForces = Object.values(state.forces).filter((f) => f.id !== myForce.id);
+  const otherForces = Object.values(state.forces)
+    .filter((f) => f.id !== myForce.id)
+    .filter(
+      (f) =>
+        Object.values(state.bases).some((b) => b.forceId === f.id) ||
+        Object.values(state.units).some((u) => u.forceId === f.id)
+    )
+    .sort((a, b) => {
+      const ra = getDiplomacyRelation(state, myForce.id, a.id)?.friendliness ?? 0;
+      const rb = getDiplomacyRelation(state, myForce.id, b.id)?.friendliness ?? 0;
+      return rb - ra;
+    });
   const myCapturedOfficers = Object.values(state.persons).filter(
     (p) => p.forceId === myForce.id && p.status === 'captive'
   );
@@ -56,7 +67,7 @@ export const DiplomacyModal: React.FC<DiplomacyModalProps> = ({
           </button>
         </div>
 
-        <div className="panel-body" style={{ gap: 10 }}>
+        <div className="panel-body" style={{ gap: 10, maxHeight: '72vh', overflowY: 'auto' }}>
           {/* Envoy Picker */}
           <div className="form-row" style={{ background: 'rgba(255,255,255,0.04)', padding: '7px 10px', borderRadius: 7 }}>
             <span>เลือกทูตเจรจา (ใช้ค่าเสน่ห์ CHA):</span>

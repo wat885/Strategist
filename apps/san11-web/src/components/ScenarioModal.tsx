@@ -57,7 +57,7 @@ export const ScenarioModal: React.FC<ScenarioModalProps> = ({
 
         <div className="panel-body" style={{ gap: 11 }}>
           {/* Scenario Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
             {SCENARIO_CATALOG.map((sc) => {
               const active = sc.id === scenarioId;
               return (
@@ -67,7 +67,7 @@ export const ScenarioModal: React.FC<ScenarioModalProps> = ({
                   style={{ flexDirection: 'column', alignItems: 'flex-start', padding: 10, gap: 5 }}
                   onClick={() => handleSelectScenario(sc.id)}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center', gap: 6 }}>
                     <strong style={{ color: '#facc15', fontSize: 13 }}>{sc.title}</strong>
                     <span className="skill-badge">{sc.sizeLabel}</span>
                   </div>
@@ -79,28 +79,57 @@ export const ScenarioModal: React.FC<ScenarioModalProps> = ({
 
           {/* Faction / Hot-Seat Selector */}
           <div>
-            <div style={{ fontSize: 12, color: '#e5c07b', fontWeight: 600, marginBottom: 5 }}>
-              เลือกก๊กที่ผู้เล่นควบคุม (ติ๊กได้มากกว่า 1 ก๊กสำหรับโหมด Hot-Seat เล่นหลายคนบนเครื่องเดียว!):
+            <div style={{ fontSize: 12, color: '#e5c07b', fontWeight: 600, marginBottom: 5, display: 'flex', justifyContent: 'space-between' }}>
+              <span>เลือกก๊กที่ผู้เล่นควบคุม (ติ๊กได้มากกว่า 1 ก๊กสำหรับโหมด Hot-Seat!):</span>
+              <span style={{ color: '#94a3b8', fontWeight: 400 }}>
+                ทั้งหมด {previewScenario.forces.length} ก๊ก · เมืองว่าง {previewScenario.bases.filter((b) => b.type === 'city' && b.forceId === 0).length} เมือง
+              </span>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 7 }}>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(215px, 1fr))',
+                gap: 6,
+                maxHeight: 235,
+                overflowY: 'auto',
+                paddingRight: 4,
+              }}
+            >
               {previewScenario.forces.map((f) => {
                 const isHuman = humanForces.includes(f.id);
-                const baseCount = previewScenario.bases.filter((b) => b.forceId === f.id).length;
+                const cityCount = previewScenario.bases.filter((b) => b.forceId === f.id && b.type === 'city').length;
+                const officerCount = previewScenario.persons.filter((p) => p.forceId === f.id).length;
+                const stars =
+                  cityCount >= 3 ? '★' : cityCount === 2 ? '★★' : officerCount >= 8 ? '★★★' : officerCount >= 4 ? '★★★★' : '★★★★★';
                 return (
                   <button
                     key={f.id}
                     className={`action-card ${isHuman ? 'selected' : ''}`}
-                    style={{ borderColor: isHuman ? f.color : undefined }}
+                    style={{ borderColor: isHuman ? f.color : undefined, padding: '7px 9px' }}
                     onClick={() => toggleHumanForce(f.id)}
                   >
-                    <div>
-                      <strong style={{ color: f.accentColor }}>
-                        {isHuman ? '👤 ผู้เล่น: ' : '🤖 AI: '}
-                        {f.name}
-                      </strong>
-                      <div style={{ fontSize: 10.5, color: '#a8a29e' }}>ฐานที่มั่นเริ่มต้น {baseCount} แห่ง</div>
+                    <div style={{ textAlign: 'left' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                        <span
+                          style={{
+                            width: 9,
+                            height: 9,
+                            borderRadius: '50%',
+                            background: f.color,
+                            display: 'inline-block',
+                            flexShrink: 0,
+                          }}
+                        />
+                        <strong style={{ color: f.accentColor, fontSize: 12 }}>
+                          {isHuman ? '👤 ' : ''}
+                          {f.name}
+                        </strong>
+                      </div>
+                      <div style={{ fontSize: 10.5, color: '#a8a29e', marginTop: 2 }}>
+                        {cityCount} เมือง · ขุนพล {officerCount} นาย · ความยาก {stars}
+                      </div>
                     </div>
-                    <span className="skill-badge">{isHuman ? 'Human' : 'AI'}</span>
+                    <span className="skill-badge" style={{ flexShrink: 0 }}>{isHuman ? 'ผู้เล่น' : 'AI'}</span>
                   </button>
                 );
               })}

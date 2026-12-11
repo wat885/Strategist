@@ -40,10 +40,11 @@ export const Minimap: React.FC<MinimapProps> = ({ state, onFocusHex }) => {
     // Bases
     for (const b of Object.values(state.bases)) {
       const f = state.forces[b.forceId];
-      ctx.fillStyle = f?.color ?? '#ffffff';
-      const sz = b.type === 'city' ? 6 : 4;
+      const isNeutral = b.forceId === 0;
+      ctx.fillStyle = isNeutral ? '#94a3b8' : f?.color ?? '#ffffff';
+      const sz = b.type === 'city' ? 5.5 : 3.5;
       ctx.fillRect(b.pos.x * cellW - sz / 2, b.pos.y * cellH - sz / 2, sz, sz);
-      ctx.strokeStyle = '#fef3c7';
+      ctx.strokeStyle = isNeutral ? '#1e293b' : '#fef3c7';
       ctx.lineWidth = 1;
       ctx.strokeRect(b.pos.x * cellW - sz / 2, b.pos.y * cellH - sz / 2, sz, sz);
     }

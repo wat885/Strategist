@@ -136,8 +136,8 @@ export const BaseCommandPanel: React.FC<BaseCommandPanelProps> = ({
           <div className="panel-title">
             🏯 {base.name} · {baseTypeLabel}
           </div>
-          <div style={{ fontSize: 11, color: '#a8a29e' }}>
-            {force?.name} · HP {base.hp}/{base.maxHp} · อัตราข้าว 1:{base.riceRate}
+          <div style={{ fontSize: 11, color: base.forceId === 0 ? '#cbd5e1' : '#a8a29e' }}>
+            {base.forceId === 0 ? '🏳️ เมืองว่างไร้เจ้าของ (เดินทัพเข้ายึดได้ทันที!)' : force?.name} · HP {base.hp}/{base.maxHp} · อัตราข้าว 1:{base.riceRate}
           </div>
         </div>
         <button className="btn" onClick={onClose}>

@@ -204,6 +204,8 @@ export function getTerrainMoveCost(terrain: TerrainId, weapon: WeaponId): number
 
 export function areForcesHostile(state: GameState, forceA: number, forceB: number): boolean {
   if (forceA === forceB) return false;
+  // Force 0 = Neutral / Empty City (does not exert enemy ZOC or count as hostile faction)
+  if (forceA === 0 || forceB === 0) return false;
   const rel = state.diplomacy.find(
     (r) => (r.forceA === forceA && r.forceB === forceB) || (r.forceA === forceB && r.forceB === forceA)
   );
@@ -351,9 +353,12 @@ export function computeReachableHexes(
       let nextRem = cur.rem - cost;
 
       // ZOC Halt Rule: entering an enemy ZOC tile consumes all remaining movement!
+      // Marching onto an Empty/Neutral base (forceId === 0) also stops there to capture it!
       const isFriendlyBase =
         tile.baseId !== -1 && state.bases[tile.baseId]?.forceId === unit.forceId;
-      if (!ignoresZoc && !isFriendlyBase && isTileInEnemyZOC(state, n, unit.forceId)) {
+      const isNeutralBase =
+        tile.baseId !== -1 && state.bases[tile.baseId]?.forceId === 0;
+      if (isNeutralBase || (!ignoresZoc && !isFriendlyBase && isTileInEnemyZOC(state, n, unit.forceId))) {
         nextRem = 0;
       }
 
