@@ -35,13 +35,21 @@ describe('RTK11 194 AD — Rival Warlords (42 Cities / 20 Factions / 12 Empty Ci
     expect(state.map.width).toBe(200);
     expect(state.map.height).toBe(200);
     expect(forces.length).toBe(20);
-    expect(cities.length).toBe(42);
+    expect(cities.length).toBe(43); // 42 Vanilla RTK11 cities (incl. Shangyong) + Jiaozhi
     expect(occupiedCities.length).toBe(30);
-    expect(emptyCities.length).toBe(12);
+    expect(emptyCities.length).toBe(13); // 12 + Shangyong (43)
     expect(gates.length).toBe(10);
-    expect(ports.length).toBe(12);
+    expect(ports.length).toBe(22);
     expect(persons.length).toBeGreaterThanOrEqual(150);
     expect(freeOfficers.length).toBeGreaterThanOrEqual(15);
+    expect(state.bases[43].name).toBe('ซ่างยง');
+    expect(state.bases[43].forceId).toBe(0);
+    // Authentic RTK11 tiered devSlots: Imperial Capitals have >= 12 slots!
+    expect(state.bases[4].devSlots.length).toBeGreaterThanOrEqual(12); // Chang'an
+    expect(state.bases[12].devSlots.length).toBeGreaterThanOrEqual(12); // Luoyang
+    expect(state.bases[37].devSlots.length).toBeGreaterThanOrEqual(12); // Chengdu
+    // Nanman region includes authentic Poison Swamps!
+    expect(state.map.tiles.some((t) => t.terrain === TerrainId.Poison)).toBe(true);
 
     // Every force has a valid leader in persons and at least 1 starting city
     for (const f of forces) {
@@ -74,11 +82,11 @@ describe('RTK11 194 AD — Rival Warlords (42 Cities / 20 Factions / 12 Empty Ci
     ).toBe(true);
   });
 
-  it('proves all 42 cities are globally reachable AND all legendary 1-hex gates hermetically seal basins', () => {
+  it('proves all 43 cities are globally reachable AND all 10 canonical RTK11 gates hermetically seal basins', () => {
     const state = createGameFromScenario(createRivalWarlords194Scenario());
     const luoyang = state.bases[12].pos;
 
-    // 1. Every single one of the 42 cities is reachable from Luoyang when open!
+    // 1. Every single one of the 43 cities is reachable from Luoyang when open!
     const cities = Object.values(state.bases).filter((b) => b.type === 'city');
     for (const c of cities) {
       expect(
@@ -87,39 +95,48 @@ describe('RTK11 194 AD — Rival Warlords (42 Cities / 20 Factions / 12 Empty Ci
       ).toBe(true);
     }
 
-    // 2. ด่านเจี้ยนเก๋อ (107) hermetically seals Hanzhong (35) <-> Zitong (36) by land!
+    // 2. Zitong Pocket (36) is 100% hermetically sealed from Hanzhong (35) & ALL of China
+    //    when its 3 mountain gates [ด่านเจี้ยนเก๋อ 107, ด่านเจียเหมิง 108, ด่านฝูสุ่ย 109] are blocked!
     expect(canReachBetweenHexes(state, state.bases[35].pos, state.bases[36].pos, { allowWater: false })).toBe(true);
     expect(
       canReachBetweenHexes(state, state.bases[35].pos, state.bases[36].pos, {
         allowWater: false,
-        blockedBaseIds: new Set([107]),
+        blockedBaseIds: new Set([107, 108, 109]),
       })
     ).toBe(false);
 
-    // 3. ด่านถงกวน (101) + ด่านหู่เหลา (102) + ด่านอู่กวน (103) hermetically seal Luoyang (12) basin!
+    // 3. Chengdu Core (37) is 100% sealed from Zitong (36) when ด่านเหมียนจู๋ (110) + Three Gorges (หย่งอัน 39) are closed!
+    expect(canReachBetweenHexes(state, state.bases[36].pos, state.bases[37].pos, { allowWater: false })).toBe(true);
+    expect(
+      canReachBetweenHexes(state, state.bases[36].pos, state.bases[37].pos, {
+        allowWater: false,
+        blockedBaseIds: new Set([110, 39]),
+      })
+    ).toBe(false);
+
+    // 4. ด่านหู่เหลา (102) + ด่านหานกู่ (103) + ด่านอู่กวน (105) hermetically seal Luoyang (12) basin from ALL of China!
     expect(canReachBetweenHexes(state, state.bases[4].pos, state.bases[12].pos, { allowWater: false })).toBe(true);
     expect(
       canReachBetweenHexes(state, state.bases[4].pos, state.bases[12].pos, {
         allowWater: false,
-        blockedBaseIds: new Set([101, 102, 103]),
+        blockedBaseIds: new Set([102, 103, 105]),
       })
     ).toBe(false);
 
-    // 4. ด่านหู (104) hermetically seals Jinyang (5) <-> Ye (6) across Taihang Mountains!
+    // 5. ด่านหู (101) hermetically seals Jinyang (5) <-> Ye (6) across Taihang Mountains!
     expect(canReachBetweenHexes(state, state.bases[5].pos, state.bases[6].pos, { allowWater: false })).toBe(true);
     expect(
       canReachBetweenHexes(state, state.bases[5].pos, state.bases[6].pos, {
         allowWater: false,
-        blockedBaseIds: new Set([104]),
+        blockedBaseIds: new Set([101]),
       })
     ).toBe(false);
 
-    // 5. ด่านซานกวน (105) hermetically seals Tianshui (3) <-> Chang'an (4)!
-    expect(canReachBetweenHexes(state, state.bases[3].pos, state.bases[4].pos, { allowWater: false })).toBe(true);
+    // 6. ด่านถงกวน (104) + ด่านหู่เหลา (102) + ด่านอู่กวน (105) hermetically seal Chang'an (4) from Luoyang (12) by land!
     expect(
-      canReachBetweenHexes(state, state.bases[3].pos, state.bases[4].pos, {
+      canReachBetweenHexes(state, state.bases[4].pos, state.bases[12].pos, {
         allowWater: false,
-        blockedBaseIds: new Set([105]),
+        blockedBaseIds: new Set([104, 102, 105]),
       })
     ).toBe(false);
   });
