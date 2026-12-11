@@ -27,6 +27,7 @@ import {
   MapVisualAnalysis,
   rgbToHexInt,
 } from './terrainArt.js';
+import { getCityTier, Rtk11Model3DCache } from './models/rtk11Models3D.js';
 
 const HEX_R = 1.0;
 const SQRT3 = Math.sqrt(3);
@@ -239,25 +240,12 @@ export class ThreeMapRenderer implements IMapRenderer {
   private onHexClick: (pos: HexPos) => void = () => {};
   private onHexHover: (pos: HexPos | null) => void = () => {};
 
-  // Shared reusable geometries
+  // Shared reusable geometries + RTK11 procedural 3D model cache
   private hexPlateGeo = new THREE.CylinderGeometry(HEX_R * 0.93, HEX_R * 0.93, 0.05, 6);
-  private unitBaseGeo = new THREE.CylinderGeometry(0.46, 0.56, 0.24, 8);
-  private poleGeo = new THREE.CylinderGeometry(0.04, 0.04, 1.55, 6);
-  private flagGeo = new THREE.BoxGeometry(0.78, 0.46, 0.06);
-  private cityWallGeo = new THREE.BoxGeometry(1.48, 0.52, 1.48);
-  private cityCornerGeo = new THREE.BoxGeometry(0.32, 0.78, 0.32);
-  private cityKeepGeo = new THREE.BoxGeometry(0.86, 0.76, 0.86);
-  private cityRoofLowerGeo = new THREE.ConeGeometry(0.95, 0.42, 4);
-  private cityRoofUpperGeo = new THREE.ConeGeometry(0.66, 0.44, 4);
-  private gateWallGeo = new THREE.BoxGeometry(1.62, 0.68, 0.74);
-  private gateTowerGeo = new THREE.BoxGeometry(0.42, 0.96, 0.48);
-  private gateArchGeo = new THREE.BoxGeometry(0.48, 0.46, 0.78);
-  private portDockGeo = new THREE.BoxGeometry(1.32, 0.2, 1.32);
-  private boatHullGeo = new THREE.BoxGeometry(0.85, 0.2, 0.38);
-  private boatSailGeo = new THREE.ConeGeometry(0.34, 0.85, 3);
   private facBoxGeo = new THREE.BoxGeometry(0.76, 0.42, 0.76);
-  private facRoofGeo = new THREE.ConeGeometry(0.62, 0.36, 4);
   private fireConeGeo = new THREE.ConeGeometry(0.42, 1.05, 6);
+  private modelCache = new Rtk11Model3DCache();
+  private animatedNodes: THREE.Object3D[] = [];
 
   private resizeHandler = () => this.handleResize();
   private keyHandler = (e: KeyboardEvent) => {
@@ -324,6 +312,7 @@ export class ThreeMapRenderer implements IMapRenderer {
         this.waterMaterial.uniforms.uTime.value = this.animTime;
       }
       this.tickWeatherParticles(dt * 0.001);
+      this.tickAnimatedEntities();
       this.tickFX(dt);
       this.renderer?.render(this.scene, this.camera);
     };
@@ -345,8 +334,9 @@ export class ThreeMapRenderer implements IMapRenderer {
     }
     this.disposeGroup(this.staticGroup);
     this.disposeGroup(this.overlayGroup);
-    this.disposeGroup(this.entityGroup);
+    this.clearEntityGroup();
     this.disposeGroup(this.fxGroup);
+    this.modelCache.disposeAll();
     this.renderer?.dispose();
     this.renderer = null;
     this.containerEl = null;
@@ -628,13 +618,55 @@ export class ThreeMapRenderer implements IMapRenderer {
       const obj = group.children.pop()!;
       if ((obj as THREE.Mesh).isMesh || (obj as THREE.InstancedMesh).isInstancedMesh || (obj as THREE.LineSegments).isLineSegments) {
         const m = obj as THREE.Mesh;
-        if (m.geometry && m.geometry !== this.hexPlateGeo && m.geometry !== this.unitBaseGeo && m.geometry !== this.poleGeo && m.geometry !== this.flagGeo && m.geometry !== this.cityWallGeo && m.geometry !== this.cityCornerGeo && m.geometry !== this.cityKeepGeo && m.geometry !== this.cityRoofLowerGeo && m.geometry !== this.cityRoofUpperGeo && m.geometry !== this.gateWallGeo && m.geometry !== this.gateTowerGeo && m.geometry !== this.gateArchGeo && m.geometry !== this.portDockGeo && m.geometry !== this.boatHullGeo && m.geometry !== this.boatSailGeo && m.geometry !== this.facBoxGeo && m.geometry !== this.facRoofGeo && m.geometry !== this.fireConeGeo) {
+        if (m.geometry && m.geometry !== this.hexPlateGeo && m.geometry !== this.facBoxGeo && m.geometry !== this.fireConeGeo) {
           m.geometry.dispose();
         }
         if (Array.isArray(m.material)) m.material.forEach((mat) => mat.dispose());
         else m.material?.dispose();
       } else if ((obj as THREE.Sprite).isSprite) {
         (obj as THREE.Sprite).material.dispose();
+      }
+    }
+  }
+
+  /**
+   * Clears entityGroup without disposing shared geometries/materials owned by modelCache!
+   */
+  private clearEntityGroup(): void {
+    this.animatedNodes = [];
+    while (this.entityGroup.children.length > 0) {
+      const obj = this.entityGroup.children.pop()!;
+      if ((obj as THREE.Sprite).isSprite) {
+        (obj as THREE.Sprite).material.dispose();
+      } else if (obj.userData.ownedMat && (obj as THREE.Mesh).isMesh) {
+        const m = obj as THREE.Mesh;
+        if (Array.isArray(m.material)) m.material.forEach((mat) => mat.dispose());
+        else m.material?.dispose();
+      }
+    }
+  }
+
+  /**
+   * Animates waving flags, bobbing warships/junks, spinning confusion halos & pulsing damage smoke at 60 FPS!
+   */
+  private tickAnimatedEntities(): void {
+    const t = this.animTime;
+    for (let i = 0; i < this.animatedNodes.length; i++) {
+      const node = this.animatedNodes[i];
+      const kind = node.userData.animKind as string;
+      const phase = (node.userData.phase as number) ?? 0;
+      if (kind === 'flag') {
+        node.rotation.y = Math.sin(t * 4.2 + phase) * 0.24;
+      } else if (kind === 'bobbing') {
+        const baseY = (node.userData.baseY as number) ?? 0;
+        node.position.y = baseY + Math.sin(t * 2.4 + phase) * 0.05;
+        node.rotation.z = Math.sin(t * 1.9 + phase) * 0.04;
+      } else if (kind === 'spin') {
+        node.rotation.z = t * 2.6;
+      } else if (kind === 'smoke') {
+        const baseScale = (node.userData.baseScale as number) ?? 1;
+        const s = baseScale * (0.85 + Math.sin(t * 3.5 + phase) * 0.22);
+        node.scale.setScalar(s);
       }
     }
   }
@@ -1082,32 +1114,27 @@ export class ThreeMapRenderer implements IMapRenderer {
   }
 
   private renderEntities(state: GameState, nameMode: NameDisplayMode = 'en_th'): void {
-    this.disposeGroup(this.entityGroup);
+    this.clearEntityGroup();
     this.clearDynamicTextures();
 
-    // 1. Facilities on DevSlots
+    // 1. Distinct Single-Level RTK11 Facilities on DevSlots (10 architectural types!)
     for (const fac of Object.values(state.facilities)) {
       const base = state.bases[fac.baseId];
       const fColor = base ? parseHexColor(state.forces[base.forceId]?.color ?? '#94a3b8') : 0x94a3b8;
       const { wx, wz } = hexToWorld(fac.pos.x, fac.pos.y);
       const sy = this.getSurfaceY(fac.pos.x, fac.pos.y);
 
-      const body = new THREE.Mesh(this.facBoxGeo, new THREE.MeshLambertMaterial({ color: 0xd6c7a9 }));
-      body.position.set(wx, sy + 0.21, wz);
-      this.entityGroup.add(body);
-
-      const roof = new THREE.Mesh(this.facRoofGeo, new THREE.MeshLambertMaterial({ color: fColor }));
-      roof.position.set(wx, sy + 0.56, wz);
-      roof.rotation.y = Math.PI / 4;
-      this.entityGroup.add(roof);
+      const facModel = this.modelCache.buildFacilityModel(fac, fColor, state.date.season);
+      facModel.position.set(wx, sy, wz);
+      this.entityGroup.add(facModel);
 
       const label = this.createBillboard([FACILITY_BADGE[fac.type]], {
         bg: 'rgba(18, 22, 28, 0.88)',
         border: '#e5c07b',
         textColor: '#fef3c7',
-        scale: 1.35,
+        scale: 1.32,
       });
-      label.position.set(wx, sy + 1.25, wz);
+      label.position.set(wx, sy + 1.32, wz);
       this.entityGroup.add(label);
     }
 
@@ -1122,6 +1149,7 @@ export class ThreeMapRenderer implements IMapRenderer {
         isFireTrap ? this.fireConeGeo : this.facBoxGeo,
         new THREE.MeshLambertMaterial({ color: isFireTrap ? 0xea580c : fColor })
       );
+      mesh.userData.ownedMat = true;
       mesh.position.set(wx, sy + (isFireTrap ? 0.35 : 0.28), wz);
       if (isFireTrap) mesh.scale.set(0.7, 0.6, 0.7);
       this.entityGroup.add(mesh);
@@ -1136,88 +1164,24 @@ export class ThreeMapRenderer implements IMapRenderer {
       this.entityGroup.add(label);
     }
 
-    // 3. Multi-Part 3D Han Dynasty Citadels, Canyon Gates & Sailboat Ports!
+    // 3. Authentic 3-Tier RTK11 Han Citadels, Auto-Oriented Canyon Gates & War-Junk River Ports!
     for (const base of Object.values(state.bases)) {
       const { wx, wz } = hexToWorld(base.pos.x, base.pos.y);
       const sy = this.getSurfaceY(base.pos.x, base.pos.y);
       const force = state.forces[base.forceId];
       const fColor = parseHexColor(force?.color ?? '#94a3b8');
+      const baseY = base.type === 'port' ? WATER_LEVEL : sy;
 
-      if (base.type === 'city') {
-        const stoneMat = new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.9 });
-        const roofMat = new THREE.MeshStandardMaterial({ color: fColor, roughness: 0.65 });
+      const baseModel = this.modelCache.buildBaseModel(state, base, fColor);
+      baseModel.position.set(wx, baseY, wz);
+      this.entityGroup.add(baseModel);
 
-        // Outer fortress wall
-        const wall = new THREE.Mesh(this.cityWallGeo, stoneMat);
-        wall.position.set(wx, sy + 0.26, wz);
-        this.entityGroup.add(wall);
-
-        // 4 corner watchtowers
-        for (const [cx, cz] of [
-          [-0.66, -0.66],
-          [0.66, -0.66],
-          [-0.66, 0.66],
-          [0.66, 0.66],
-        ]) {
-          const tower = new THREE.Mesh(this.cityCornerGeo, stoneMat);
-          tower.position.set(wx + cx, sy + 0.39, wz + cz);
-          this.entityGroup.add(tower);
-        }
-
-        // Elevated Han Imperial Palace Keep + 2-tier Pagoda Roof
-        const keep = new THREE.Mesh(this.cityKeepGeo, new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.85 }));
-        keep.position.set(wx, sy + 0.62, wz);
-        this.entityGroup.add(keep);
-
-        const roof1 = new THREE.Mesh(this.cityRoofLowerGeo, roofMat);
-        roof1.position.set(wx, sy + 1.15, wz);
-        roof1.rotation.y = Math.PI / 4;
-        this.entityGroup.add(roof1);
-
-        const roof2 = new THREE.Mesh(this.cityRoofUpperGeo, roofMat);
-        roof2.position.set(wx, sy + 1.48, wz);
-        roof2.rotation.y = Math.PI / 4;
-        this.entityGroup.add(roof2);
-      } else if (base.type === 'gate') {
-        const stoneMat = new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.92 });
-        const gate = new THREE.Mesh(this.gateWallGeo, stoneMat);
-        gate.position.set(wx, sy + 0.34, wz);
-        this.entityGroup.add(gate);
-
-        const arch = new THREE.Mesh(this.gateArchGeo, new THREE.MeshBasicMaterial({ color: 0x0c0a09 }));
-        arch.position.set(wx, sy + 0.23, wz);
-        this.entityGroup.add(arch);
-
-        for (const ox of [-0.62, 0.62]) {
-          const tw = new THREE.Mesh(this.gateTowerGeo, stoneMat);
-          tw.position.set(wx + ox, sy + 0.48, wz);
-          this.entityGroup.add(tw);
-        }
-
-        const cap = new THREE.Mesh(this.cityRoofUpperGeo, new THREE.MeshStandardMaterial({ color: fColor, roughness: 0.7 }));
-        cap.position.set(wx, sy + 0.96, wz);
-        cap.rotation.y = Math.PI / 4;
-        this.entityGroup.add(cap);
-      } else {
-        // River Port: Timber Dock + Moored 3D Sailboat!
-        const dock = new THREE.Mesh(this.portDockGeo, new THREE.MeshStandardMaterial({ color: 0x785536, roughness: 0.88 }));
-        dock.position.set(wx, WATER_LEVEL + 0.1, wz);
-        this.entityGroup.add(dock);
-
-        const hull = new THREE.Mesh(this.boatHullGeo, new THREE.MeshStandardMaterial({ color: 0x4a2e16, roughness: 0.85 }));
-        hull.position.set(wx + 0.18, WATER_LEVEL + 0.22, wz + 0.22);
-        this.entityGroup.add(hull);
-
-        const sail = new THREE.Mesh(this.boatSailGeo, new THREE.MeshStandardMaterial({ color: 0xfef9c3, roughness: 0.8 }));
-        sail.position.set(wx + 0.18, WATER_LEVEL + 0.74, wz + 0.22);
-        this.entityGroup.add(sail);
-
-        const roof = new THREE.Mesh(this.facRoofGeo, new THREE.MeshStandardMaterial({ color: fColor, roughness: 0.7 }));
-        roof.position.set(wx - 0.28, WATER_LEVEL + 0.48, wz - 0.24);
-        roof.rotation.y = Math.PI / 4;
-        this.entityGroup.add(roof);
-      }
-
+      const labelLift =
+        base.type === 'port'
+          ? 2.15
+          : base.type === 'city' && getCityTier(base) === 1
+            ? 2.75
+            : 2.35;
       const label = this.createBillboard(
         [base.name, base.forceId === 0 ? 'ว่าง' : `${(base.troops / 1000).toFixed(1)}k`],
         {
@@ -1227,37 +1191,23 @@ export class ThreeMapRenderer implements IMapRenderer {
           scale: 2.15,
         }
       );
-      label.position.set(wx, sy + 2.35, wz);
+      label.position.set(wx, baseY + labelLift, wz);
       this.entityGroup.add(label);
     }
 
-    // 4. 3D Units (Pedestal + War Banner + Bilingual Officer Billboard)
+    // 4. Authentic RTK11 3D Army Weapon Formations & Naval Warships + Bilingual Officer Billboards!
     for (const unit of Object.values(state.units)) {
       const { wx, wz } = hexToWorld(unit.pos.x, unit.pos.y);
-      const sy = this.getSurfaceY(unit.pos.x, unit.pos.y);
+      const tile = state.map.tiles[unit.pos.y * state.map.width + unit.pos.x];
+      const onWater = tile && (tile.terrain === TerrainId.River || tile.terrain === TerrainId.Sea);
+      const unitY = onWater ? WATER_LEVEL : this.getSurfaceY(unit.pos.x, unit.pos.y);
       const force = state.forces[unit.forceId];
       const fColor = parseHexColor(force?.color ?? '#cccccc');
       const leader = state.persons[unit.officerIds[0]];
 
-      const ped = new THREE.Mesh(
-        this.unitBaseGeo,
-        new THREE.MeshStandardMaterial({
-          color: unit.status === 'confused' ? 0xa855f7 : fColor,
-          transparent: unit.actionDone,
-          opacity: unit.actionDone ? 0.55 : 1,
-          roughness: 0.6,
-        })
-      );
-      ped.position.set(wx, sy + 0.14, wz);
-      this.entityGroup.add(ped);
-
-      const pole = new THREE.Mesh(this.poleGeo, new THREE.MeshLambertMaterial({ color: 0xe5c07b }));
-      pole.position.set(wx - 0.25, sy + 0.9, wz);
-      this.entityGroup.add(pole);
-
-      const flag = new THREE.Mesh(this.flagGeo, new THREE.MeshLambertMaterial({ color: fColor }));
-      flag.position.set(wx + 0.12, sy + 1.4, wz);
-      this.entityGroup.add(flag);
+      const unitModel = this.modelCache.buildUnitModel(state, unit, fColor);
+      unitModel.position.set(wx, unitY, wz);
+      this.entityGroup.add(unitModel);
 
       const [nameLine1, nameLine2] = formatOfficerBannerLines(leader, nameMode);
       const billboardLines = nameLine2
@@ -1276,9 +1226,22 @@ export class ThreeMapRenderer implements IMapRenderer {
         textColor: '#ffffff',
         scale: 2.15,
       });
-      label.position.set(wx, sy + 2.45, wz);
+      label.position.set(wx, unitY + 2.38, wz);
       this.entityGroup.add(label);
     }
+
+    // Collect tagged animated nodes (flags, bobbing boats, spinning confusion halos, damage smoke) once!
+    this.animatedNodes = [];
+    this.entityGroup.traverse((obj) => {
+      if (obj.userData.animKind) {
+        if (obj.userData.animKind === 'bobbing') {
+          obj.userData.baseY = obj.position.y;
+        } else if (obj.userData.animKind === 'smoke') {
+          obj.userData.baseScale = obj.scale.x;
+        }
+        this.animatedNodes.push(obj);
+      }
+    });
   }
 
   private spawnPendingFX(state: GameState): void {

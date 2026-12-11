@@ -28,6 +28,7 @@ import {
   RGB,
   rgbToCss,
 } from './terrainArt.js';
+import { drawBase2D, drawFacility2D, drawUnitModel2D } from './models/rtk11Models2D.js';
 
 const HEX_SIZE = 28;
 const SQRT3 = Math.sqrt(3);
@@ -1139,30 +1140,29 @@ export class PixiMapRenderer implements IMapRenderer {
     const g = new Graphics();
     this.entityLayer.addChild(g);
 
-    // 1. Facilities on DevSlots (single-level Han architectural mini-tiles)
+    // 1. Distinct Single-Level RTK11 Facilities on DevSlots (10 architectural types!)
     for (const fac of Object.values(state.facilities)) {
       const base = state.bases[fac.baseId];
       const forceColor = base ? parseHexColor(state.forces[base.forceId]?.color ?? '#94a3b8') : 0x94a3b8;
       const { px, py } = hexToPixel(fac.pos.x, fac.pos.y);
 
-      g.ellipse(px, py + 8, 16, 6).fill({ color: 0x000000, alpha: 0.32 });
-      g.roundRect(px - 16, py - 9, 32, 18, 4)
-        .fill({ color: 0x262320, alpha: 0.94 })
-        .stroke({ width: 1.5, color: forceColor });
-      // Mini Han sloped roof bar
-      g.poly([px - 18, py - 8, px, py - 15, px + 18, py - 8]).fill({ color: forceColor, alpha: 0.85 });
+      drawFacility2D(g, fac, px, py, forceColor, state.date.season);
+
+      g.roundRect(px - 17, py + 7, 34, 12, 3)
+        .fill({ color: 0x0f141a, alpha: 0.86 })
+        .stroke({ width: 1, color: forceColor, alpha: 0.9 });
 
       const badge = new Text({
         text: FACILITY_BADGE[fac.type],
         style: {
           fontFamily: 'Noto Sans Thai, sans-serif',
-          fontSize: 9,
+          fontSize: 8.5,
           fill: '#fef3c7',
           fontWeight: '700',
         },
       });
       badge.anchor.set(0.5);
-      badge.position.set(px, py + 1);
+      badge.position.set(px, py + 13);
       this.entityLayer.addChild(badge);
     }
 
@@ -1197,78 +1197,17 @@ export class PixiMapRenderer implements IMapRenderer {
       this.entityLayer.addChild(t);
     }
 
-    // 3. Rich 2.5D Han Dynasty Citadels, Canyon Gates & River Ports
+    // 3. Rich 2.5D 3-Tier Han Dynasty Citadels, Canyon Gates & War-Junk River Ports!
     for (const base of Object.values(state.bases)) {
       const { px, py } = hexToPixel(base.pos.x, base.pos.y);
       const force = state.forces[base.forceId];
       const fColor = parseHexColor(force?.color ?? '#94a3b8');
 
-      if (base.type === 'city') {
-        // Ground shadow
-        g.ellipse(px + 2, py + 16, 26, 9).fill({ color: 0x000000, alpha: 0.42 });
-        // Outer stone curtain wall
-        g.roundRect(px - 22, py - 12, 44, 28, 3)
-          .fill({ color: 0x52525b })
-          .stroke({ width: 2, color: 0x27272a });
-        // Inner courtyard
-        g.rect(px - 18, py - 8, 36, 20).fill({ color: 0x2a2724 });
-        // 4 corner stone turrets
-        for (const [tx, ty] of [
-          [-22, -13],
-          [16, -13],
-          [-22, 10],
-          [16, 10],
-        ]) {
-          g.rect(px + tx, py + ty, 6, 7)
-            .fill({ color: 0x71717a })
-            .stroke({ width: 1, color: 0x18181b });
-        }
-        // Grand 2-tier Han Palace Keep with upturned eaves colored by Faction!
-        g.poly([px - 17, py - 11, px - 12, py - 21, px + 12, py - 21, px + 17, py - 11])
-          .fill({ color: fColor })
-          .stroke({ width: 1.4, color: 0xfef3c7 });
-        g.poly([px - 12, py - 20, px, py - 28, px + 12, py - 20])
-          .fill({ color: fColor })
-          .stroke({ width: 1.4, color: 0xfde047 });
-        // Faction flagstaff
-        g.moveTo(px + 15, py - 12).lineTo(px + 15, py - 30).stroke({ width: 1.5, color: 0xfef3c7 });
-        g.poly([px + 15, py - 30, px + 26, py - 26, px + 15, py - 22]).fill({ color: fColor });
-      } else if (base.type === 'gate') {
-        // Canyon Stone Fortress Wall + Dark Arched Tunnel Gate + Twin Watchtowers!
-        g.ellipse(px + 1, py + 13, 24, 7).fill({ color: 0x000000, alpha: 0.42 });
-        g.roundRect(px - 22, py - 10, 44, 22, 2)
-          .fill({ color: 0x57534e })
-          .stroke({ width: 2, color: 0x1c1917 });
-        // Crenellations
-        for (let cx = -18; cx <= 14; cx += 8) {
-          g.rect(px + cx, py - 14, 5, 4).fill({ color: 0x78716c });
-        }
-        // Dark arched pass-through tunnel
-        g.roundRect(px - 6, py + 1, 12, 11, 5).fill({ color: 0x0c0a09 });
-        // Central gatehouse roof in faction color
-        g.poly([px - 14, py - 11, px, py - 22, px + 14, py - 11])
-          .fill({ color: fColor })
-          .stroke({ width: 1.4, color: 0xfef3c7 });
-      } else {
-        // River Port: Timber Quay + Storehouse + Moored War-Junk Sailboat!
-        g.ellipse(px, py + 11, 20, 7).fill({ color: 0x000000, alpha: 0.34 });
-        g.roundRect(px - 18, py - 7, 36, 16, 4)
-          .fill({ color: 0x6b4a2b })
-          .stroke({ width: 1.6, color: fColor });
-        // Pier planks
-        for (let wx = -14; wx <= 14; wx += 7) {
-          g.moveTo(px + wx, py - 6).lineTo(px + wx, py + 8).stroke({ width: 1, color: 0x3b2412 });
-        }
-        // Moored Sailboat silhouette on top
-        g.poly([px - 10, py - 9, px + 10, py - 9, px + 6, py - 4, px - 6, py - 4]).fill({ color: 0x4a2e16 });
-        g.poly([px - 1, py - 24, px + 10, py - 11, px - 1, py - 11])
-          .fill({ color: 0xfef9c3 })
-          .stroke({ width: 1, color: fColor });
-      }
+      drawBase2D(g, base, px, py, fColor);
 
       // Crisp Dark Pill Banner under structure so city/gate/port names are 100% readable!
-      g.roundRect(px - 26, py + 12, 52, 20, 5)
-        .fill({ color: 0x0f141a, alpha: 0.88 })
+      g.roundRect(px - 26, py + 13, 52, 20, 5)
+        .fill({ color: 0x0f141a, alpha: 0.9 })
         .stroke({ width: 1.4, color: fColor });
 
       const nameText = new Text({
@@ -1281,7 +1220,7 @@ export class PixiMapRenderer implements IMapRenderer {
         },
       });
       nameText.anchor.set(0.5);
-      nameText.position.set(px, py + 18);
+      nameText.position.set(px, py + 19);
       this.entityLayer.addChild(nameText);
 
       const troopText = new Text({
@@ -1294,11 +1233,11 @@ export class PixiMapRenderer implements IMapRenderer {
         },
       });
       troopText.anchor.set(0.5);
-      troopText.position.set(px, py + 27.5);
+      troopText.position.set(px, py + 28.5);
       this.entityLayer.addChild(troopText);
     }
 
-    // 4. Units (2.5D Ink-Wash Banner Tokens with Bilingual Officer Names)
+    // 4. Units (Authentic RTK11 2.5D Weapon/Warship Silhouettes + Tactical Banners + Bilingual Names)
     for (const unit of Object.values(state.units)) {
       const { px, py } = hexToPixel(unit.pos.x, unit.pos.y);
       const force = state.forces[unit.forceId];
@@ -1306,40 +1245,37 @@ export class PixiMapRenderer implements IMapRenderer {
       const leader = state.persons[unit.officerIds[0]];
       const alpha = unit.actionDone ? 0.58 : 1.0;
 
-      g.ellipse(px, py + 13, 17, 6).fill({ color: 0x000000, alpha: 0.45 });
+      drawUnitModel2D(g, state, unit, px, py, fColor, alpha);
 
-      g.roundRect(px - 18, py - 16, 36, 29, 7)
-        .fill({ color: fColor, alpha: 0.94 * alpha })
-        .stroke({
-          width: unit.status === 'confused' ? 2.6 : 1.8,
-          color: unit.status === 'confused' ? 0xc084fc : 0xfef3c7,
-          alpha,
-        });
-
-      g.roundRect(px - 23, py - 22, 22, 13, 4)
+      // Compact weapon badge tucked cleanly on left shoulder of shield (leaves upper silhouette unobstructed!)
+      g.roundRect(px - 28, py - 14, 20, 12, 3.5)
         .fill({ color: 0x111418, alpha })
         .stroke({ width: 1, color: 0xe5c07b, alpha });
       const wText = new Text({
         text: WEAPON_BADGE[unit.weaponId],
         style: {
           fontFamily: 'Noto Sans Thai, sans-serif',
-          fontSize: 8.5,
+          fontSize: 8,
           fill: '#facc15',
           fontWeight: '700',
         },
       });
       wText.anchor.set(0.5);
       wText.alpha = alpha;
-      wText.position.set(px - 12, py - 15.5);
+      wText.position.set(px - 18, py - 8);
       this.entityLayer.addChild(wText);
 
       if (unit.officerIds.length > 1) {
+        g.roundRect(px + 11, py - 14, 15, 11, 3)
+          .fill({ color: 0x111418, alpha: 0.9 * alpha })
+          .stroke({ width: 0.8, color: 0xfef3c7, alpha });
         const depText = new Text({
           text: `×${unit.officerIds.length}`,
-          style: { fontSize: 8.5, fill: '#ffffff', fontWeight: '700' },
+          style: { fontSize: 8, fill: '#ffffff', fontWeight: '700' },
         });
         depText.anchor.set(0.5);
-        depText.position.set(px + 12, py - 12);
+        depText.alpha = alpha;
+        depText.position.set(px + 18.5, py - 8.5);
         this.entityLayer.addChild(depText);
       }
 
@@ -1356,7 +1292,7 @@ export class PixiMapRenderer implements IMapRenderer {
       });
       uName.anchor.set(0.5);
       uName.alpha = alpha;
-      uName.position.set(px, line2 ? py - 6.5 : py - 3);
+      uName.position.set(px, line2 ? py - 6 : py - 2.5);
       this.entityLayer.addChild(uName);
 
       if (line2) {
@@ -1372,7 +1308,7 @@ export class PixiMapRenderer implements IMapRenderer {
         });
         subName.anchor.set(0.5);
         subName.alpha = alpha;
-        subName.position.set(px, py + 1.2);
+        subName.position.set(px, py + 1.5);
         this.entityLayer.addChild(subName);
       }
 
@@ -1389,7 +1325,7 @@ export class PixiMapRenderer implements IMapRenderer {
       });
       tNum.anchor.set(0.5);
       tNum.alpha = alpha;
-      tNum.position.set(px, py + 17);
+      tNum.position.set(px, py + 17.5);
       this.entityLayer.addChild(tNum);
     }
   }
