@@ -5,12 +5,13 @@ import { fbm2d, getSeasonalTerrainRGB, isHugeChinaScenario } from '../renderer/t
 interface MinimapProps {
   state: GameState;
   onFocusHex: (pos: HexPos) => void;
+  onClose?: () => void;
 }
 
 const MINI_W = 200;
 const MINI_H = 200;
 
-export const Minimap: React.FC<MinimapProps> = ({ state, onFocusHex }) => {
+export const Minimap: React.FC<MinimapProps> = ({ state, onFocusHex, onClose }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   // Cache seasonal terrain layer on offscreen canvas so moving units is instant!
@@ -106,16 +107,39 @@ export const Minimap: React.FC<MinimapProps> = ({ state, onFocusHex }) => {
 
   return (
     <div className="hud-panel bottom-minimap">
-      <div style={{ fontSize: 10.5, color: '#e5c07b', marginBottom: 4, display: 'flex', justifyContent: 'space-between' }}>
-        <span>🗺️ แผนที่ยุทธศาสตร์ {state.map.width}×{state.map.height}</span>
-        <span style={{ color: '#a8a29e' }}>คลิกเพื่อเลื่อนกล้อง</span>
+      <div
+        style={{
+          fontSize: 10.5,
+          color: '#e5c07b',
+          marginBottom: 4,
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: 6,
+        }}
+      >
+        <span>🗺️ {state.map.width}×{state.map.height}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+          <span className="desktop-only-pill" style={{ color: '#a8a29e' }}>
+            คลิกเลื่อนกล้อง
+          </span>
+          {onClose && (
+            <button
+              className="btn mobile-menu-btn"
+              style={{ padding: '1px 6px', fontSize: 10, minHeight: 20 }}
+              onClick={onClose}
+            >
+              ✕
+            </button>
+          )}
+        </div>
       </div>
       <canvas
         ref={canvasRef}
         width={MINI_W}
         height={MINI_H}
         onClick={handleClick}
-        style={{ display: 'block', borderRadius: 4, cursor: 'crosshair', border: '1px solid rgba(229,192,123,0.42)' }}
+        className="minimap-canvas"
       />
     </div>
   );

@@ -101,7 +101,31 @@ export const App: React.FC = () => {
   const [showTerritory, setShowTerritory] = useState(false);
   const [showPassability, setShowPassability] = useState(false);
   const [showGrid, setShowGrid] = useState(true);
-  const [showInspector, setShowInspector] = useState(true);
+  const [showInspector, setShowInspector] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1080 : true
+  );
+  const [showMinimap, setShowMinimap] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth > 900 : true
+  );
+  const [showLog, setShowLog] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth > 900 : true
+  );
+
+  // Adapt HUD visibility smoothly when crossing desktop <-> compact tablet/mobile breakpoint
+  useEffect(() => {
+    let wasCompact = window.innerWidth <= 900;
+    const onResize = () => {
+      const isCompact = window.innerWidth <= 900;
+      if (isCompact !== wasCompact) {
+        wasCompact = isCompact;
+        setShowMinimap(!isCompact);
+        setShowLog(!isCompact);
+        if (isCompact) setShowInspector(false);
+      }
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
   const [showTechTree, setShowTechTree] = useState(false);
   const [showDiplomacy, setShowDiplomacy] = useState(false);
   const [showCodex, setShowCodex] = useState(false);
@@ -712,32 +736,89 @@ export const App: React.FC = () => {
         )}
 
         {/* Bottom-Left Battle & Chronicle Log */}
-        <section className="hud-panel bottom-log">
-          <div className="panel-header" style={{ padding: '5px 10px' }}>
-            <span className="panel-title" style={{ fontSize: 12 }}>
-              📜 บันทึกสมรภูมิ ({state.scenarioTitle})
-            </span>
-            <span style={{ fontSize: 10.5, color: '#a8a29e' }}>
-              {rendererMode === 'three3d'
-                ? 'ลากซ้ายเลื่อน · ลากขวา/Q-E หมุน 360° · ล้อเมาส์ซูม'
-                : 'ลากเมาส์เลื่อนแผนที่ · ล้อเมาส์ซูม'}
-            </span>
-          </div>
-          <div className="panel-body" style={{ padding: '6px 10px', gap: 2 }}>
-            {state.logs.slice(0, 30).map((log) => (
-              <div key={log.id} className={`log-entry log-${log.kind}`}>
-                <span style={{ color: '#78716c', marginRight: 6 }}>[T{log.turn}]</span>
-                {log.text}
+        {showLog && (
+          <section className="hud-panel bottom-log">
+            <div className="panel-header" style={{ padding: '5px 10px' }}>
+              <span className="panel-title" style={{ fontSize: 12 }}>
+                📜 บันทึกสมรภูมิ ({state.scenarioTitle})
+              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span className="desktop-only-pill" style={{ fontSize: 10.5, color: '#a8a29e' }}>
+                  {rendererMode === 'three3d'
+                    ? 'ลากซ้ายเลื่อน · ลากขวา/Q-E หมุน 360° · ล้อเมาส์ซูม'
+                    : 'ลากเมาส์เลื่อนแผนที่ · ล้อเมาส์ซูม'}
+                </span>
+                <button
+                  className="btn mobile-menu-btn"
+                  style={{ padding: '2px 7px', fontSize: 11, minHeight: 22 }}
+                  onClick={() => setShowLog(false)}
+                >
+                  ✕
+                </button>
               </div>
-            ))}
-          </div>
-        </section>
+            </div>
+            <div className="panel-body" style={{ padding: '6px 10px', gap: 2 }}>
+              {state.logs.slice(0, 30).map((log) => (
+                <div key={log.id} className={`log-entry log-${log.kind}`}>
+                  <span style={{ color: '#78716c', marginRight: 6 }}>[T{log.turn}]</span>
+                  {log.text}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Bottom-Right Tactical Minimap */}
-        <Minimap
-          state={state}
-          onFocusHex={(pos) => rendererRef.current?.focusHex(pos)}
-        />
+        {showMinimap && (
+          <Minimap
+            state={state}
+            onFocusHex={(pos) => rendererRef.current?.focusHex(pos)}
+            onClose={() => setShowMinimap(false)}
+          />
+        )}
+
+        {/* Compact Tablet / Mobile Floating HUD Dock (<= 900px) */}
+        <nav className="mobile-hud-dock" aria-label="แถบเครื่องมือมือถือ">
+          <button
+            className={`btn ${showMinimap ? 'btn-active' : ''}`}
+            onClick={() => {
+              setShowMinimap((v) => !v);
+              setShowLog(false);
+            }}
+            title="เปิด/ปิดแผนที่ย่อ"
+          >
+            🗺️
+          </button>
+          <button
+            className={`btn ${showLog ? 'btn-active' : ''}`}
+            onClick={() => {
+              setShowLog((v) => !v);
+              setShowMinimap(false);
+            }}
+            title="เปิด/ปิดบันทึกสมรภูมิ"
+          >
+            📜
+          </button>
+          <button
+            className={`btn ${showInspector ? 'btn-active' : ''}`}
+            onClick={() => setShowInspector((v) => !v)}
+            title="เปิด/ปิด RE Inspector"
+          >
+            🔍
+          </button>
+          <button
+            className="btn"
+            onClick={() => {
+              const cap =
+                Object.values(state.bases).find((b) => b.forceId === state.activeForceId) ??
+                Object.values(state.bases)[0];
+              if (cap) rendererRef.current?.focusHex(cap.pos);
+            }}
+            title="กลับฐานหลัก"
+          >
+            🧭
+          </button>
+        </nav>
 
         {toast && <div className="toast-banner">{toast}</div>}
 

@@ -94,7 +94,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({ state, nameDisplayMode, 
                 </select>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 7, maxHeight: '55vh', overflowY: 'auto' }}>
+              <div className="grid-2col" style={{ gap: 7, maxHeight: '55vh', overflowY: 'auto' }}>
                 {officers.map((p) => {
                   const force = p.forceId ? state.forces[p.forceId] : null;
                   const sk = SKILL_CATALOG[p.skillId];
@@ -128,7 +128,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({ state, nameDisplayMode, 
           )}
 
           {tab === 'skills' && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 7, maxHeight: '58vh', overflowY: 'auto' }}>
+            <div className="grid-2col" style={{ gap: 7, maxHeight: '58vh', overflowY: 'auto' }}>
               {Object.values(SKILL_CATALOG)
                 .filter((s) => s.id !== 'none')
                 .map((sk) => (

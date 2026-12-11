@@ -217,13 +217,19 @@ export class ThreeMapRenderer implements IMapRenderer {
   private pitch = 0.82;
   private distance = 28;
 
-  private pointerMode: 'none' | 'pan' | 'orbit' = 'none';
+  private pointerMode: 'none' | 'pan' | 'orbit' | 'pinch' = 'none';
   private dragMoved = false;
   private startX = 0;
   private startY = 0;
   private startTarget = new THREE.Vector3();
   private startYaw = 0;
   private startPitch = 0;
+  private activePointers = new Map<number, { x: number; y: number }>();
+  private pinchStartDist = 0;
+  private pinchStartDistance = 28;
+  private pinchStartMidX = 0;
+  private pinchStartMidY = 0;
+  private cleanupInputs: (() => void) | null = null;
 
   private rafId = 0;
   private lastTime = 0;
@@ -321,6 +327,9 @@ export class ThreeMapRenderer implements IMapRenderer {
 
   unmount(): void {
     cancelAnimationFrame(this.rafId);
+    this.cleanupInputs?.();
+    this.cleanupInputs = null;
+    this.activePointers.clear();
     window.removeEventListener('resize', this.resizeHandler);
     window.removeEventListener('keydown', this.keyHandler);
     this.clearDynamicTextures();
@@ -548,9 +557,28 @@ export class ThreeMapRenderer implements IMapRenderer {
   }
 
   private bindInputs(canvas: HTMLCanvasElement): void {
-    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    const onContextMenu = (e: Event) => e.preventDefault();
 
-    canvas.addEventListener('pointerdown', (e) => {
+    const startPinch = () => {
+      const pts = Array.from(this.activePointers.values());
+      if (pts.length < 2) return;
+      this.pointerMode = 'pinch';
+      this.dragMoved = true;
+      this.pinchStartDist = Math.max(10, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
+      this.pinchStartDistance = this.distance;
+      this.pinchStartMidX = (pts[0].x + pts[1].x) * 0.5;
+      this.pinchStartMidY = (pts[0].y + pts[1].y) * 0.5;
+      this.startYaw = this.yaw;
+      this.startPitch = this.pitch;
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.activePointers.size >= 2) {
+        startPinch();
+        return;
+      }
+
       this.dragMoved = false;
       this.startX = e.clientX;
       this.startY = e.clientY;
@@ -563,11 +591,27 @@ export class ThreeMapRenderer implements IMapRenderer {
       } else if (e.button === 0) {
         this.pointerMode = 'pan';
       }
-    });
+    };
 
-    window.addEventListener('pointermove', (e) => {
+    const onPointerMove = (e: PointerEvent) => {
+      if (this.activePointers.has(e.pointerId)) {
+        this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+
+      if (this.pointerMode === 'pinch' && this.activePointers.size >= 2) {
+        const pts = Array.from(this.activePointers.values());
+        const dist = Math.max(10, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
+        const midX = (pts[0].x + pts[1].x) * 0.5;
+        const midY = (pts[0].y + pts[1].y) * 0.5;
+        this.distance = Math.max(10, Math.min(82, this.pinchStartDistance * (this.pinchStartDist / dist)));
+        this.yaw = this.startYaw - (midX - this.pinchStartMidX) * 0.006;
+        this.pitch = Math.max(0.36, Math.min(1.32, this.startPitch + (midY - this.pinchStartMidY) * 0.005));
+        this.updateCamera();
+        return;
+      }
+
       if (this.pointerMode === 'none') {
-        if (e.target === canvas) {
+        if (e.target === canvas && e.pointerType === 'mouse') {
           this.onHexHover(this.screenToHex(e.clientX, e.clientY));
         }
         return;
@@ -575,7 +619,7 @@ export class ThreeMapRenderer implements IMapRenderer {
 
       const dx = e.clientX - this.startX;
       const dy = e.clientY - this.startY;
-      if (Math.hypot(dx, dy) > 5) this.dragMoved = true;
+      if (Math.hypot(dx, dy) > 6) this.dragMoved = true;
 
       if (this.pointerMode === 'orbit') {
         this.yaw = this.startYaw - dx * 0.007;
@@ -590,27 +634,49 @@ export class ThreeMapRenderer implements IMapRenderer {
         this.target.set(this.startTarget.x + moveX, 0, this.startTarget.z + moveZ);
         this.updateCamera();
       }
-    });
+    };
 
-    window.addEventListener('pointerup', (e) => {
+    const onPointerUp = (e: PointerEvent) => {
+      this.activePointers.delete(e.pointerId);
+      if (this.activePointers.size === 1) {
+        const remaining = Array.from(this.activePointers.values())[0];
+        this.pointerMode = 'pan';
+        this.dragMoved = true;
+        this.startX = remaining.x;
+        this.startY = remaining.y;
+        this.startTarget.copy(this.target);
+        return;
+      }
       const wasPanClick = this.pointerMode === 'pan' && !this.dragMoved;
       this.pointerMode = 'none';
       if (wasPanClick && e.target === canvas) {
         const hex = this.screenToHex(e.clientX, e.clientY);
         if (hex) this.onHexClick(hex);
       }
-    });
+    };
 
-    canvas.addEventListener(
-      'wheel',
-      (e) => {
-        e.preventDefault();
-        const factor = e.deltaY > 0 ? 1.1 : 0.91;
-        this.distance = Math.max(10, Math.min(82, this.distance * factor));
-        this.updateCamera();
-      },
-      { passive: false }
-    );
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const factor = e.deltaY > 0 ? 1.1 : 0.91;
+      this.distance = Math.max(10, Math.min(82, this.distance * factor));
+      this.updateCamera();
+    };
+
+    canvas.addEventListener('contextmenu', onContextMenu);
+    canvas.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+    canvas.addEventListener('wheel', onWheel, { passive: false });
+
+    this.cleanupInputs = () => {
+      canvas.removeEventListener('contextmenu', onContextMenu);
+      canvas.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+      canvas.removeEventListener('wheel', onWheel);
+    };
   }
 
   private disposeGroup(group: THREE.Group): void {

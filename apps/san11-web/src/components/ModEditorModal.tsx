@@ -114,7 +114,7 @@ export const ModEditorModal: React.FC<ModEditorModalProps> = ({
             </label>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+          <div className="grid-2col">
             {sliders.map((s) => {
               const val = Number(draft[s.key]);
               return (

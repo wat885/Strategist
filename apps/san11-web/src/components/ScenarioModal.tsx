@@ -57,7 +57,7 @@ export const ScenarioModal: React.FC<ScenarioModalProps> = ({
 
         <div className="panel-body" style={{ gap: 11 }}>
           {/* Scenario Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
+          <div className="grid-2col">
             {SCENARIO_CATALOG.map((sc) => {
               const active = sc.id === scenarioId;
               return (
@@ -137,7 +137,7 @@ export const ScenarioModal: React.FC<ScenarioModalProps> = ({
           </div>
 
           {/* Difficulty & Preset */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <div className="grid-2col" style={{ gap: 10 }}>
             <div className="form-row">
               <span>ระดับความยาก:</span>
               <select

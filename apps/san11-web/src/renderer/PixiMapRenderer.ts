@@ -160,6 +160,14 @@ export class PixiMapRenderer implements IMapRenderer {
   private dragStartY = 0;
   private camStartX = 0;
   private camStartY = 0;
+  private activePointers = new Map<number, { x: number; y: number }>();
+  private pinchStartDist = 0;
+  private pinchStartZoom = 1.0;
+  private pinchStartCamX = 0;
+  private pinchStartCamY = 0;
+  private pinchMidX = 0;
+  private pinchMidY = 0;
+  private cleanupInputs: (() => void) | null = null;
 
   private lastMapKey = '';
   private lastState: GameState | null = null;
@@ -229,6 +237,9 @@ export class PixiMapRenderer implements IMapRenderer {
   }
 
   unmount(): void {
+    this.cleanupInputs?.();
+    this.cleanupInputs = null;
+    this.activePointers.clear();
     this.clearTerrainChunks();
     if (this.app) {
       this.app.destroy(true, { children: true });
@@ -458,30 +469,81 @@ export class PixiMapRenderer implements IMapRenderer {
   }
 
   private bindInputEvents(canvas: HTMLCanvasElement): void {
-    canvas.addEventListener('pointerdown', (e) => {
+    const startPinch = () => {
+      const pts = Array.from(this.activePointers.values());
+      if (pts.length < 2 || !this.containerEl) return;
+      const rect = this.containerEl.getBoundingClientRect();
+      this.pinchStartDist = Math.max(10, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
+      this.pinchStartZoom = this.camera.zoom;
+      this.pinchStartCamX = this.camera.x;
+      this.pinchStartCamY = this.camera.y;
+      this.pinchMidX = (pts[0].x + pts[1].x) * 0.5 - rect.left;
+      this.pinchMidY = (pts[0].y + pts[1].y) * 0.5 - rect.top;
+      this.isDragging = false;
+      this.dragMoved = true;
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.activePointers.size >= 2) {
+        startPinch();
+        return;
+      }
       this.isDragging = true;
       this.dragMoved = false;
       this.dragStartX = e.clientX;
       this.dragStartY = e.clientY;
       this.camStartX = this.camera.x;
       this.camStartY = this.camera.y;
-    });
+    };
 
-    window.addEventListener('pointermove', (e) => {
+    const onPointerMove = (e: PointerEvent) => {
+      if (this.activePointers.has(e.pointerId)) {
+        this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+
+      if (this.activePointers.size >= 2 && this.containerEl) {
+        const pts = Array.from(this.activePointers.values());
+        const rect = this.containerEl.getBoundingClientRect();
+        const dist = Math.max(10, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
+        const curMidX = (pts[0].x + pts[1].x) * 0.5 - rect.left;
+        const curMidY = (pts[0].y + pts[1].y) * 0.5 - rect.top;
+        const newZoom = Math.max(0.32, Math.min(2.2, this.pinchStartZoom * (dist / this.pinchStartDist)));
+        const worldMidX = (this.pinchMidX - this.pinchStartCamX) / this.pinchStartZoom;
+        const worldMidY = (this.pinchMidY - this.pinchStartCamY) / this.pinchStartZoom;
+        this.camera.zoom = newZoom;
+        this.camera.x = curMidX - worldMidX * newZoom;
+        this.camera.y = curMidY - worldMidY * newZoom;
+        this.applyCameraTransform();
+        return;
+      }
+
       if (this.isDragging) {
         const dx = e.clientX - this.dragStartX;
         const dy = e.clientY - this.dragStartY;
-        if (Math.hypot(dx, dy) > 5) this.dragMoved = true;
+        if (Math.hypot(dx, dy) > 6) this.dragMoved = true;
         this.camera.x = this.camStartX + dx;
         this.camera.y = this.camStartY + dy;
         this.applyCameraTransform();
-      } else if (e.target === canvas) {
+      } else if (e.target === canvas && e.pointerType === 'mouse') {
         const hex = this.screenToHex(e.clientX, e.clientY);
         this.onHexHover(hex);
       }
-    });
+    };
 
-    window.addEventListener('pointerup', (e) => {
+    const onPointerUp = (e: PointerEvent) => {
+      this.activePointers.delete(e.pointerId);
+      if (this.activePointers.size === 1) {
+        // Transition smoothly back to 1-finger pan without jumping
+        const remaining = Array.from(this.activePointers.values())[0];
+        this.isDragging = true;
+        this.dragMoved = true;
+        this.dragStartX = remaining.x;
+        this.dragStartY = remaining.y;
+        this.camStartX = this.camera.x;
+        this.camStartY = this.camera.y;
+        return;
+      }
       if (!this.isDragging) return;
       const wasDrag = this.dragMoved;
       this.isDragging = false;
@@ -489,28 +551,38 @@ export class PixiMapRenderer implements IMapRenderer {
         const hex = this.screenToHex(e.clientX, e.clientY);
         if (hex) this.onHexClick(hex);
       }
-    });
+    };
 
-    canvas.addEventListener(
-      'wheel',
-      (e) => {
-        e.preventDefault();
-        if (!this.containerEl) return;
-        const rect = this.containerEl.getBoundingClientRect();
-        const mx = e.clientX - rect.left;
-        const my = e.clientY - rect.top;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      if (!this.containerEl) return;
+      const rect = this.containerEl.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
 
-        const oldZoom = this.camera.zoom;
-        const factor = e.deltaY < 0 ? 1.12 : 0.89;
-        const newZoom = Math.max(0.32, Math.min(2.2, oldZoom * factor));
+      const oldZoom = this.camera.zoom;
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      const newZoom = Math.max(0.32, Math.min(2.2, oldZoom * factor));
 
-        this.camera.x = mx - ((mx - this.camera.x) / oldZoom) * newZoom;
-        this.camera.y = my - ((my - this.camera.y) / oldZoom) * newZoom;
-        this.camera.zoom = newZoom;
-        this.applyCameraTransform();
-      },
-      { passive: false }
-    );
+      this.camera.x = mx - ((mx - this.camera.x) / oldZoom) * newZoom;
+      this.camera.y = my - ((my - this.camera.y) / oldZoom) * newZoom;
+      this.camera.zoom = newZoom;
+      this.applyCameraTransform();
+    };
+
+    canvas.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+    canvas.addEventListener('wheel', onWheel, { passive: false });
+
+    this.cleanupInputs = () => {
+      canvas.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+      canvas.removeEventListener('wheel', onWheel);
+    };
   }
 
   /**

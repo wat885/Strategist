@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   formatDateLabel,
   GameState,
@@ -69,18 +69,24 @@ export const TopBar: React.FC<TopBarProps> = ({
 }) => {
   const activeForce = state.forces[state.activeForceId];
   const isPlayerTurn = activeForce && !activeForce.isAI;
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const runAndCloseMenu = (fn: () => void) => () => {
+    setMenuOpen(false);
+    fn();
+  };
 
   return (
     <header className="top-bar">
-      {/* Row 1: Brand, Date, Active Force, Resources & End Turn */}
-      <div className="top-bar-row">
+      {/* Row 1: Brand, Date, Active Force, Resources, Mobile Menu & End Turn */}
+      <div className="top-bar-row top-bar-primary-row">
         <div className="top-group">
           <div className="brand-badge">
             <span>สามก๊ก XI · San11-RE</span>
-            <span className="brand-tag">v2.0</span>
+            <span className="brand-tag">v2.2</span>
           </div>
           <div className="pill pill-gold">📅 {formatDateLabel(state.date)}</div>
-          <div className="pill">🌬️ ลม {WIND_ARROWS[state.date.windDir]}</div>
+          <div className="pill desktop-only-pill">🌬️ ลม {WIND_ARROWS[state.date.windDir]}</div>
           {activeForce && (
             <div className="pill" style={{ borderColor: activeForce.color }}>
               <span
@@ -96,12 +102,14 @@ export const TopBar: React.FC<TopBarProps> = ({
             </div>
           )}
           <div className="pill pill-gold">⚡ AP {activeForce?.ap ?? 0}/{activeForce?.maxAp ?? 255}</div>
-          <div className="pill" style={{ color: '#7dd3fc' }}>🔬 TP {activeForce?.tp ?? 0}</div>
+          <div className="pill desktop-only-pill" style={{ color: '#7dd3fc' }}>
+            🔬 TP {activeForce?.tp ?? 0}
+          </div>
         </div>
 
         <div className="top-group">
           <select
-            className="preset-select"
+            className="preset-select desktop-only-pill"
             value={state.hookPreset}
             onChange={(e) => onSwitchPreset(e.target.value as HookPresetId)}
             title="สลับ PKHookRegistry Formula Preset แบบ PK2.2 / SIRE"
@@ -114,41 +122,86 @@ export const TopBar: React.FC<TopBarProps> = ({
           </select>
 
           <button
+            className={`btn mobile-menu-btn ${menuOpen ? 'btn-active' : ''}`}
+            onClick={() => setMenuOpen((v) => !v)}
+            title="เปิด/ปิดแถบเมนูทั้งหมด"
+          >
+            {menuOpen ? '✕ ปิด' : '☰ เมนู'}
+          </button>
+
+          <button
             className="btn btn-primary"
             disabled={!isPlayerTurn || state.winnerForceId !== null}
             onClick={onEndTurn}
           >
-            จบเทิร์น (10 วัน) ▶
+            จบเทิร์น ▶
           </button>
         </div>
       </div>
 
-      {/* Row 2: All Feature Menus, Scenario/Hot-Seat, Save/Load & View Toggles */}
-      <div className="top-bar-row">
+      {/* Row 2: All Feature Menus, Scenario/Hot-Seat, Save/Load & View Toggles (Collapsible Drawer on <= 900px) */}
+      <div className={`top-bar-row top-bar-menu-row ${menuOpen ? 'is-open' : ''}`}>
+        {menuOpen && (
+          <div className="top-group" style={{ justifyContent: 'space-between' }}>
+            <div className="pill">🌬️ ลม {WIND_ARROWS[state.date.windDir]}</div>
+            <div className="pill" style={{ color: '#7dd3fc' }}>
+              🔬 TP {activeForce?.tp ?? 0}
+            </div>
+            <select
+              className="preset-select"
+              style={{ flex: 1, minWidth: 140 }}
+              value={state.hookPreset}
+              onChange={(e) => onSwitchPreset(e.target.value as HookPresetId)}
+            >
+              {Object.values(HOOK_PRESETS).map((p) => (
+                <option key={p.id} value={p.id}>
+                  ⚙️ {p.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
         <div className="top-group">
           <button
             className="btn btn-jade"
-            onClick={onOpenScenario}
+            onClick={runAndCloseMenu(onOpenScenario)}
             title="เปลี่ยนฉาก (48×48 / 64×48 / 200×200) · เลือกก๊ก · โหมด Hot-Seat"
           >
             🗺️ เปลี่ยนฉาก / Hot-Seat
           </button>
-          <button className="btn" onClick={onOpenTechTree} title="วิจัยเทคโนโลยี">
+          <button className="btn" onClick={runAndCloseMenu(onOpenTechTree)} title="วิจัยเทคโนโลยี">
             📜 วิจัย Tech
           </button>
-          <button className="btn" onClick={onOpenDiplomacy} title="หอการทูต: พันธมิตร สงบศึก ส่งบรรณาการ ไถ่เชลย">
+          <button
+            className="btn"
+            onClick={runAndCloseMenu(onOpenDiplomacy)}
+            title="หอการทูต: พันธมิตร สงบศึก ส่งบรรณาการ ไถ่เชลย"
+          >
             🕊️ การทูต
           </button>
-          <button className="btn" onClick={onOpenCodex} title="สารานุกรมขุนพล สกิล และประวัติสมรภูมิ">
+          <button
+            className="btn"
+            onClick={runAndCloseMenu(onOpenCodex)}
+            title="สารานุกรมขุนพล สกิล และประวัติสมรภูมิ"
+          >
             📖 ขุนพล
           </button>
-          <button className="btn" onClick={onOpenModEditor} title="PKHook Mod Editor ปรับแก้สูตร San11PK สด ๆ">
+          <button
+            className="btn"
+            onClick={runAndCloseMenu(onOpenModEditor)}
+            title="PKHook Mod Editor ปรับแก้สูตร San11PK สด ๆ"
+          >
             🛠️ Mod สูตร
           </button>
-          <button className="btn" onClick={onOpenSaveLoad} title="บันทึก/โหลดเกม หรือส่งออก JSON Snapshot">
+          <button
+            className="btn"
+            onClick={runAndCloseMenu(onOpenSaveLoad)}
+            title="บันทึก/โหลดเกม หรือส่งออก JSON Snapshot"
+          >
             💾 เซฟ / โหลด
           </button>
-          <button className="btn" onClick={onFocusCapital} title="กลับไปยังฐานหลัก">
+          <button className="btn" onClick={runAndCloseMenu(onFocusCapital)} title="กลับไปยังฐานหลัก">
             🧭 ฐานหลัก
           </button>
           <button className="btn" onClick={onToggleMute} title={isMuted ? 'เปิดเสียงประกอบ' : 'ปิดเสียงประกอบ'}>
@@ -187,7 +240,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button className={`btn ${showGrid ? 'btn-active' : ''}`} onClick={onToggleGrid}>
             Grid
           </button>
-          <button className={`btn ${showInspector ? 'btn-active' : ''}`} onClick={onToggleInspector}>
+          <button className={`btn ${showInspector ? 'btn-active' : ''}`} onClick={runAndCloseMenu(onToggleInspector)}>
             🔍 RE Inspector
           </button>
         </div>

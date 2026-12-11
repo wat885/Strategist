@@ -52,7 +52,7 @@ export const DuelModal: React.FC<DuelModalProps> = ({
 
         <div className="panel-body" style={{ gap: 12 }}>
           {/* Arena: Player Fighter vs Enemy Fighter */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 12, alignItems: 'center' }}>
+          <div className="grid-vs">
             {/* Player Side */}
             <div className="trace-card" style={{ borderColor: '#22c55e' }}>
               <div className="trace-title" style={{ color: '#4ade80' }}>

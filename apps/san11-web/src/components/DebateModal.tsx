@@ -41,7 +41,7 @@ export const DebateModal: React.FC<DebateModalProps> = ({
 
         <div className="panel-body" style={{ gap: 12 }}>
           {/* Debaters HP & Rage */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 12, alignItems: 'center' }}>
+          <div className="grid-vs">
             <div className="trace-card" style={{ borderColor: '#38bdf8' }}>
               <div className="trace-title" style={{ color: '#7dd3fc' }}>
                 <span>🎓 {playerName}</span>
@@ -113,7 +113,7 @@ export const DebateModal: React.FC<DebateModalProps> = ({
               <div style={{ fontSize: 11.5, color: '#e5c07b', marginBottom: 6 }}>
                 เลือกการ์ดในมือ (การ์ดที่ตรงหัวข้อ <strong>[{DEBATE_TOPIC_LABELS[debate.topic]}]</strong> จะได้เปรียบมหาศาล!):
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 7 }}>
+              <div className="debate-hand-grid">
                 {debate.playerHand.map((card) => {
                   const matchesTopic = card.kind === debate.topic;
                   const isSpecial = card.kind !== 'reason' && card.kind !== 'time' && card.kind !== 'story';
