@@ -1,0 +1,46 @@
+{
+  "red_potion": {
+    "id": "red_potion",
+    "name": "Red Potion",
+    "type": "consumable",
+    "hpRestore": 50,
+    "mpRestore": 0,
+    "color": "#ef4444"
+  },
+  "blue_potion": {
+    "id": "blue_potion",
+    "name": "Blue Potion",
+    "type": "consumable",
+    "hpRestore": 0,
+    "mpRestore": 40,
+    "color": "#3b82f6"
+  },
+  "slime_bubble": {
+    "id": "slime_bubble",
+    "name": "Squishy Liquid",
+    "type": "etc",
+    "color": "#86efac"
+  },
+  "snail_shell": {
+    "id": "snail_shell",
+    "name": "Blue Snail Shell",
+    "type": "etc",
+    "color": "#93c5fd"
+  },
+  "wooden_sword": {
+    "id": "wooden_sword",
+    "name": "Wooden Sword",
+    "type": "equip",
+    "stats": {
+      "watk": 18,
+      "str": 2
+    },
+    "color": "#d97706"
+  },
+  "meso": {
+    "id": "meso",
+    "name": "Meso",
+    "type": "meso",
+    "color": "#facc15"
+  }
+}

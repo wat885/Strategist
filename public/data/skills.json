@@ -1,0 +1,36 @@
+{
+  "basic_attack": {
+    "id": "basic_attack",
+    "name": "Basic Swing",
+    "mpCost": 0,
+    "cooldownMs": 360,
+    "castDurationMs": 320,
+    "hitFrameMs": 120,
+    "damageMultiplier": 1.0,
+    "maxTargets": 1,
+    "hitbox": {
+      "offsetX": 14,
+      "offsetY": -46,
+      "width": 62,
+      "height": 48
+    },
+    "vfxColor": "#fef08a"
+  },
+  "power_strike": {
+    "id": "power_strike",
+    "name": "Power Strike",
+    "mpCost": 8,
+    "cooldownMs": 1200,
+    "castDurationMs": 380,
+    "hitFrameMs": 140,
+    "damageMultiplier": 2.35,
+    "maxTargets": 3,
+    "hitbox": {
+      "offsetX": 12,
+      "offsetY": -62,
+      "width": 98,
+      "height": 68
+    },
+    "vfxColor": "#38bdf8"
+  }
+}

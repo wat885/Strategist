@@ -1,0 +1,91 @@
+{
+  "initialMapId": "henesys_hunting_ground_1",
+  "maps": {
+    "henesys_hunting_ground_1": {
+      "id": "henesys_hunting_ground_1",
+      "name": "Henesys Hunting Ground I",
+      "theme": "henesys_field",
+      "bounds": { "width": 1800, "height": 900 },
+      "defaultSpawn": { "x": 200, "y": 750 },
+      "footholds": [
+        { "id": 1, "x1": 24, "y1": 0, "x2": 24, "y2": 760, "prev": 0, "next": 2, "canDropThrough": false },
+        { "id": 2, "x1": 24, "y1": 760, "x2": 620, "y2": 760, "prev": 1, "next": 3, "canDropThrough": false },
+        { "id": 3, "x1": 620, "y1": 760, "x2": 840, "y2": 710, "prev": 2, "next": 4, "canDropThrough": false },
+        { "id": 4, "x1": 840, "y1": 710, "x2": 1220, "y2": 710, "prev": 3, "next": 5, "canDropThrough": false },
+        { "id": 5, "x1": 1220, "y1": 710, "x2": 1440, "y2": 760, "prev": 4, "next": 6, "canDropThrough": false },
+        { "id": 6, "x1": 1440, "y1": 760, "x2": 1776, "y2": 760, "prev": 5, "next": 7, "canDropThrough": false },
+        { "id": 7, "x1": 1776, "y1": 760, "x2": 1776, "y2": 0, "prev": 6, "next": 0, "canDropThrough": false },
+
+        { "id": 10, "x1": 140, "y1": 620, "x2": 520, "y2": 620, "prev": 0, "next": 0, "canDropThrough": true },
+
+        { "id": 11, "x1": 640, "y1": 570, "x2": 920, "y2": 570, "prev": 0, "next": 12, "canDropThrough": true },
+        { "id": 12, "x1": 920, "y1": 570, "x2": 1120, "y2": 530, "prev": 11, "next": 13, "canDropThrough": true },
+        { "id": 13, "x1": 1120, "y1": 530, "x2": 1420, "y2": 530, "prev": 12, "next": 0, "canDropThrough": true },
+
+        { "id": 14, "x1": 240, "y1": 450, "x2": 600, "y2": 450, "prev": 0, "next": 0, "canDropThrough": true },
+
+        { "id": 15, "x1": 780, "y1": 390, "x2": 1260, "y2": 390, "prev": 0, "next": 0, "canDropThrough": true },
+
+        { "id": 16, "x1": 1380, "y1": 635, "x2": 1700, "y2": 635, "prev": 0, "next": 0, "canDropThrough": true }
+      ],
+      "ladders": [
+        { "id": "rope_1", "x": 340, "topY": 616, "bottomY": 756, "type": "rope" },
+        { "id": "rope_2", "x": 450, "topY": 446, "bottomY": 616, "type": "ladder" },
+        { "id": "rope_3", "x": 1020, "topY": 386, "bottomY": 546, "type": "rope" },
+        { "id": "rope_4", "x": 1540, "topY": 631, "bottomY": 756, "type": "ladder" }
+      ],
+      "portals": [
+        {
+          "id": "to_town",
+          "x": 100,
+          "y": 760,
+          "targetMapId": "henesys_town",
+          "targetPortalId": "to_hunting_ground",
+          "label": "Henesys Park"
+        }
+      ],
+      "spawns": [
+        { "mobId": "blue_snail", "x": 420, "y": 755, "footholdId": 2 },
+        { "mobId": "green_slime", "x": 960, "y": 705, "footholdId": 4 },
+        { "mobId": "green_slime", "x": 1120, "y": 705, "footholdId": 4 },
+        { "mobId": "blue_snail", "x": 1580, "y": 755, "footholdId": 6 },
+        { "mobId": "green_slime", "x": 300, "y": 615, "footholdId": 10 },
+        { "mobId": "green_slime", "x": 780, "y": 565, "footholdId": 11 },
+        { "mobId": "green_slime", "x": 1240, "y": 525, "footholdId": 13 },
+        { "mobId": "green_slime", "x": 420, "y": 445, "footholdId": 14 },
+        { "mobId": "green_slime", "x": 980, "y": 385, "footholdId": 15 }
+      ]
+    },
+    "henesys_town": {
+      "id": "henesys_town",
+      "name": "Henesys Park (Safe Zone)",
+      "theme": "henesys_town",
+      "bounds": { "width": 1200, "height": 760 },
+      "defaultSpawn": { "x": 960, "y": 610 },
+      "footholds": [
+        { "id": 1, "x1": 24, "y1": 0, "x2": 24, "y2": 620, "prev": 0, "next": 2, "canDropThrough": false },
+        { "id": 2, "x1": 24, "y1": 620, "x2": 480, "y2": 620, "prev": 1, "next": 3, "canDropThrough": false },
+        { "id": 3, "x1": 480, "y1": 620, "x2": 660, "y2": 580, "prev": 2, "next": 4, "canDropThrough": false },
+        { "id": 4, "x1": 660, "y1": 580, "x2": 840, "y2": 620, "prev": 3, "next": 5, "canDropThrough": false },
+        { "id": 5, "x1": 840, "y1": 620, "x2": 1176, "y2": 620, "prev": 4, "next": 6, "canDropThrough": false },
+        { "id": 6, "x1": 1176, "y1": 620, "x2": 1176, "y2": 0, "prev": 5, "next": 0, "canDropThrough": false },
+
+        { "id": 10, "x1": 220, "y1": 480, "x2": 540, "y2": 480, "prev": 0, "next": 0, "canDropThrough": true }
+      ],
+      "ladders": [
+        { "id": "town_ladder", "x": 380, "topY": 476, "bottomY": 616, "type": "ladder" }
+      ],
+      "portals": [
+        {
+          "id": "to_hunting_ground",
+          "x": 1080,
+          "y": 620,
+          "targetMapId": "henesys_hunting_ground_1",
+          "targetPortalId": "to_town",
+          "label": "Hunting Ground I"
+        }
+      ],
+      "spawns": []
+    }
+  }
+}
