@@ -15,6 +15,7 @@ import { MapManager } from './systems/MapManager';
 import { ProgressionSystem } from './systems/ProgressionSystem';
 import { QuestSystem } from './systems/QuestSystem';
 import { SaveSystem } from './systems/SaveSystem';
+import { ControlsWindow } from './ui/ControlsWindow';
 import { HUDRenderer } from './ui/HUDRenderer';
 import { InventoryWindow } from './ui/InventoryWindow';
 import { QuestWindow } from './ui/QuestWindow';
@@ -30,7 +31,9 @@ async function bootstrap(): Promise<void> {
   const skillContainer = document.getElementById('skill-window') as HTMLElement;
   const shopContainer = document.getElementById('shop-window') as HTMLElement;
   const questContainer = document.getElementById('quest-window') as HTMLElement;
+  const controlsContainer = document.getElementById('controls-window') as HTMLElement;
   const toastEl = document.getElementById('toast-banner') as HTMLElement;
+  const keysBtn = document.getElementById('btn-keys') as HTMLButtonElement;
   const saveBtn = document.getElementById('btn-save') as HTMLButtonElement;
   const resetBtn = document.getElementById('btn-reset') as HTMLButtonElement;
 
@@ -141,6 +144,12 @@ async function bootstrap(): Promise<void> {
     showToast(`Loaded Save — Lv.${player.level} ${player.name}`);
   }
 
+  const controlsWindow = new ControlsWindow(controlsContainer);
+
+  keysBtn.addEventListener('click', () => {
+    controlsWindow.toggle();
+  });
+
   saveBtn.addEventListener('click', () => {
     if (saveSystem.save(mapManager.currentMapData.id, player, quests)) {
       showToast('Game Saved!');
@@ -158,9 +167,14 @@ async function bootstrap(): Promise<void> {
     const cx = ((e.clientX - rect.left) / rect.width) * canvas.width;
     const cy = ((e.clientY - rect.top) / rect.height) * canvas.height;
 
-    if (cy >= 44 && cy <= 64 && cx >= canvas.width - 120 && cx <= canvas.width - 14) {
+    if (cy >= 44 && cy <= 64 && cx >= canvas.width - 116 && cx <= canvas.width - 14) {
       const muted = audio.toggleMute();
       showToast(muted ? 'Audio Muted' : 'Audio Enabled');
+      return;
+    }
+
+    if (cy >= 44 && cy <= 64 && cx >= canvas.width - 220 && cx < canvas.width - 116) {
+      controlsWindow.toggle();
       return;
     }
 
@@ -203,12 +217,16 @@ async function bootstrap(): Promise<void> {
       if (input.wasPressed('KeyQ')) {
         questWindow.toggle();
       }
+      if (input.wasPressed('KeyH')) {
+        controlsWindow.toggle();
+      }
       if (input.wasPressed('Escape')) {
         statWindow.close();
         invWindow.close();
         skillWindow.close();
         shopWindow.close();
         questWindow.close();
+        controlsWindow.close();
       }
       if (input.wasPressed('KeyZ')) {
         mapManager.tryPickupLoot(player);

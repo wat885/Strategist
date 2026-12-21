@@ -46,7 +46,7 @@ export class HUDRenderer {
     ctx.textAlign = 'center';
     ctx.fillText(mapLabel, width - mapW / 2 - 14, 29);
 
-    // Mute pill
+    // Mute pill + Key Guide pill
     const muteLabel = audio.isMuted ? '🔇 Muted (M)' : '🔊 Audio (M)';
     ctx.font = 'bold 10px "Segoe UI", sans-serif';
     const mw = ctx.measureText(muteLabel).width + 16;
@@ -57,6 +57,20 @@ export class HUDRenderer {
     ctx.fillStyle = audio.isMuted ? '#94a3b8' : '#86efac';
     ctx.textAlign = 'center';
     ctx.fillText(muteLabel, width - mw / 2 - 14, 57.5);
+
+    const helpLabel = '⌨ ปุ่มกด (H)';
+    const hw = ctx.measureText(helpLabel).width + 16;
+    const hx = width - mw - hw - 20;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+    ctx.beginPath();
+    ctx.roundRect(hx, 44, hw, 20, 10);
+    ctx.fill();
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = '#fef08a';
+    ctx.textAlign = 'center';
+    ctx.fillText(helpLabel, hx + hw / 2, 57.5);
 
     // 4. Compact Quest Tracker (top-right)
     this.drawQuestTracker(ctx, width, player, quests);
