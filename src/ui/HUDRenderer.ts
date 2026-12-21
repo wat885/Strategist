@@ -1,5 +1,6 @@
 import type { GameDatabase } from '../engine/types';
 import type { Player } from '../entities/Player';
+import { getItemIconCanvas } from '../render/ItemIconRenderer';
 import type { AudioSystem } from '../systems/AudioSystem';
 import type { MapManager } from '../systems/MapManager';
 import type { QuestSystem } from '../systems/QuestSystem';
@@ -80,27 +81,35 @@ export class HUDRenderer {
       ctx.restore();
     }
 
-    // 7. Classic bottom HUD frame
+    // 7. Classic MapleStory v62-v83 Metallic-Silver & Glossy Slate Bottom HUD
     const grad = ctx.createLinearGradient(0, barY, 0, height);
-    grad.addColorStop(0, '#334155');
-    grad.addColorStop(0.18, '#1e293b');
+    grad.addColorStop(0, '#5a6b82');
+    grad.addColorStop(0.08, '#38485e');
+    grad.addColorStop(0.5, '#1e293b');
     grad.addColorStop(1, '#0f172a');
     ctx.fillStyle = grad;
     ctx.fillRect(0, barY, width, HUD_HEIGHT);
 
-    ctx.strokeStyle = '#64748b';
-    ctx.lineWidth = 2;
+    // Glossy metallic top bevel
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.fillRect(0, barY, width, 2);
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(0, barY);
     ctx.lineTo(width, barY);
     ctx.stroke();
 
-    // Level badge (left)
-    ctx.fillStyle = '#f59e0b';
+    // Level badge (classic golden-orange curved Maple crest)
+    const lvGrad = ctx.createLinearGradient(12, barY + 10, 12, barY + 48);
+    lvGrad.addColorStop(0, '#fde047');
+    lvGrad.addColorStop(0.5, '#f59e0b');
+    lvGrad.addColorStop(1, '#b45309');
+    ctx.fillStyle = lvGrad;
     ctx.beginPath();
-    ctx.roundRect(12, barY + 10, 56, 38, 6);
+    ctx.roundRect(12, barY + 10, 56, 38, 8);
     ctx.fill();
-    ctx.strokeStyle = '#fef08a';
+    ctx.strokeStyle = '#fef9c3';
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
@@ -205,9 +214,11 @@ export class HUDRenderer {
       player.getSkillLevel('rush_dash') > 0
     );
     sx += step;
-    this.drawQuickSlot(ctx, sx, barY + 9, '1', 'HP Pot', '#ef4444', 0, `x${hpPotCount}`, hpPotCount > 0);
+    const hpPotIcon = db.items.red_potion ? getItemIconCanvas(db.items.red_potion) : undefined;
+    const mpPotIcon = db.items.blue_potion ? getItemIconCanvas(db.items.blue_potion) : undefined;
+    this.drawQuickSlot(ctx, sx, barY + 9, '1', 'HP', '#ef4444', 0, `x${hpPotCount}`, hpPotCount > 0, hpPotIcon);
     sx += step;
-    this.drawQuickSlot(ctx, sx, barY + 9, '2', 'MP Pot', '#3b82f6', 0, `x${mpPotCount}`, mpPotCount > 0);
+    this.drawQuickSlot(ctx, sx, barY + 9, '2', 'MP', '#3b82f6', 0, `x${mpPotCount}`, mpPotCount > 0, mpPotIcon);
     sx += step + 8;
 
     // Window shortcut badges
@@ -239,18 +250,33 @@ export class HUDRenderer {
     sx += step;
     this.drawQuickSlot(ctx, sx, barY + 9, 'Q', 'Quest', '#a78bfa', 0, `${quests.activeIds.size} act`, true);
 
-    // Full-width classic golden EXP bar
+    // Full-width classic golden-lime Maple EXP bar with 10% tick dividers
     const expPct = Math.min(1, player.exp / player.maxExp);
     const expY = height - 16;
+    const expW = width - 20;
     ctx.fillStyle = '#090d16';
-    ctx.fillRect(10, expY, width - 20, 12);
-    ctx.fillStyle = '#eab308';
-    ctx.fillRect(10, expY, (width - 20) * expPct, 12);
-    ctx.fillStyle = 'rgba(255,255,255,0.28)';
-    ctx.fillRect(10, expY, (width - 20) * expPct, 4);
-    ctx.strokeStyle = '#475569';
+    ctx.fillRect(10, expY, expW, 12);
+    const expGrad = ctx.createLinearGradient(10, expY, 10, expY + 12);
+    expGrad.addColorStop(0, '#fef08a');
+    expGrad.addColorStop(0.45, '#eab308');
+    expGrad.addColorStop(1, '#a16207');
+    ctx.fillStyle = expGrad;
+    ctx.fillRect(10, expY, expW * expPct, 12);
+    ctx.fillStyle = 'rgba(255,255,255,0.34)';
+    ctx.fillRect(10, expY, expW * expPct, 4);
+
+    // 10% classic Maple EXP segment ticks
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
     ctx.lineWidth = 1;
-    ctx.strokeRect(10, expY, width - 20, 12);
+    for (let i = 1; i < 10; i++) {
+      const tx = 10 + (expW * i) / 10;
+      ctx.beginPath();
+      ctx.moveTo(tx, expY);
+      ctx.lineTo(tx, expY + 12);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#64748b';
+    ctx.strokeRect(10, expY, expW, 12);
 
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 10px monospace';
@@ -280,27 +306,43 @@ export class HUDRenderer {
   private drawMinimap(ctx: CanvasRenderingContext2D, mapManager: MapManager, player: Player): void {
     const x = 12;
     const y = 12;
-    const w = 156;
-    const h = 76;
+    const w = 160;
+    const h = 84;
+    const headerH = 16;
     const bounds = mapManager.currentMapData.bounds;
-    const sx = (w - 12) / bounds.width;
-    const sy = (h - 12) / bounds.height;
+    const sx = (w - 14) / bounds.width;
+    const sy = (h - headerH - 12) / bounds.height;
 
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
     ctx.beginPath();
     ctx.roundRect(x, y, w, h, 8);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#60a5fa';
+    ctx.lineWidth = 1.4;
     ctx.stroke();
 
+    // Classic Maple Minimap Header Strip
+    const headGrad = ctx.createLinearGradient(x, y, x, y + headerH);
+    headGrad.addColorStop(0, '#60a5fa');
+    headGrad.addColorStop(1, '#2563eb');
+    ctx.fillStyle = headGrad;
+    ctx.beginPath();
+    ctx.roundRect(x + 1, y + 1, w - 2, headerH, [7, 7, 0, 0]);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 9px "Segoe UI", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('MINI MAP', x + 7, y + 12);
+
+    const mapY = y + headerH + 4;
+
     // Foothold lines
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.65)';
+    ctx.lineWidth = 1.6;
     for (const fh of mapManager.footholdMap.floors) {
       ctx.beginPath();
-      ctx.moveTo(x + 6 + fh.x1 * sx, y + 6 + fh.y1 * sy);
-      ctx.lineTo(x + 6 + fh.x2 * sx, y + 6 + fh.y2 * sy);
+      ctx.moveTo(x + 7 + fh.x1 * sx, mapY + fh.y1 * sy);
+      ctx.lineTo(x + 7 + fh.x2 * sx, mapY + fh.y2 * sy);
       ctx.stroke();
     }
 
@@ -308,7 +350,7 @@ export class HUDRenderer {
     ctx.fillStyle = '#38bdf8';
     for (const p of mapManager.footholdMap.portals) {
       ctx.beginPath();
-      ctx.arc(x + 6 + p.x * sx, y + 6 + p.y * sy - 2, 3, 0, Math.PI * 2);
+      ctx.arc(x + 7 + p.x * sx, mapY + p.y * sy - 2, 3, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -316,7 +358,7 @@ export class HUDRenderer {
     ctx.fillStyle = '#facc15';
     for (const npc of mapManager.npcs) {
       ctx.beginPath();
-      ctx.arc(x + 6 + npc.x * sx, y + 6 + npc.y * sy - 2, 3, 0, Math.PI * 2);
+      ctx.arc(x + 7 + npc.x * sx, mapY + npc.y * sy - 2, 3, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -325,7 +367,7 @@ export class HUDRenderer {
       if (!mob.isAlive) continue;
       ctx.fillStyle = mob.data.isBoss ? '#f97316' : '#ef4444';
       ctx.beginPath();
-      ctx.arc(x + 6 + mob.body.x * sx, y + 6 + mob.body.y * sy - 2, mob.data.isBoss ? 4.2 : 2.2, 0, Math.PI * 2);
+      ctx.arc(x + 7 + mob.body.x * sx, mapY + mob.body.y * sy - 2, mob.data.isBoss ? 4.2 : 2.2, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -334,7 +376,7 @@ export class HUDRenderer {
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.arc(x + 6 + player.body.x * sx, y + 6 + player.body.y * sy - 2, 3.2, 0, Math.PI * 2);
+    ctx.arc(x + 7 + player.body.x * sx, mapY + player.body.y * sy - 2, 3.2, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   }
@@ -467,6 +509,12 @@ export class HUDRenderer {
       ctx.beginPath();
       ctx.roundRect(x + 1, y + 1, (w - 2) * clamped, h - 2, 3);
       ctx.fill();
+
+      // Glossy glass top reflection
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
+      ctx.beginPath();
+      ctx.roundRect(x + 2, y + 2, Math.max(0, (w - 4) * clamped), (h - 4) * 0.42, 2);
+      ctx.fill();
     }
 
     ctx.strokeStyle = '#64748b';
@@ -490,19 +538,27 @@ export class HUDRenderer {
     accent: string,
     cooldownRatio: number,
     subText: string,
-    enabled: boolean
+    enabled: boolean,
+    icon?: HTMLCanvasElement
   ): void {
     const w = 50;
     const h = 44;
     ctx.save();
     if (!enabled) ctx.globalAlpha = 0.5;
-    ctx.fillStyle = '#0f172a';
+    const slotGrad = ctx.createLinearGradient(x, y, x, y + h);
+    slotGrad.addColorStop(0, '#1e293b');
+    slotGrad.addColorStop(1, '#090d16');
+    ctx.fillStyle = slotGrad;
     ctx.beginPath();
-    ctx.roundRect(x, y, w, h, 6);
+    ctx.roundRect(x, y, w, h, 7);
     ctx.fill();
     ctx.strokeStyle = accent;
     ctx.lineWidth = 1.5;
     ctx.stroke();
+
+    if (icon) {
+      ctx.drawImage(icon, x + (w - 22) / 2, y + 9, 22, 22);
+    }
 
     if (cooldownRatio > 0) {
       const cdH = h * Math.min(1, cooldownRatio);
@@ -510,20 +566,23 @@ export class HUDRenderer {
       ctx.fillRect(x + 1, y + (h - cdH), w - 2, cdH);
     }
 
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#cbd5e1';
     ctx.font = 'bold 8.5px monospace';
     ctx.textAlign = 'left';
     ctx.fillText(keyLabel, x + 4, y + 10);
 
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 9.5px "Segoe UI", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(name, x + w / 2, y + 25);
+    if (!icon) {
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 9.5px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(name, x + w / 2, y + 25);
+    }
 
     if (subText) {
       ctx.fillStyle = accent;
       ctx.font = 'bold 8.5px sans-serif';
-      ctx.fillText(subText, x + w / 2, y + 37);
+      ctx.textAlign = 'center';
+      ctx.fillText(subText, x + w / 2, y + 39);
     }
     ctx.restore();
   }

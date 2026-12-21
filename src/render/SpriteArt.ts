@@ -1,0 +1,1072 @@
+import type { GameDatabase, NpcData } from '../engine/types';
+import type { Mob } from '../entities/Mob';
+import type { Player } from '../entities/Player';
+import type { QuestSystem } from '../systems/QuestSystem';
+
+const INK = '#2a1d17';
+
+export function drawMaplePlayer(
+  ctx: CanvasRenderingContext2D,
+  player: Player,
+  db: GameDatabase,
+  time: number
+): void {
+  const x = player.body.x;
+  const y = player.body.y;
+  const isDead = player.state === 'DEAD';
+  const isProne = player.state === 'PRONE';
+  const isClimb = player.state === 'CLIMB';
+  const isJump = player.state === 'JUMP';
+  const isWalk = player.state === 'WALK';
+  const isAttack = player.state === 'ATTACK' && Boolean(player.activeAttack);
+  const isHit = player.state === 'HIT';
+
+  const armorItem = player.equipment.armor ? db.items[player.equipment.armor] : null;
+  const hatItem = player.equipment.hat ? db.items[player.equipment.hat] : null;
+  const weaponItem = player.equipment.weapon ? db.items[player.equipment.weapon] : null;
+
+  const tunicColor = armorItem?.color ?? '#3b82f6';
+  const tunicShade =
+    player.equipment.armor === 'knight_plate'
+      ? '#991b1b'
+      : player.equipment.armor === 'iron_mail'
+        ? '#475569'
+        : '#1d4ed8';
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  // Soft ground shadow
+  ctx.fillStyle = 'rgba(20, 24, 38, 0.28)';
+  ctx.beginPath();
+  ctx.ellipse(0, 1, isProne ? 22 : 16, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Classic MapleStory carved gravestone when dead
+  if (isDead) {
+    ctx.fillStyle = '#94a3b8';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.roundRect(-18, -42, 36, 42, [16, 16, 3, 3]);
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner stone bevel & moss
+    ctx.fillStyle = '#cbd5e1';
+    ctx.beginPath();
+    ctx.roundRect(-14, -38, 28, 34, [13, 13, 2, 2]);
+    ctx.fill();
+    ctx.fillStyle = '#4ade80';
+    ctx.beginPath();
+    ctx.arc(-11, -6, 4, 0, Math.PI * 2);
+    ctx.arc(-6, -4, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#334155';
+    ctx.font = '900 11px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('R.I.P', 0, -19);
+    ctx.restore();
+    return;
+  }
+
+  // Flip horizontally to facing direction (except climb which is symmetric back-view)
+  const facing = player.body.facing;
+  const breathe = !isWalk && !isJump ? Math.sin(time * 3.5) * 1.1 : 0;
+  const walkCycle = isWalk ? player.animTime * 15 : 0;
+  const walkBob = isWalk ? Math.abs(Math.sin(walkCycle)) * 3.2 : 0;
+  const isBlinking = Math.sin(time * 0.9) > 0.975 && !isHit && !isAttack;
+
+  // 3-phase attack swing angle
+  let swingPhase = 0;
+  if (isAttack && player.activeAttack) {
+    swingPhase = Math.min(
+      1,
+      player.activeAttack.elapsedMs / player.activeAttack.skill.castDurationMs
+    );
+  }
+
+  ctx.save();
+  if (!isClimb) {
+    ctx.scale(facing, 1);
+  }
+
+  if (isProne) {
+    // Classic Maple Prone Pose
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    // Boots sticking back
+    ctx.beginPath();
+    ctx.roundRect(-24, -10, 12, 8, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // Horizontal torso
+    ctx.fillStyle = tunicColor;
+    ctx.beginPath();
+    ctx.roundRect(-16, -18, 28, 15, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    // Head looking forward
+    drawChibiHead(ctx, 13, -22, false, isBlinking, isHit, hatItem?.id ?? null, hatItem?.color ?? null, time);
+
+    // Weapon held low in front
+    if (weaponItem) {
+      ctx.save();
+      ctx.translate(14, -9);
+      ctx.rotate(Math.PI * 0.48);
+      drawEquippedWeapon(ctx, weaponItem.id, weaponItem.color);
+      ctx.restore();
+    }
+  } else {
+    const bodyY = -walkBob - breathe;
+
+    // 1. Fluttering Adventurer Cape (behind body)
+    if (!isClimb) {
+      const capeWave = Math.sin(time * 8 + (isWalk ? 2 : 0)) * (isWalk || isJump ? 5 : 2);
+      ctx.fillStyle = player.equipment.armor === 'knight_plate' ? '#fbbf24' : '#ef4444';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-6, -28 + bodyY);
+      ctx.quadraticCurveTo(-17 - capeWave * 0.5, -18 + bodyY, -16 - capeWave, -8 + bodyY);
+      ctx.lineTo(-4, -10 + bodyY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // 2. Back Arm
+    if (!isClimb) {
+      ctx.fillStyle = '#fed7aa';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.8;
+      const backArmAngle = isWalk ? -Math.sin(walkCycle) * 0.45 : isJump ? -0.7 : 0.15;
+      ctx.save();
+      ctx.translate(5, -24 + bodyY);
+      ctx.rotate(backArmAngle);
+      ctx.beginPath();
+      ctx.roundRect(-3, 0, 6, 12, 3);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 3. Articulated Legs + Maple Boots
+    const legSwing = isWalk ? Math.sin(walkCycle) * 6 : isClimb ? Math.sin(player.body.y * 0.18) * 4 : 0;
+    const jumpTuck = isJump ? -4 : 0;
+
+    // Back leg
+    ctx.fillStyle = '#334155';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    ctx.roundRect(-8 - legSwing * 0.6, -12 + jumpTuck, 7, 11, 3);
+    ctx.fill();
+    ctx.stroke();
+    // Back boot
+    ctx.fillStyle = '#78350f';
+    ctx.beginPath();
+    ctx.roundRect(-9 - legSwing * 0.6, -5 + jumpTuck, 10, 6, 3);
+    ctx.fill();
+    ctx.stroke();
+
+    // Front leg
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.roundRect(1 + legSwing * 0.6, -12 + (isJump ? -2 : 0), 7, 11, 3);
+    ctx.fill();
+    ctx.stroke();
+    // Front boot
+    ctx.fillStyle = '#92400e';
+    ctx.beginPath();
+    ctx.roundRect(0 + legSwing * 0.6, -5 + (isJump ? -2 : 0), 10, 6, 3);
+    ctx.fill();
+    ctx.stroke();
+
+    // 4. Torso (Cel-shaded tunic / armor with belt & collar)
+    ctx.fillStyle = tunicColor;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-11, -30 + bodyY, 22, 21, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    // Lower shading band on torso
+    ctx.fillStyle = tunicShade;
+    ctx.beginPath();
+    ctx.roundRect(-10, -17 + bodyY, 20, 7, [0, 0, 5, 5]);
+    ctx.fill();
+
+    // White collar & leather belt
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.moveTo(-5, -30 + bodyY);
+    ctx.lineTo(0, -25 + bodyY);
+    ctx.lineTo(5, -30 + bodyY);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(-10.5, -15 + bodyY, 21, 3.5);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(-2.5, -15.5 + bodyY, 5, 4.5);
+
+    // 5. Chibi Head (Large, expressive, 2-head proportion)
+    drawChibiHead(
+      ctx,
+      0,
+      -44 + bodyY,
+      isClimb,
+      isBlinking,
+      isHit,
+      hatItem?.id ?? null,
+      hatItem?.color ?? null,
+      time
+    );
+
+    // 6. Front Arm + Weapon
+    if (isClimb) {
+      const climbArm = Math.sin(player.body.y * 0.18) * 4;
+      ctx.fillStyle = '#fed7aa';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(-15, -30 + climbArm, 6, 12, 3);
+      ctx.roundRect(9, -30 - climbArm, 6, 12, 3);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      let armAngle = isWalk ? Math.sin(walkCycle) * 0.45 : isJump ? -0.9 : -0.15;
+      let weaponAngle = -0.35;
+      if (isAttack) {
+        if (swingPhase < 0.25) {
+          // Wind-up back
+          armAngle = -1.6;
+          weaponAngle = -1.1;
+        } else if (swingPhase < 0.65) {
+          // Crisp forward slash
+          const t = (swingPhase - 0.25) / 0.4;
+          armAngle = -1.6 + t * 2.75;
+          weaponAngle = -1.1 + t * 2.55;
+        } else {
+          // Follow-through hold
+          armAngle = 1.15;
+          weaponAngle = 1.45;
+        }
+      }
+
+      ctx.save();
+      ctx.translate(-3, -24 + bodyY);
+      ctx.rotate(armAngle);
+
+      // Sleeve + Hand
+      ctx.fillStyle = tunicColor;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(-3.5, -1, 7, 7, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fed7aa';
+      ctx.beginPath();
+      ctx.arc(0, 8, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Weapon in hand
+      if (weaponItem) {
+        ctx.save();
+        ctx.translate(1, 8);
+        ctx.rotate(weaponAngle - armAngle + 0.15);
+        drawEquippedWeapon(ctx, weaponItem.id, weaponItem.color);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+  }
+
+  ctx.restore(); // undo facing scale
+
+  // Classic MapleStory Player Nameplate
+  drawNameplate(ctx, player.name, '#ffffff', 0, 8);
+
+  ctx.restore();
+}
+
+function drawChibiHead(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  isBackView: boolean,
+  isBlinking: boolean,
+  isHit: boolean,
+  hatId: string | null,
+  hatColor: string | null,
+  time: number
+): void {
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  // Back hair silhouette
+  ctx.fillStyle = '#4a2e1b';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0, -1, 15.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  if (!isBackView) {
+    // Soft chibi face oval
+    ctx.fillStyle = '#ffe1c4';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(1.5, 1.5, 13.5, 12.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Rosy Maple cheeks
+    ctx.fillStyle = 'rgba(244, 114, 182, 0.42)';
+    ctx.beginPath();
+    ctx.ellipse(-3.5, 5.5, 2.8, 1.6, 0, 0, Math.PI * 2);
+    ctx.ellipse(9.5, 5.5, 2.8, 1.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Expressive Anime Eyes
+    if (isHit) {
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-4, 0);
+      ctx.lineTo(-1, 2);
+      ctx.lineTo(-4, 4);
+      ctx.moveTo(10, 0);
+      ctx.lineTo(7, 2);
+      ctx.lineTo(10, 4);
+      ctx.stroke();
+    } else if (isBlinking) {
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-4.5, 2);
+      ctx.lineTo(-0.5, 2);
+      ctx.moveTo(6.5, 2);
+      ctx.lineTo(10.5, 2);
+      ctx.stroke();
+    } else {
+      for (const ex of [-2.2, 8.2]) {
+        // Dark iris
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.ellipse(ex, 1.5, 2.7, 3.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Lower blue tint
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(ex, 3.1, 1.3, 0, Math.PI * 2);
+        ctx.fill();
+        // Crisp white anime highlight dot
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ex - 0.9, -0.2, 1.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Cute small smile
+    ctx.strokeStyle = '#9a5b42';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(3, 6.2, 2.2, 0.15, Math.PI - 0.15);
+    ctx.stroke();
+
+    // Spiky Maple front bangs
+    ctx.fillStyle = '#6b4226';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    ctx.moveTo(-13, -3);
+    ctx.quadraticCurveTo(-11, -15, 0, -16);
+    ctx.quadraticCurveTo(13, -15, 14.5, -3);
+    ctx.lineTo(10, -6.5);
+    ctx.lineTo(6.5, -1.5);
+    ctx.lineTo(2.5, -7);
+    ctx.lineTo(-2, -2);
+    ctx.lineTo(-6.5, -7.5);
+    ctx.lineTo(-10, -2.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Hair specular sheen
+    ctx.strokeStyle = 'rgba(255, 232, 200, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, -8, 8.5, Math.PI * 1.15, Math.PI * 1.78);
+    ctx.stroke();
+  } else {
+    // Back-view spiky hair
+    ctx.fillStyle = '#6b4226';
+    ctx.beginPath();
+    ctx.arc(0, 0, 14.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Headgear
+  if (hatId && hatColor) {
+    if (hatId === 'mushroom_cap') {
+      ctx.fillStyle = '#f97316';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, -11, 18.5, 11.5, 0, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fef3c7';
+      ctx.beginPath();
+      ctx.arc(-7, -16, 3.2, 0, Math.PI * 2);
+      ctx.arc(6, -17, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (hatId === 'bronze_helm') {
+      ctx.fillStyle = '#d97706';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, -7, 15.5, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Viking horns
+      ctx.fillStyle = '#fef3c7';
+      ctx.beginPath();
+      ctx.moveTo(-14, -10);
+      ctx.quadraticCurveTo(-22, -20, -14, -24);
+      ctx.lineTo(-10, -14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(14, -10);
+      ctx.quadraticCurveTo(22, -20, 14, -24);
+      ctx.lineTo(10, -14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      // Warrior Headband + fluttering tail ribbons!
+      const tailWave = Math.sin(time * 9) * 3;
+      ctx.fillStyle = hatColor;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-14, -8);
+      ctx.quadraticCurveTo(-22, -7 + tailWave, -25, -3 + tailWave);
+      ctx.lineTo(-22, -1 + tailWave);
+      ctx.lineTo(-13, -5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.roundRect(-14.5, -11, 29, 5.5, 2.5);
+      ctx.fill();
+      ctx.stroke();
+      // Metal forehead plate
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(-3.5, -10.2, 7, 4);
+    }
+  }
+
+  ctx.restore();
+}
+
+function drawEquippedWeapon(ctx: CanvasRenderingContext2D, weaponId: string, color: string): void {
+  const isMaple = weaponId === 'maple_sword';
+  const isGreat = weaponId === 'steel_claymore' || isMaple;
+  const bladeLen = isGreat ? 34 : 27;
+  const bladeW = isGreat ? 8 : 6;
+
+  ctx.save();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.8;
+
+  // Blade gradient
+  const grad = ctx.createLinearGradient(-bladeW / 2, -bladeLen, bladeW / 2, 0);
+  if (isMaple) {
+    grad.addColorStop(0, '#fef9c3');
+    grad.addColorStop(0.5, '#facc15');
+    grad.addColorStop(1, '#d97706');
+  } else if (weaponId === 'wooden_sword') {
+    grad.addColorStop(0, '#f59e0b');
+    grad.addColorStop(1, '#92400e');
+  } else {
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.55, color);
+    grad.addColorStop(1, '#475569');
+  }
+
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.moveTo(0, -bladeLen - 4);
+  ctx.lineTo(bladeW / 2, -bladeLen + 4);
+  ctx.lineTo(bladeW / 2, -3);
+  ctx.lineTo(-bladeW / 2, -3);
+  ctx.lineTo(-bladeW / 2, -bladeLen + 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Center ridge shine
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(0, -bladeLen + 2);
+  ctx.lineTo(0, -6);
+  ctx.stroke();
+
+  // Crossguard
+  ctx.fillStyle = isMaple ? '#ef4444' : '#d97706';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.7;
+  ctx.beginPath();
+  ctx.roundRect(-7, -4, 14, 4.2, 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Hilt & pommel
+  ctx.fillStyle = '#78350f';
+  ctx.fillRect(-2, 0, 4, 7);
+  ctx.strokeRect(-2, 0, 4, 7);
+  ctx.fillStyle = '#facc15';
+  ctx.beginPath();
+  ctx.arc(0, 8, 2.6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+export function drawMapleMob(ctx: CanvasRenderingContext2D, mob: Mob, time: number): void {
+  const x = mob.body.x;
+  const y = mob.body.y;
+  const w = mob.data.width;
+  const h = mob.data.height;
+  const isDying = !mob.isAlive;
+  const deathRatio = isDying ? Math.max(0, mob.deathAnimTimer / 0.45) : 1;
+  const isHurt = mob.isFlashing || mob.state === 'HIT' || isDying;
+
+  // Squash & Stretch
+  const hopBounce = mob.body.grounded ? Math.abs(Math.sin(mob.animTime * 6.5)) : 0;
+  let scaleX = mob.body.grounded ? 1 + (0.5 - hopBounce) * 0.08 : 0.92;
+  let scaleY = mob.body.grounded ? 1 - (0.5 - hopBounce) * 0.08 : 1.09;
+
+  if (mob.state === 'SLAM' && mob.slamTelegraph > 0) {
+    // Deep boss pre-jump squat!
+    scaleX = 1.22;
+    scaleY = 0.78;
+  }
+  if (isDying) {
+    scaleX = 1 + (1 - deathRatio) * 0.25;
+    scaleY = deathRatio;
+  }
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.globalAlpha = isDying ? deathRatio : 1;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  // Boss slam crimson warning ring on ground
+  if (mob.isAlive && mob.state === 'SLAM' && mob.slamTelegraph > 0 && mob.data.slamRadius) {
+    const pulse = 0.5 + 0.5 * Math.sin(time * 28);
+    ctx.fillStyle = `rgba(239, 68, 68, ${0.18 + pulse * 0.24})`;
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, mob.data.slamRadius, 15, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Ground shadow
+  ctx.fillStyle = 'rgba(20, 24, 38, 0.28)';
+  ctx.beginPath();
+  ctx.ellipse(0, 1, w * 0.46, mob.data.isBoss ? 10 : 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.scale(scaleX * mob.body.facing, scaleY);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = mob.data.isBoss ? 3 : 2.1;
+
+  if (mob.data.id === 'green_slime') {
+    // Classic Translucent Bouncy Green Slime
+    const grad = ctx.createRadialGradient(-4, -h * 0.72, 3, 0, -h * 0.45, w * 0.6);
+    if (mob.isFlashing) {
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(1, '#dcfce7');
+    } else {
+      grad.addColorStop(0, '#bbf7d0');
+      grad.addColorStop(0.45, '#4ade80');
+      grad.addColorStop(1, '#16a34a');
+    }
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.5, -2);
+    ctx.bezierCurveTo(-w * 0.54, -h * 0.95, w * 0.54, -h * 0.95, w * 0.5, -2);
+    ctx.quadraticCurveTo(0, 3, -w * 0.5, -2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Wobbling curl antenna on top
+    const curlX = Math.sin(time * 8 + mob.animTime) * 2.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -h * 0.84);
+    ctx.quadraticCurveTo(curlX + 4, -h * 1.15, curlX, -h * 1.08);
+    ctx.stroke();
+    ctx.fillStyle = '#4ade80';
+    ctx.beginPath();
+    ctx.arc(curlX, -h * 1.12, 3.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Specular jelly gloss highlight
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.beginPath();
+    ctx.ellipse(-w * 0.2, -h * 0.62, 4.5, 2.5, -0.45, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Expressive Slime Face
+    drawMobEyes(ctx, 5, -h * 0.42, isHurt, false, false);
+  } else if (mob.data.id === 'blue_snail') {
+    // Soft yellow-cream snail body
+    ctx.fillStyle = mob.isFlashing ? '#ffffff' : '#fef08a';
+    ctx.beginPath();
+    ctx.roundRect(-w * 0.46, -h * 0.42, w * 0.96, h * 0.42, 7);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cute eyestalks
+    ctx.beginPath();
+    ctx.moveTo(w * 0.28, -h * 0.36);
+    ctx.lineTo(w * 0.36, -h * 0.68);
+    ctx.moveTo(w * 0.4, -h * 0.34);
+    ctx.lineTo(w * 0.48, -h * 0.64);
+    ctx.stroke();
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(w * 0.36, -h * 0.7, 2.1, 0, Math.PI * 2);
+    ctx.arc(w * 0.48, -h * 0.66, 2.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Glossy spiral blue shell
+    const shellGrad = ctx.createRadialGradient(-6, -h * 0.8, 2, -4, -h * 0.6, h * 0.55);
+    shellGrad.addColorStop(0, mob.isFlashing ? '#ffffff' : '#93c5fd');
+    shellGrad.addColorStop(0.55, mob.isFlashing ? '#ffffff' : '#3b82f6');
+    shellGrad.addColorStop(1, '#1d4ed8');
+    ctx.fillStyle = shellGrad;
+    ctx.beginPath();
+    ctx.arc(-4, -h * 0.62, h * 0.52, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Spiral detail
+    ctx.strokeStyle = '#1e3a8a';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(-4, -h * 0.62, h * 0.28, 0.3, Math.PI * 1.75);
+    ctx.stroke();
+
+    // Gloss dot
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.beginPath();
+    ctx.arc(-8, -h * 0.82, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (
+    mob.data.id === 'orange_mushroom' ||
+    mob.data.id === 'horny_mushroom' ||
+    mob.data.id === 'mushmom'
+  ) {
+    const isBoss = Boolean(mob.data.isBoss);
+    const isHorny = mob.data.id === 'horny_mushroom';
+
+    // Chubby cream stem
+    ctx.fillStyle = mob.isFlashing ? '#ffffff' : '#fef3c7';
+    ctx.beginPath();
+    ctx.roundRect(-w * 0.34, -h * 0.5, w * 0.68, h * 0.5, [6, 6, 12, 12]);
+    ctx.fill();
+    ctx.stroke();
+
+    // Soft underside shadow beneath cap
+    ctx.fillStyle = 'rgba(180, 83, 9, 0.16)';
+    ctx.fillRect(-w * 0.31, -h * 0.5, w * 0.62, h * 0.11);
+
+    // Umbrella Mushroom Cap with Cel-Shading
+    const capGrad = ctx.createRadialGradient(-w * 0.12, -h * 0.84, 4, 0, -h * 0.62, w * 0.6);
+    if (mob.isFlashing) {
+      capGrad.addColorStop(0, '#ffffff');
+      capGrad.addColorStop(1, '#fed7aa');
+    } else if (isHorny) {
+      capGrad.addColorStop(0, '#a8a29e');
+      capGrad.addColorStop(0.55, '#57534e');
+      capGrad.addColorStop(1, '#292524');
+    } else {
+      capGrad.addColorStop(0, '#fdba74');
+      capGrad.addColorStop(0.5, '#f97316');
+      capGrad.addColorStop(1, '#c2410c');
+    }
+    ctx.fillStyle = capGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, -h * 0.5, w * 0.54, h * 0.48, 0, Math.PI, 0);
+    ctx.quadraticCurveTo(0, -h * 0.43, -w * 0.54, -h * 0.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Iconic Mushroom Cap Spots / Horns
+    if (isHorny) {
+      ctx.fillStyle = '#44403c';
+      for (const hx of [-w * 0.22, 0, w * 0.22]) {
+        ctx.beginPath();
+        ctx.moveTo(hx - 4, -h * 0.82);
+        ctx.lineTo(hx, -h * 1.05);
+        ctx.lineTo(hx + 4, -h * 0.82);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else {
+      ctx.fillStyle = '#ffedd5';
+      ctx.beginPath();
+      ctx.ellipse(-w * 0.22, -h * 0.72, w * 0.1, h * 0.08, -0.3, 0, Math.PI * 2);
+      ctx.ellipse(w * 0.19, -h * 0.74, w * 0.11, h * 0.08, 0.25, 0, Math.PI * 2);
+      ctx.ellipse(0, -h * 0.88, w * 0.08, h * 0.055, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Mushmom's Golden Boss Crown
+    if (isBoss) {
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-20, -h * 0.94);
+      ctx.lineTo(-14, -h * 1.15);
+      ctx.lineTo(-4, -h * 1.02);
+      ctx.lineTo(0, -h * 1.19);
+      ctx.lineTo(4, -h * 1.02);
+      ctx.lineTo(14, -h * 1.15);
+      ctx.lineTo(20, -h * 0.94);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Crown ruby
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(0, -h * 1.01, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Rosy cheeks + Eyes on stem
+    ctx.fillStyle = 'rgba(244, 114, 182, 0.4)';
+    ctx.beginPath();
+    ctx.ellipse(-w * 0.12, -h * 0.22, isBoss ? 6 : 3, isBoss ? 3.5 : 1.8, 0, 0, Math.PI * 2);
+    ctx.ellipse(w * 0.22, -h * 0.22, isBoss ? 6 : 3, isBoss ? 3.5 : 1.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    drawMobEyes(ctx, w * 0.06, -h * 0.3, isHurt, isHorny, isBoss);
+  } else {
+    // Classic Tree Stump
+    const grad = ctx.createLinearGradient(-w * 0.45, 0, w * 0.45, 0);
+    grad.addColorStop(0, mob.isFlashing ? '#ffffff' : '#b45309');
+    grad.addColorStop(0.5, mob.isFlashing ? '#ffffff' : '#92400e');
+    grad.addColorStop(1, '#78350f');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.48, 0);
+    ctx.lineTo(-w * 0.38, -h * 0.88);
+    ctx.lineTo(w * 0.38, -h * 0.88);
+    ctx.lineTo(w * 0.48, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Top wood cut ring
+    ctx.fillStyle = '#fde68a';
+    ctx.beginPath();
+    ctx.ellipse(0, -h * 0.88, w * 0.38, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Bark crack lines
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-10, -10);
+    ctx.lineTo(-8, -22);
+    ctx.moveTo(11, -6);
+    ctx.lineTo(9, -18);
+    ctx.stroke();
+
+    // Bouncing leafy twig on top
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    ctx.fillStyle = '#4ade80';
+    ctx.beginPath();
+    ctx.ellipse(9, -h * 1.02, 10, 5.5, -0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    drawMobEyes(ctx, 4, -h * 0.48, isHurt, true, false);
+  }
+
+  ctx.restore(); // undo squash/facing
+
+  // Mob HP bar (only when alive and damaged/aggro, non-boss)
+  if (mob.isAlive && !mob.data.isBoss && (mob.hp < mob.data.maxHp || mob.state === 'AGGRO')) {
+    const barW = 46;
+    const barH = 6;
+    const ratio = mob.hp / mob.data.maxHp;
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.roundRect(-barW / 2 - 1.5, -h - 20, barW + 3, barH + 3, 3);
+    ctx.fill();
+    ctx.fillStyle = '#22c55e';
+    ctx.fillRect(-barW / 2, -h - 18.5, barW * ratio, barH);
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.fillRect(-barW / 2, -h - 18.5, barW * ratio, 2);
+  }
+
+  // Nameplate
+  if (mob.isAlive) {
+    const tag = mob.data.isBoss
+      ? `★ BOSS Lv.${mob.data.level} ${mob.data.name}`
+      : `Lv.${mob.data.level} ${mob.data.name}`;
+    drawNameplate(ctx, tag, mob.data.isBoss ? '#fde047' : '#f8fafc', 0, 8);
+  }
+
+  ctx.restore();
+}
+
+function drawMobEyes(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  isHurt: boolean,
+  isFierce: boolean,
+  isBoss: boolean
+): void {
+  const spread = isBoss ? 12 : 5.5;
+  const r = isBoss ? 4.5 : 2.5;
+  if (isHurt) {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = isBoss ? 3 : 2;
+    ctx.beginPath();
+    ctx.moveTo(cx - spread - 3, cy - 3);
+    ctx.lineTo(cx - spread + 2, cy);
+    ctx.lineTo(cx - spread - 3, cy + 3);
+    ctx.moveTo(cx + spread + 3, cy - 3);
+    ctx.lineTo(cx + spread - 2, cy);
+    ctx.lineTo(cx + spread + 3, cy + 3);
+    ctx.stroke();
+    return;
+  }
+
+  for (const ex of [cx - spread, cx + spread]) {
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.ellipse(ex, cy, r, r * 1.25, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(ex - r * 0.35, cy - r * 0.4, r * 0.42, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (isFierce) {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx - spread - 4, cy - 5);
+    ctx.lineTo(cx - spread + 3, cy - 2);
+    ctx.moveTo(cx + spread + 4, cy - 5);
+    ctx.lineTo(cx + spread - 3, cy - 2);
+    ctx.stroke();
+  }
+}
+
+export function drawMapleNpc(
+  ctx: CanvasRenderingContext2D,
+  npc: NpcData,
+  player: Player,
+  quests: QuestSystem,
+  time: number
+): void {
+  const bob = Math.sin(time * 2.8 + npc.x * 0.01) * 1.3;
+  const isNear = Math.hypot(player.body.x - npc.x, player.body.y - npc.y) <= 78;
+  const isBlinking = Math.sin(time * 0.8 + npc.x) > 0.975;
+
+  ctx.save();
+  ctx.translate(npc.x, npc.y);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  // Shadow
+  ctx.fillStyle = 'rgba(20, 24, 38, 0.25)';
+  ctx.beginPath();
+  ctx.ellipse(0, 1, 16, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Boots
+  ctx.fillStyle = '#5c3a21';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.9;
+  ctx.beginPath();
+  ctx.roundRect(-10, -6, 8, 6, 3);
+  ctx.roundRect(2, -6, 8, 6, 3);
+  ctx.fill();
+  ctx.stroke();
+
+  // Tunic / Robe
+  ctx.fillStyle = npc.color;
+  ctx.beginPath();
+  ctx.roundRect(-13, -32 + bob, 26, 27, 7);
+  ctx.fill();
+  ctx.stroke();
+
+  // Apron for Shopkeeper or Gold Sash for Elder
+  if (npc.role === 'shop') {
+    ctx.fillStyle = '#fef3c7';
+    ctx.fillRect(-8, -26 + bob, 16, 18);
+    ctx.strokeRect(-8, -26 + bob, 16, 18);
+  } else {
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(-12, -16 + bob, 24, 4);
+  }
+
+  // Head
+  ctx.fillStyle = '#ffe1c4';
+  ctx.beginPath();
+  ctx.ellipse(0, -45 + bob, 13.5, 12.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Elder white mustache/beard for Chief Stan
+  if (npc.role === 'quest') {
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.ellipse(0, -35 + bob, 9, 5, 0, 0, Math.PI);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Eyes
+  if (isBlinking) {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-6, -45 + bob);
+    ctx.lineTo(-2, -45 + bob);
+    ctx.moveTo(2, -45 + bob);
+    ctx.lineTo(6, -45 + bob);
+    ctx.stroke();
+  } else {
+    for (const ex of [-4.5, 4.5]) {
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.ellipse(ex, -45 + bob, 2.3, 3.1, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(ex - 0.8, -46.2 + bob, 1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Hat
+  ctx.fillStyle = npc.hatColor;
+  ctx.beginPath();
+  ctx.ellipse(0, -54 + bob, 16, 9, 0, Math.PI, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Overhead Quest Lightbulb / Book / Shop Sign
+  const marker = npc.role === 'quest' ? quests.getNpcQuestMarker(npc.id, player) : null;
+  const bounce = Math.sin(time * 5.5) * 3;
+  if (marker === 'ready' || marker === 'available') {
+    ctx.fillStyle = marker === 'ready' ? '#22c55e' : '#facc15';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, -79 + bounce, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#1e293b';
+    ctx.font = '900 16px "Trebuchet MS", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(marker === 'ready' ? '?' : '!', 0, -73 + bounce);
+  } else if (npc.role === 'shop') {
+    ctx.fillStyle = '#38bdf8';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.roundRect(-24, -88 + bounce * 0.5, 48, 18, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '900 10px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('SHOP', 0, -76 + bounce * 0.5);
+  }
+
+  // Interact prompt
+  if (isNear) {
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+    ctx.beginPath();
+    ctx.roundRect(-44, -112, 88, 19, 9);
+    ctx.fill();
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.fillStyle = '#fef08a';
+    ctx.font = 'bold 10px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('[E / ↑] Talk', 0, -99.5);
+  }
+
+  // Classic yellow Maple NPC Nameplate + Title
+  drawNameplate(ctx, npc.name, '#fde047', 0, 8);
+  drawNameplate(ctx, `<${npc.title}>`, '#bae6fd', 0, 24);
+
+  ctx.restore();
+}
+
+export function drawNameplate(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  color: string,
+  x: number,
+  y: number
+): void {
+  ctx.font = 'bold 11px "Segoe UI", sans-serif';
+  ctx.textAlign = 'center';
+  const tw = ctx.measureText(text).width;
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+  ctx.beginPath();
+  ctx.roundRect(x - tw / 2 - 5, y, tw + 10, 15, 3);
+  ctx.fill();
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y + 11.2);
+}

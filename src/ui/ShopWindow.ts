@@ -1,5 +1,6 @@
 import type { GameDatabase, ItemData, NpcData } from '../engine/types';
 import type { Player } from '../entities/Player';
+import { getItemIconDataUrl } from '../render/ItemIconRenderer';
 import type { AudioSystem } from '../systems/AudioSystem';
 
 type ShopTab = 'buy' | 'sell';
@@ -172,9 +173,10 @@ export class ShopWindow {
   private renderBuyRow(item: ItemData): string {
     const price = item.price ?? 0;
     const canAfford = this.player.mesos >= price;
+    const iconUrl = getItemIconDataUrl(item);
     return `
       <div class="item-row">
-        <span class="item-swatch" style="background:${item.color}"></span>
+        <span class="item-icon-box"><img src="${iconUrl}" alt="${item.name}" /></span>
         <div class="item-meta">
           <div class="item-name">${item.name}</div>
           <div class="item-desc">${this.formatSummary(item)}</div>
@@ -186,9 +188,10 @@ export class ShopWindow {
 
   private renderSellRow(item: ItemData, qty: number): string {
     const sellPrice = this.getSellPrice(item);
+    const iconUrl = getItemIconDataUrl(item);
     return `
       <div class="item-row">
-        <span class="item-swatch" style="background:${item.color}"></span>
+        <span class="item-icon-box"><img src="${iconUrl}" alt="${item.name}" /></span>
         <div class="item-meta">
           <div class="item-name">${item.name} <span class="item-qty">x${qty}</span></div>
           <div class="item-desc">Sell for ${sellPrice} Mesos each</div>

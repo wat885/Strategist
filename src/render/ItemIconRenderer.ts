@@ -1,0 +1,296 @@
+import type { ItemData } from '../engine/types';
+
+const OUTLINE = '#2a1d17';
+const dataUrlCache = new Map<string, string>();
+const canvasCache = new Map<string, HTMLCanvasElement>();
+
+export function getItemIconCanvas(item: ItemData): HTMLCanvasElement {
+  const existing = canvasCache.get(item.id);
+  if (existing) return existing;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 32;
+  canvas.height = 32;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    drawItemIcon(ctx, item);
+  }
+  canvasCache.set(item.id, canvas);
+  return canvas;
+}
+
+export function getItemIconDataUrl(item: ItemData): string {
+  const existing = dataUrlCache.get(item.id);
+  if (existing) return existing;
+  const url = getItemIconCanvas(item).toDataURL('image/png');
+  dataUrlCache.set(item.id, url);
+  return url;
+}
+
+function drawItemIcon(ctx: CanvasRenderingContext2D, item: ItemData): void {
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  if (item.type === 'consumable') {
+    // Classic round Maple potion bottle with glass highlight & wooden cork
+    const liquid = item.color;
+    // Cork
+    ctx.fillStyle = '#c2813c';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.8;
+    ctx.fillRect(12.5, 4, 7, 5);
+    ctx.strokeRect(12.5, 4, 7, 5);
+
+    // Bottle neck
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(11.5, 8.5, 9, 4);
+    ctx.strokeRect(11.5, 8.5, 9, 4);
+
+    // Glass flask body
+    ctx.fillStyle = liquid;
+    ctx.beginPath();
+    ctx.arc(16, 20.5, 9.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner lower shading
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.beginPath();
+    ctx.arc(16, 21.5, 8, 0.2, Math.PI - 0.2);
+    ctx.fill();
+
+    // Crisp white glass specular shine
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath();
+    ctx.ellipse(12.3, 17.5, 2.3, 3.8, -0.45, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (item.slot === 'weapon') {
+    // Diagonal sword icon
+    ctx.translate(16, 16);
+    ctx.rotate(Math.PI * 0.25);
+
+    const isMaple = item.id === 'maple_sword';
+    const isGreat = item.id === 'steel_claymore' || isMaple;
+    const bladeW = isGreat ? 7 : 5.5;
+
+    // Blade
+    const grad = ctx.createLinearGradient(-bladeW / 2, -14, bladeW / 2, 4);
+    if (isMaple) {
+      grad.addColorStop(0, '#fef08a');
+      grad.addColorStop(0.5, '#f59e0b');
+      grad.addColorStop(1, '#d97706');
+    } else if (item.id === 'wooden_sword') {
+      grad.addColorStop(0, '#f59e0b');
+      grad.addColorStop(1, '#92400e');
+    } else {
+      grad.addColorStop(0, '#f8fafc');
+      grad.addColorStop(0.55, item.color);
+      grad.addColorStop(1, '#475569');
+    }
+
+    ctx.fillStyle = grad;
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(0, -14.5);
+    ctx.lineTo(bladeW / 2, -9.5);
+    ctx.lineTo(bladeW / 2, 4);
+    ctx.lineTo(-bladeW / 2, 4);
+    ctx.lineTo(-bladeW / 2, -9.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Blade center shine
+    ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(0, -11);
+    ctx.lineTo(0, 2);
+    ctx.stroke();
+
+    // Crossguard
+    ctx.fillStyle = isMaple ? '#ef4444' : '#d97706';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(-7, 3, 14, 3.8, 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Grip & Pommel
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(-2, 6.8, 4, 6);
+    ctx.strokeRect(-2, 6.8, 4, 6);
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(0, 13.5, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  } else if (item.slot === 'armor') {
+    // Classic Maple tunic / armor plate
+    ctx.fillStyle = item.color;
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(10, 6);
+    ctx.lineTo(22, 6);
+    ctx.lineTo(27, 12);
+    ctx.lineTo(23, 16);
+    ctx.lineTo(22, 26);
+    ctx.lineTo(10, 26);
+    ctx.lineTo(9, 16);
+    ctx.lineTo(5, 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Collar V
+    ctx.fillStyle = '#fef3c7';
+    ctx.beginPath();
+    ctx.moveTo(12, 6);
+    ctx.lineTo(16, 11);
+    ctx.lineTo(20, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Belt
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(10, 19, 12, 3.5);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(14.5, 18.5, 3, 4.5);
+  } else if (item.slot === 'hat') {
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.8;
+    if (item.id === 'mushroom_cap') {
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.ellipse(16, 20, 12, 10, 0, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fef3c7';
+      ctx.beginPath();
+      ctx.arc(11, 15, 2.5, 0, Math.PI * 2);
+      ctx.arc(20, 14, 3, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (item.id === 'bronze_helm') {
+      ctx.fillStyle = '#d97706';
+      ctx.beginPath();
+      ctx.arc(16, 21, 9.5, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Viking horns
+      ctx.fillStyle = '#fef3c7';
+      ctx.beginPath();
+      ctx.moveTo(7, 17);
+      ctx.quadraticCurveTo(3, 10, 8, 7);
+      ctx.lineTo(10, 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(25, 17);
+      ctx.quadraticCurveTo(29, 10, 24, 7);
+      ctx.lineTo(22, 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      // Warrior red headband with fluttering ribbon
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.roundRect(5, 12, 22, 7, 3);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(14, 13.5, 4, 4);
+    }
+  } else if (item.id === 'snail_shell') {
+    ctx.fillStyle = '#60a5fa';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(16, 17, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#1e3a8a';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(16, 17, 6, 0.4, Math.PI * 1.8);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.beginPath();
+    ctx.arc(12, 13, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (item.id === 'slime_bubble') {
+    ctx.fillStyle = '#4ade80';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(16, 6);
+    ctx.bezierCurveTo(25, 14, 26, 25, 16, 26);
+    ctx.bezierCurveTo(6, 25, 7, 14, 16, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.beginPath();
+    ctx.ellipse(12.5, 16.5, 2, 3.5, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (item.id === 'orange_mushroom_cap' || item.id === 'horny_mushroom_cap') {
+    ctx.fillStyle = item.color;
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.ellipse(16, 22, 12, 11, 0, Math.PI, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fef3c7';
+    ctx.beginPath();
+    ctx.arc(12, 16, 2.3, 0, Math.PI * 2);
+    ctx.arc(20, 15, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (item.id === 'stump_firewood') {
+    ctx.fillStyle = '#92400e';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.8;
+    ctx.translate(16, 16);
+    ctx.rotate(-0.45);
+    ctx.beginPath();
+    ctx.roundRect(-11, -4, 22, 8, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#4ade80';
+    ctx.beginPath();
+    ctx.ellipse(5, -7, 5, 3, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  } else if (item.id === 'mushmom_spore') {
+    ctx.fillStyle = '#f472b6';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(16, 16, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(16, 16, 4, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    // Meso coin fallback
+    ctx.fillStyle = '#facc15';
+    ctx.strokeStyle = '#92400e';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(16, 16, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}

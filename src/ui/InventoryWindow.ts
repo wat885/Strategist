@@ -1,5 +1,6 @@
 import type { EquipSlot, GameDatabase, ItemData } from '../engine/types';
 import type { Player } from '../entities/Player';
+import { getItemIconDataUrl } from '../render/ItemIconRenderer';
 
 type InvTab = 'equip' | 'consumable' | 'etc';
 
@@ -144,10 +145,11 @@ export class InventoryWindow {
         </div>
       `;
     }
+    const iconUrl = getItemIconDataUrl(item);
     return `
       <button class="equip-slot" data-action="unequip" data-slot="${slot}" title="Click to unequip ${item.name}">
         <span class="equip-slot-label">${label}</span>
-        <span class="equip-dot" style="background:${item.color}"></span>
+        <img class="equip-icon" src="${iconUrl}" alt="${item.name}" />
         <span class="equip-slot-name">${item.name}</span>
       </button>
     `;
@@ -155,6 +157,7 @@ export class InventoryWindow {
 
   private renderItemRow(item: ItemData, qty: number): string {
     const statLine = this.formatStats(item);
+    const iconUrl = getItemIconDataUrl(item);
     const actionBtn =
       item.type === 'equip'
         ? `<button class="mini-btn" data-action="equip" data-item="${item.id}">Equip</button>`
@@ -164,7 +167,7 @@ export class InventoryWindow {
 
     return `
       <div class="item-row">
-        <span class="item-swatch" style="background:${item.color}"></span>
+        <span class="item-icon-box"><img src="${iconUrl}" alt="${item.name}" /></span>
         <div class="item-meta">
           <div class="item-name">${item.name} <span class="item-qty">x${qty}</span></div>
           <div class="item-desc">${statLine}</div>

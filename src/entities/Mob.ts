@@ -24,6 +24,7 @@ export class Mob {
   private aggroTimer = 0;
   private respawnTimer = 0;
   private hitFlashTimer = 0;
+  public deathAnimTimer = 0;
   private jumpTimer = 0;
   private slamCooldownTimer = 3.0;
   private slamJumped = false;
@@ -48,6 +49,10 @@ export class Mob {
     return this.state !== 'DEAD';
   }
 
+  public get isVisible(): boolean {
+    return this.state !== 'DEAD' || this.deathAnimTimer > 0;
+  }
+
   public get isFlashing(): boolean {
     return this.hitFlashTimer > 0;
   }
@@ -62,6 +67,7 @@ export class Mob {
     if (this.hp <= 0) {
       this.state = 'DEAD';
       this.respawnTimer = this.data.respawnMs / 1000;
+      this.deathAnimTimer = 0.45;
       this.body.vx = 0;
       this.slamTelegraph = 0;
       return true; // Killed
@@ -98,6 +104,9 @@ export class Mob {
     }
 
     if (this.state === 'DEAD') {
+      if (this.deathAnimTimer > 0) {
+        this.deathAnimTimer = Math.max(0, this.deathAnimTimer - dt);
+      }
       this.respawnTimer -= dt;
       if (this.respawnTimer <= 0) {
         this.respawn(map);
