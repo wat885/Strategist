@@ -40,16 +40,23 @@ export interface MobSpawnData {
   footholdId: number;
 }
 
+export type MapTheme =
+  | 'henesys_field'
+  | 'henesys_town'
+  | 'ellinia_forest'
+  | 'mushmom_sanctuary';
+
 export interface MapData {
   id: string;
   name: string;
-  theme: 'henesys_field' | 'henesys_town';
+  theme: MapTheme;
   bounds: { width: number; height: number };
   defaultSpawn: { x: number; y: number };
   footholds: FootholdData[];
   ladders: LadderData[];
   portals: PortalData[];
   spawns: MobSpawnData[];
+  npcIds?: string[];
 }
 
 export interface MapsFile {
@@ -81,6 +88,12 @@ export interface MobData {
   color: string;
   outlineColor: string;
   drops: DropTableEntry[];
+  isBoss?: boolean;
+  canJump?: boolean;
+  jumpIntervalMs?: number;
+  slamCooldownMs?: number;
+  slamRadius?: number;
+  slamDamage?: number;
 }
 
 export interface SkillHitbox {
@@ -90,33 +103,97 @@ export interface SkillHitbox {
   height: number;
 }
 
+export type SkillKind = 'attack' | 'aoe' | 'buff' | 'dash';
+
 export interface SkillData {
   id: string;
   name: string;
+  kind: SkillKind;
+  hotkey: string;
+  description: string;
+  maxLevel: number;
+  defaultLevel: number;
   mpCost: number;
+  mpCostPerLevel?: number;
   cooldownMs: number;
   castDurationMs: number;
   hitFrameMs: number;
   damageMultiplier: number;
+  damagePerLevel?: number;
   maxTargets: number;
   hitbox: SkillHitbox;
   vfxColor: string;
+  centered?: boolean;
+  buffDurationMs?: number;
+  buffDurationPerLevelMs?: number;
+  buffDefBonus?: number;
+  buffDamageReduction?: number;
+  dashDistance?: number;
+}
+
+export type EquipSlot = 'weapon' | 'armor' | 'hat';
+
+export interface ItemStats {
+  watk?: number;
+  def?: number;
+  str?: number;
+  dex?: number;
+  int?: number;
+  luk?: number;
+  maxHp?: number;
+  maxMp?: number;
 }
 
 export interface ItemData {
   id: string;
   name: string;
   type: 'consumable' | 'equip' | 'etc' | 'meso';
+  slot?: EquipSlot;
+  price?: number;
+  description?: string;
   hpRestore?: number;
   mpRestore?: number;
-  stats?: {
-    watk?: number;
-    str?: number;
-    dex?: number;
-    int?: number;
-    luk?: number;
-  };
+  stats?: ItemStats;
   color: string;
+}
+
+export interface NpcData {
+  id: string;
+  name: string;
+  title: string;
+  role: 'shop' | 'quest';
+  mapId: string;
+  x: number;
+  y: number;
+  color: string;
+  hatColor: string;
+  greeting: string;
+  shopItems?: string[];
+  questIds?: string[];
+}
+
+export interface QuestObjective {
+  type: 'kill' | 'collect';
+  targetId: string;
+  required: number;
+  label: string;
+}
+
+export interface QuestReward {
+  exp: number;
+  mesos: number;
+  items?: { itemId: string; quantity: number }[];
+}
+
+export interface QuestData {
+  id: string;
+  title: string;
+  description: string;
+  npcId: string;
+  minLevel: number;
+  prereqQuestId?: string;
+  objectives: QuestObjective[];
+  rewards: QuestReward;
 }
 
 export interface GameDatabase {
@@ -124,6 +201,8 @@ export interface GameDatabase {
   mobs: Record<string, MobData>;
   skills: Record<string, SkillData>;
   items: Record<string, ItemData>;
+  npcs: Record<string, NpcData>;
+  quests: Record<string, QuestData>;
 }
 
 export type Facing = 1 | -1;

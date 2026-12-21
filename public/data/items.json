@@ -3,39 +3,228 @@
     "id": "red_potion",
     "name": "Red Potion",
     "type": "consumable",
-    "hpRestore": 50,
+    "price": 30,
+    "description": "Restores 60 HP.",
+    "hpRestore": 60,
     "mpRestore": 0,
     "color": "#ef4444"
+  },
+  "orange_potion": {
+    "id": "orange_potion",
+    "name": "Orange Potion",
+    "type": "consumable",
+    "price": 90,
+    "description": "Restores 160 HP.",
+    "hpRestore": 160,
+    "mpRestore": 0,
+    "color": "#f97316"
   },
   "blue_potion": {
     "id": "blue_potion",
     "name": "Blue Potion",
     "type": "consumable",
+    "price": 35,
+    "description": "Restores 50 MP.",
     "hpRestore": 0,
-    "mpRestore": 40,
+    "mpRestore": 50,
     "color": "#3b82f6"
   },
-  "slime_bubble": {
-    "id": "slime_bubble",
-    "name": "Squishy Liquid",
-    "type": "etc",
-    "color": "#86efac"
+  "mana_elixir": {
+    "id": "mana_elixir",
+    "name": "Mana Elixir",
+    "type": "consumable",
+    "price": 110,
+    "description": "Restores 140 MP.",
+    "hpRestore": 0,
+    "mpRestore": 140,
+    "color": "#06b6d4"
   },
   "snail_shell": {
     "id": "snail_shell",
     "name": "Blue Snail Shell",
     "type": "etc",
+    "price": 14,
+    "description": "A glossy blue shell dropped by Blue Snails.",
     "color": "#93c5fd"
+  },
+  "slime_bubble": {
+    "id": "slime_bubble",
+    "name": "Squishy Liquid",
+    "type": "etc",
+    "price": 22,
+    "description": "Bouncy green gel from a Slime.",
+    "color": "#86efac"
+  },
+  "orange_mushroom_cap": {
+    "id": "orange_mushroom_cap",
+    "name": "Orange Mushroom Cap",
+    "type": "etc",
+    "price": 38,
+    "description": "A spotted orange cap from an Orange Mushroom.",
+    "color": "#fb923c"
+  },
+  "stump_firewood": {
+    "id": "stump_firewood",
+    "name": "Tree Branch",
+    "type": "etc",
+    "price": 46,
+    "description": "Sturdy firewood dropped by a Stump.",
+    "color": "#b45309"
+  },
+  "horny_mushroom_cap": {
+    "id": "horny_mushroom_cap",
+    "name": "Horny Mushroom Cap",
+    "type": "etc",
+    "price": 62,
+    "description": "Spiky dark cap from a Horny Mushroom.",
+    "color": "#a8a29e"
+  },
+  "mushmom_spore": {
+    "id": "mushmom_spore",
+    "name": "Mushmom Spore",
+    "type": "etc",
+    "price": 320,
+    "description": "A luminous rare spore from the giant Mushmom.",
+    "color": "#f472b6"
   },
   "wooden_sword": {
     "id": "wooden_sword",
     "name": "Wooden Sword",
     "type": "equip",
+    "slot": "weapon",
+    "price": 60,
+    "description": "A trusty beginner blade carved from oak.",
     "stats": {
       "watk": 18,
       "str": 2
     },
     "color": "#d97706"
+  },
+  "iron_gladius": {
+    "id": "iron_gladius",
+    "name": "Iron Gladius",
+    "type": "equip",
+    "slot": "weapon",
+    "price": 280,
+    "description": "A balanced short sword forged in Henesys.",
+    "stats": {
+      "watk": 32,
+      "str": 5
+    },
+    "color": "#94a3b8"
+  },
+  "steel_claymore": {
+    "id": "steel_claymore",
+    "name": "Steel Claymore",
+    "type": "equip",
+    "slot": "weapon",
+    "price": 720,
+    "description": "Heavy two-handed blade favored by seasoned Warriors.",
+    "stats": {
+      "watk": 48,
+      "str": 9,
+      "dex": 3
+    },
+    "color": "#38bdf8"
+  },
+  "maple_sword": {
+    "id": "maple_sword",
+    "name": "Maple Sword",
+    "type": "equip",
+    "slot": "weapon",
+    "price": 1800,
+    "description": "Legendary golden blade imbued with Maple spirit.",
+    "stats": {
+      "watk": 68,
+      "str": 14,
+      "dex": 6,
+      "maxHp": 60
+    },
+    "color": "#facc15"
+  },
+  "adventurer_tunic": {
+    "id": "adventurer_tunic",
+    "name": "Adventurer Tunic",
+    "type": "equip",
+    "slot": "armor",
+    "price": 80,
+    "description": "Classic blue cloth tunic for novice explorers.",
+    "stats": {
+      "def": 4,
+      "maxHp": 20
+    },
+    "color": "#3b82f6"
+  },
+  "iron_mail": {
+    "id": "iron_mail",
+    "name": "Iron Chainmail",
+    "type": "equip",
+    "slot": "armor",
+    "price": 340,
+    "description": "Reinforced iron links that soften monster blows.",
+    "stats": {
+      "def": 12,
+      "str": 3,
+      "maxHp": 65
+    },
+    "color": "#64748b"
+  },
+  "knight_plate": {
+    "id": "knight_plate",
+    "name": "Crimson Knight Plate",
+    "type": "equip",
+    "slot": "armor",
+    "price": 920,
+    "description": "Ornate crimson plate forged for boss hunters.",
+    "stats": {
+      "def": 24,
+      "str": 7,
+      "maxHp": 130
+    },
+    "color": "#dc2626"
+  },
+  "red_headband": {
+    "id": "red_headband",
+    "name": "Warrior Headband",
+    "type": "equip",
+    "slot": "hat",
+    "price": 50,
+    "description": "A fiery red cloth band for focus.",
+    "stats": {
+      "def": 2,
+      "str": 1
+    },
+    "color": "#ef4444"
+  },
+  "bronze_helm": {
+    "id": "bronze_helm",
+    "name": "Bronze Viking Helm",
+    "type": "equip",
+    "slot": "hat",
+    "price": 310,
+    "description": "Sturdy bronze helmet with classic horns.",
+    "stats": {
+      "def": 9,
+      "str": 4,
+      "maxHp": 40
+    },
+    "color": "#d97706"
+  },
+  "mushroom_cap": {
+    "id": "mushroom_cap",
+    "name": "Mushmom Crown Cap",
+    "type": "equip",
+    "slot": "hat",
+    "price": 1200,
+    "description": "Trophy cap blessed with Mushmom's vitality.",
+    "stats": {
+      "def": 16,
+      "str": 6,
+      "luk": 6,
+      "maxHp": 90,
+      "maxMp": 40
+    },
+    "color": "#f97316"
   },
   "meso": {
     "id": "meso",

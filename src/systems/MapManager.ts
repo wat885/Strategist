@@ -1,21 +1,25 @@
-import type { GameDatabase, MapData } from '../engine/types';
+import type { GameDatabase, MapData, NpcData } from '../engine/types';
 import type { FloatingTextManager } from '../entities/FloatingText';
 import { LootDrop } from '../entities/LootDrop';
 import { Mob } from '../entities/Mob';
 import type { Player } from '../entities/Player';
 import { FootholdMap } from '../physics/FootholdMap';
+import type { AudioSystem } from './AudioSystem';
 
 export class MapManager {
   private readonly db: GameDatabase;
+  private readonly audio?: AudioSystem;
 
   public currentMapData!: MapData;
   public footholdMap!: FootholdMap;
   public mobs: Mob[] = [];
   public lootDrops: LootDrop[] = [];
+  public npcs: NpcData[] = [];
   public mapBannerTimer = 0;
 
-  constructor(db: GameDatabase) {
+  constructor(db: GameDatabase, audio?: AudioSystem) {
     this.db = db;
+    this.audio = audio;
   }
 
   public loadMap(mapId: string, player: Player, targetPortalId?: string): void {
@@ -28,7 +32,11 @@ export class MapManager {
     this.footholdMap = new FootholdMap(mapData);
     this.lootDrops = [];
     this.mobs = [];
+    this.npcs = (mapData.npcIds ?? [])
+      .map((id) => this.db.npcs[id])
+      .filter((npc): npc is NpcData => Boolean(npc));
     this.mapBannerTimer = 2.6;
+    this.audio?.setTheme(mapData.theme);
 
     // Spawn mobs from WZ map data
     for (const spawn of mapData.spawns) {
@@ -52,6 +60,28 @@ export class MapManager {
     if (player.isAlive) {
       player.state = player.body.grounded ? 'IDLE' : 'JUMP';
     }
+  }
+
+  public findNearbyNpc(x: number, y: number, radius = 78): NpcData | null {
+    let best: NpcData | null = null;
+    let bestDist = radius;
+    for (const npc of this.npcs) {
+      const dist = Math.hypot(npc.x - x, npc.y - y);
+      if (dist <= bestDist) {
+        bestDist = dist;
+        best = npc;
+      }
+    }
+    return best;
+  }
+
+  public getActiveBoss(): Mob | null {
+    for (const mob of this.mobs) {
+      if (mob.data.isBoss && mob.isAlive) {
+        return mob;
+      }
+    }
+    return null;
   }
 
   public spawnMobLoot(mob: Mob): void {
@@ -81,7 +111,7 @@ export class MapManager {
   public tryPickupLoot(player: Player): boolean {
     if (!player.isAlive) return false;
     let closest: LootDrop | null = null;
-    let closestDist = 66;
+    let closestDist = 72;
 
     for (const drop of this.lootDrops) {
       if (drop.collected || drop.pickingUp || !drop.body.grounded) continue;
@@ -101,7 +131,12 @@ export class MapManager {
     return false;
   }
 
-  public update(player: Player, floatingText: FloatingTextManager, dt: number): void {
+  public update(
+    player: Player,
+    floatingText: FloatingTextManager,
+    dt: number,
+    onItemPickedUp?: () => void
+  ): void {
     if (this.mapBannerTimer > 0) {
       this.mapBannerTimer = Math.max(0, this.mapBannerTimer - dt);
     }
@@ -115,11 +150,13 @@ export class MapManager {
       const granted = drop.update(this.footholdMap, dt, player.body.x, player.body.y);
       if (granted) {
         player.addItem(drop.item.id, drop.quantity);
+        this.audio?.play('pickup');
         const label =
           drop.item.id === 'meso'
             ? `+${drop.quantity} Mesos`
             : `+${drop.quantity} ${drop.item.name}`;
         floatingText.spawn(player.body.x, player.body.y - 52, label, 'pickup', 1.0);
+        onItemPickedUp?.();
       }
       if (drop.collected) {
         this.lootDrops.splice(i, 1);

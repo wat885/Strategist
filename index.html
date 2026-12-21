@@ -3,25 +3,30 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MapleStory Classic Prototype (v62–v83)</title>
+    <title>MapleStory Classic RPG (v62–v83)</title>
   </head>
   <body>
     <div id="game-shell">
       <div id="canvas-wrapper">
         <canvas id="game-canvas" width="1024" height="640"></canvas>
-        <div id="stat-window" class="classic-window hidden" role="dialog" aria-label="Character Stats"></div>
+        <div id="stat-window" class="classic-window pos-right hidden" role="dialog" aria-label="Character Stats"></div>
+        <div id="inventory-window" class="classic-window pos-inv hidden" role="dialog" aria-label="Inventory"></div>
+        <div id="skill-window" class="classic-window pos-skill hidden" role="dialog" aria-label="Warrior Skills"></div>
+        <div id="shop-window" class="classic-window pos-center hidden" role="dialog" aria-label="NPC Shop"></div>
+        <div id="quest-window" class="classic-window pos-quest hidden" role="dialog" aria-label="Quest Log"></div>
+        <div id="toast-banner" class="toast hidden"></div>
         <div id="controls-bar">
-          <span><b>Move:</b> ← →</span>
-          <span><b>Prone:</b> ↓</span>
-          <span><b>Climb:</b> ↑/↓ on Rope</span>
-          <span><b>Jump:</b> Alt / Space (↓+Jump Drop)</span>
+          <span><b>Move:</b> ← → / ↓ Prone</span>
+          <span><b>Jump:</b> Alt / Space</span>
           <span><b>Attack:</b> Ctrl</span>
-          <span><b>Power Strike:</b> Shift</span>
+          <span><b>Skills:</b> Shift / A / D / F</span>
           <span><b>Loot:</b> Z</span>
-          <span><b>Potions:</b> 1 / 2</span>
-          <span><b>Portal:</b> ↑</span>
-          <span><b>Stats:</b> S</span>
-          <span><b>Hitboxes:</b> F1</span>
+          <span><b>Pot:</b> 1 / 2</span>
+          <span><b>Talk / Portal:</b> E / ↑</span>
+          <span><b>Menus:</b> S / K / I / Q</span>
+          <span><b>Mute:</b> M</span>
+          <button id="btn-save" class="bar-btn" type="button">Save</button>
+          <button id="btn-reset" class="bar-btn danger" type="button">Reset</button>
         </div>
       </div>
     </div>

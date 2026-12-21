@@ -3,14 +3,15 @@ import type { Facing, GameDatabase, SkillData } from '../engine/types';
 import type { FootholdMap } from '../physics/FootholdMap';
 import type { Player } from './Player';
 
-const MAX_WALK_SPEED = 205;
-const GROUND_ACCEL = 2000;
+const MAX_WALK_SPEED = 212;
+const GROUND_ACCEL = 2050;
 const GROUND_DECEL = 2300;
-const AIR_ACCEL = 620;
+const AIR_ACCEL = 640;
 const JUMP_VELOCITY = -675;
-const CLIMB_SPEED = 145;
+const CLIMB_SPEED = 148;
 
 export interface PlayerFSMCallbacks {
+  onSkillStart?: (skill: SkillData) => void;
   onSkillHitFrame: (skill: SkillData) => void;
   onRespawn: () => void;
 }
@@ -32,7 +33,10 @@ export class PlayerFSM {
     const down = input.isDown('ArrowDown');
     const jumpPressed = input.wasPressed('AltLeft', 'AltRight', 'Space');
     const basicAttackPressed = input.wasPressed('ControlLeft', 'ControlRight');
-    const skillPressed = input.wasPressed('ShiftLeft', 'ShiftRight');
+    const powerStrikePressed = input.wasPressed('ShiftLeft', 'ShiftRight');
+    const slashBlastPressed = input.wasPressed('KeyA');
+    const ironBodyPressed = input.wasPressed('KeyD');
+    const rushDashPressed = input.wasPressed('KeyF');
 
     const moveDir: -1 | 0 | 1 = left && !right ? -1 : right && !left ? 1 : 0;
 
@@ -119,7 +123,10 @@ export class PlayerFSM {
         callbacks.onSkillHitFrame(atk.skill);
       }
 
-      if (player.body.grounded) {
+      if (atk.skill.kind === 'dash') {
+        const dashSpeed = ((atk.skill.dashDistance ?? 170) / (atk.skill.castDurationMs / 1000)) * 1.05;
+        player.body.vx = player.body.facing * dashSpeed * (1 - (atk.elapsedMs / atk.skill.castDurationMs) * 0.45);
+      } else if (player.body.grounded) {
         this.applyGroundFriction(player, dt);
       } else if (moveDir !== 0) {
         player.body.vx = this.approach(
@@ -165,11 +172,20 @@ export class PlayerFSM {
       }
     }
 
-    // Check attack triggers (can attack grounded or mid-air)
-    if (skillPressed && this.tryStartSkill(player, db.skills.power_strike)) {
+    // Check skill & attack triggers
+    if (ironBodyPressed && this.tryStartSkill(player, db.skills.iron_body, callbacks)) {
       return;
     }
-    if (basicAttackPressed && this.tryStartSkill(player, db.skills.basic_attack)) {
+    if (rushDashPressed && this.tryStartSkill(player, db.skills.rush_dash, callbacks)) {
+      return;
+    }
+    if (slashBlastPressed && this.tryStartSkill(player, db.skills.slash_blast, callbacks)) {
+      return;
+    }
+    if (powerStrikePressed && this.tryStartSkill(player, db.skills.power_strike, callbacks)) {
+      return;
+    }
+    if (basicAttackPressed && this.tryStartSkill(player, db.skills.basic_attack, callbacks)) {
       return;
     }
 
@@ -256,12 +272,19 @@ export class PlayerFSM {
     player.invulnTimer = 1.5;
   }
 
-  private tryStartSkill(player: Player, skill: SkillData | undefined): boolean {
+  private tryStartSkill(
+    player: Player,
+    skill: SkillData | undefined,
+    callbacks: PlayerFSMCallbacks
+  ): boolean {
     if (!skill) return false;
+    if (player.getSkillLevel(skill.id) <= 0) return false;
     if (player.getSkillCooldownRemaining(skill.id) > 0) return false;
-    if (player.mp < skill.mpCost) return false;
 
-    player.mp -= skill.mpCost;
+    const mpCost = player.getSkillMpCost(skill);
+    if (player.mp < mpCost) return false;
+
+    player.mp -= mpCost;
     player.skillCooldowns.set(skill.id, skill.cooldownMs);
     player.activeAttack = {
       skill,
@@ -270,6 +293,7 @@ export class PlayerFSM {
       hitbox: player.computeSkillHitbox(skill),
     };
     player.state = 'ATTACK';
+    callbacks.onSkillStart?.(skill);
     return true;
   }
 

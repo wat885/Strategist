@@ -1,4 +1,12 @@
-import type { GameDatabase, ItemData, MapsFile, MobData, SkillData } from './types';
+import type {
+  GameDatabase,
+  ItemData,
+  MapsFile,
+  MobData,
+  NpcData,
+  QuestData,
+  SkillData,
+} from './types';
 
 async function fetchJson<T>(url: string): Promise<T> {
   const res = await fetch(url);
@@ -9,12 +17,14 @@ async function fetchJson<T>(url: string): Promise<T> {
 }
 
 export async function loadGameDatabase(): Promise<GameDatabase> {
-  const [maps, mobs, skills, items] = await Promise.all([
+  const [maps, mobs, skills, items, npcs, quests] = await Promise.all([
     fetchJson<MapsFile>('/data/maps.json'),
     fetchJson<Record<string, MobData>>('/data/mobs.json'),
     fetchJson<Record<string, SkillData>>('/data/skills.json'),
     fetchJson<Record<string, ItemData>>('/data/items.json'),
+    fetchJson<Record<string, NpcData>>('/data/npcs.json'),
+    fetchJson<Record<string, QuestData>>('/data/quests.json'),
   ]);
 
-  return { maps, mobs, skills, items };
+  return { maps, mobs, skills, items, npcs, quests };
 }

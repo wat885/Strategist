@@ -1,0 +1,106 @@
+{
+  "snail_hunt": {
+    "id": "snail_hunt",
+    "title": "Blue Snail Patrol",
+    "description": "Blue Snails have wandered too close to Henesys Park. Collect 4 Blue Snail Shells from Hunting Ground I.",
+    "npcId": "npc_chief",
+    "minLevel": 1,
+    "objectives": [
+      {
+        "type": "collect",
+        "targetId": "snail_shell",
+        "required": 4,
+        "label": "Blue Snail Shells"
+      }
+    ],
+    "rewards": {
+      "exp": 55,
+      "mesos": 140,
+      "items": [
+        { "itemId": "red_potion", "quantity": 4 }
+      ]
+    }
+  },
+  "slime_cleanup": {
+    "id": "slime_cleanup",
+    "title": "Slime Cleanup",
+    "description": "Slimes are multiplying in the hunting grounds! Defeat 6 Slimes and bring back 3 Squishy Liquids.",
+    "npcId": "npc_chief",
+    "minLevel": 2,
+    "prereqQuestId": "snail_hunt",
+    "objectives": [
+      {
+        "type": "kill",
+        "targetId": "green_slime",
+        "required": 6,
+        "label": "Slimes Defeated"
+      },
+      {
+        "type": "collect",
+        "targetId": "slime_bubble",
+        "required": 3,
+        "label": "Squishy Liquids"
+      }
+    ],
+    "rewards": {
+      "exp": 120,
+      "mesos": 260,
+      "items": [
+        { "itemId": "iron_gladius", "quantity": 1 }
+      ]
+    }
+  },
+  "mushroom_menace": {
+    "id": "mushroom_menace",
+    "title": "Orange Mushroom Menace",
+    "description": "Venture into Hunting Ground II and quell the hopping Orange Mushrooms. Defeat 6 Orange Mushrooms and gather 4 Caps.",
+    "npcId": "npc_chief",
+    "minLevel": 4,
+    "prereqQuestId": "slime_cleanup",
+    "objectives": [
+      {
+        "type": "kill",
+        "targetId": "orange_mushroom",
+        "required": 6,
+        "label": "Orange Mushrooms Defeated"
+      },
+      {
+        "type": "collect",
+        "targetId": "orange_mushroom_cap",
+        "required": 4,
+        "label": "Orange Mushroom Caps"
+      }
+    ],
+    "rewards": {
+      "exp": 240,
+      "mesos": 480,
+      "items": [
+        { "itemId": "iron_mail", "quantity": 1 },
+        { "itemId": "orange_potion", "quantity": 5 }
+      ]
+    }
+  },
+  "mushmom_bounty": {
+    "id": "mushmom_bounty",
+    "title": "Bounty: The Giant Mushmom",
+    "description": "Deep beyond Ellinia Forest lies the Mushmom Sanctuary. Defeat the giant Mushmom and bring peace to Victoria Island!",
+    "npcId": "npc_chief",
+    "minLevel": 6,
+    "prereqQuestId": "mushroom_menace",
+    "objectives": [
+      {
+        "type": "kill",
+        "targetId": "mushmom",
+        "required": 1,
+        "label": "Mushmom Defeated"
+      }
+    ],
+    "rewards": {
+      "exp": 520,
+      "mesos": 1200,
+      "items": [
+        { "itemId": "maple_sword", "quantity": 1 }
+      ]
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "npc_shop": {
+    "id": "npc_shop",
+    "name": "Casey",
+    "title": "General Store",
+    "role": "shop",
+    "mapId": "henesys_town",
+    "x": 290,
+    "y": 620,
+    "color": "#0ea5e9",
+    "hatColor": "#f59e0b",
+    "greeting": "Welcome to Henesys General Store! Stock up on potions or upgrade your gear.",
+    "shopItems": [
+      "red_potion",
+      "orange_potion",
+      "blue_potion",
+      "mana_elixir",
+      "iron_gladius",
+      "steel_claymore",
+      "iron_mail",
+      "knight_plate",
+      "bronze_helm"
+    ]
+  },
+  "npc_chief": {
+    "id": "npc_chief",
+    "name": "Chief Stan",
+    "title": "Henesys Elder",
+    "role": "quest",
+    "mapId": "henesys_town",
+    "x": 740,
+    "y": 598,
+    "color": "#8b5cf6",
+    "hatColor": "#fbbf24",
+    "greeting": "Ah, a brave young Warrior! Henesys needs your blade against the restless monsters.",
+    "questIds": [
+      "snail_hunt",
+      "slime_cleanup",
+      "mushroom_menace",
+      "mushmom_bounty"
+    ]
+  }
+}
