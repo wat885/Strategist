@@ -197,8 +197,8 @@ export class CharacterCreateScreen {
           ctx.fillRect(0, h - 32, w, 32);
 
           ctx.save();
-          ctx.translate(w / 2, h - 26);
-          ctx.scale(1.65, 1.65);
+          ctx.translate(w / 2, h - 38);
+          ctx.scale(1.5, 1.5);
           this.previewPlayer.body.x = 0;
           this.previewPlayer.body.y = 0;
           drawMaplePlayer(ctx, this.previewPlayer, this.db, now / 1000);

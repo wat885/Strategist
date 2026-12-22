@@ -1361,29 +1361,54 @@ body {
   }
 
   .classic-window {
-    max-width: calc(100vw - 16px) !important;
-    max-height: calc(100vh - 90px) !important;
+    position: fixed !important;
+    width: calc(100vw - 20px) !important;
+    max-width: 440px !important;
+    max-height: calc(100dvh - 32px) !important;
     left: 50% !important;
     right: auto !important;
+    top: 16px !important;
     transform: translateX(-50%) !important;
-    top: 10px !important;
+    z-index: 950 !important;
+  }
+
+  .cc-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 1000 !important;
+    padding: 10px !important;
+    align-items: flex-start !important;
+    overflow-y: auto !important;
   }
 
   .cc-panel {
-    width: calc(100vw - 16px);
-    max-height: calc(100vh - 20px);
+    width: 100%;
+    max-width: 520px;
+    max-height: calc(100dvh - 20px);
   }
 
   .cc-body {
     grid-template-columns: 1fr;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #cc-preview-canvas {
+    width: 160px;
+    height: 145px;
   }
 
   .cc-slots-bar {
     grid-template-columns: 1fr;
+    padding: 8px 10px;
   }
 
   .cc-arch-tabs {
     grid-template-columns: repeat(3, 1fr);
+  }
+
+  .cc-skills-grid {
+    grid-template-columns: 1fr;
   }
 
   .wm-canvas {
