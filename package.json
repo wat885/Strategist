@@ -10,9 +10,9 @@
   "scripts": {
     "dev": "npm --workspace=@san11/web run dev",
     "dev:rpg": "npm --workspace=@maple/rpg run dev",
-    "build": "npm run build:core && npm run build:data && npm run build:ai && npm --workspace=@san11/web run build",
+    "build": "npm run build:core && npm run build:data && npm run build:ai && npm --workspace=@san11/web run build && npm run build:rpg && node scripts/copy-rpg-dist.mjs",
     "build:rpg": "npm --workspace=@maple/rpg run build",
-    "build:all": "npm run build && npm run build:rpg",
+    "build:all": "npm run build",
     "build:core": "npm --workspace=@san11/core run build",
     "build:data": "npm --workspace=@san11/data run build",
     "build:ai": "npm --workspace=@san11/ai run build",
