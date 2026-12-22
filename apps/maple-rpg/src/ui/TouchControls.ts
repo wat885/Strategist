@@ -251,7 +251,7 @@ export class TouchControls {
     const rect = pad.getBoundingClientRect();
     const dx = clientX - (rect.left + rect.width / 2);
     const dy = clientY - (rect.top + rect.height / 2);
-    if (Math.hypot(dx, dy) < 12) return null;
+    if (Math.hypot(dx, dy) < 8) return null;
     if (Math.abs(dx) > Math.abs(dy)) {
       return dx > 0 ? 'ArrowRight' : 'ArrowLeft';
     }
@@ -278,9 +278,16 @@ export class TouchControls {
     if (dpad) {
       dpad.addEventListener('pointerdown', (e) => {
         e.preventDefault();
+        e.stopPropagation();
         this.dpadPointerId = e.pointerId;
-        dpad.setPointerCapture(e.pointerId);
-        this.setDpadDirection(this.resolveDpadKeyFromPoint(e.clientX, e.clientY));
+        const directBtn = (e.target as HTMLElement).closest<HTMLElement>('[data-dpad]');
+        const directKey = directBtn?.dataset.dpad ?? null;
+        this.setDpadDirection(directKey ?? this.resolveDpadKeyFromPoint(e.clientX, e.clientY));
+        try {
+          dpad.setPointerCapture(e.pointerId);
+        } catch {
+          // Ignore if browser rejects capture on child button
+        }
       });
       dpad.addEventListener('pointermove', (e) => {
         if (this.dpadPointerId !== e.pointerId) return;
@@ -294,6 +301,7 @@ export class TouchControls {
       };
       dpad.addEventListener('pointerup', endDpad);
       dpad.addEventListener('pointercancel', endDpad);
+      dpad.addEventListener('lostpointercapture', endDpad);
     }
 
     this.el.addEventListener('pointerdown', (e) => {

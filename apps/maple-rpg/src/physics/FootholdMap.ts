@@ -228,8 +228,8 @@ export class FootholdMap {
   public findOverlappingLadder(x: number, footY: number, bodyHeight: number): LadderData | null {
     const centerY = footY - bodyHeight * 0.5;
     for (const ladder of this.ladders) {
-      if (Math.abs(x - ladder.x) <= 22) {
-        if (centerY >= ladder.topY - 12 && footY <= ladder.bottomY + 14) {
+      if (Math.abs(x - ladder.x) <= 34) {
+        if (centerY >= ladder.topY - 16 && footY <= ladder.bottomY + 24) {
           return ladder;
         }
       }
@@ -239,8 +239,8 @@ export class FootholdMap {
 
   public findLadderBelowFoot(x: number, footY: number): LadderData | null {
     for (const ladder of this.ladders) {
-      if (Math.abs(x - ladder.x) <= 22) {
-        if (Math.abs(footY - ladder.topY) <= 18) {
+      if (Math.abs(x - ladder.x) <= 34) {
+        if (Math.abs(footY - ladder.topY) <= 22) {
           return ladder;
         }
       }
