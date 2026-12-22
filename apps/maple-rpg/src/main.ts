@@ -41,6 +41,7 @@ async function bootstrap(): Promise<void> {
   const petContainer = document.getElementById('pet-window') as HTMLElement;
   const worldMapContainer = document.getElementById('worldmap-window') as HTMLElement;
   const charCreateContainer = document.getElementById('char-create-overlay') as HTMLElement;
+  const mobileHudEl = document.getElementById('mobile-hud') as HTMLElement;
   const touchContainer = document.getElementById('touch-controls') as HTMLElement;
   const toastEl = document.getElementById('toast-banner') as HTMLElement;
   const mapBtn = document.getElementById('btn-map') as HTMLButtonElement;
@@ -294,7 +295,7 @@ async function bootstrap(): Promise<void> {
   mapBtn.addEventListener('click', () => worldMapWindow.toggle(mapManager.currentMapData.id));
   petBtn.addEventListener('click', () => petWindow.toggle());
   keysBtn.addEventListener('click', () => controlsWindow.toggle());
-  const touchControls = new TouchControls(touchContainer, input, {
+  const touchControls = new TouchControls(touchContainer, mobileHudEl, input, {
     onStats: () => statWindow.toggle(),
     onSkills: () => skillWindow.toggle(),
     onInv: () => invWindow.toggle(),
@@ -304,6 +305,10 @@ async function bootstrap(): Promise<void> {
     onChars: () => {
       saveSystem.save(mapManager.currentMapData.id, player, quests, pet);
       charCreate.open(saveSystem.listSlots(), saveSystem.activeSlot);
+    },
+    onToggleMute: () => {
+      const muted = audio.toggleMute();
+      showToast(muted ? 'Audio Muted' : 'Audio Enabled');
     },
   });
   touchBtn.addEventListener('click', () => {
@@ -539,6 +544,7 @@ async function bootstrap(): Promise<void> {
         dt
       );
 
+      touchControls.sync(player, db, mapManager, quests, audio, dt);
       input.endFrame();
     },
     () => {

@@ -1184,6 +1184,135 @@ body {
 /* =========================================================
    MOBILE & TABLET RESPONSIVE + VIRTUAL TOUCH CONTROLS
    ========================================================= */
+.mobile-hud {
+  display: none;
+  width: 100%;
+  max-width: 1024px;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 10px;
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+  border: 1.5px solid #475569;
+  border-radius: 10px;
+  color: #f8fafc;
+}
+
+.mobile-hud.force-show {
+  display: flex;
+}
+
+.mh-top-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+}
+
+.mh-lv {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+  color: #451a03;
+  font-weight: 900;
+  font-size: 11px;
+}
+
+.mh-name {
+  font-weight: 700;
+  color: #f8fafc;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mh-meso {
+  color: #facc15;
+  font-weight: 800;
+  font-size: 11px;
+  margin-left: auto;
+}
+
+.mh-map {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #bae6fd;
+  font-size: 10px;
+  font-weight: 700;
+  max-width: 115px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mh-icon-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid #475569;
+  background: #1e293b;
+  color: #f8fafc;
+  font-size: 12px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.mh-bars {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.mh-bar {
+  position: relative;
+  height: 16px;
+  background: #090d16;
+  border: 1px solid #475569;
+  border-radius: 4px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mh-bar span {
+  position: relative;
+  z-index: 2;
+  font-size: 10px;
+  font-weight: 800;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+.mh-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 1;
+  transition: width 0.12s ease;
+}
+
+.mh-bar.hp .mh-fill {
+  background: linear-gradient(180deg, #ef4444 0%, #991b1b 100%);
+}
+
+.mh-bar.mp .mh-fill {
+  background: linear-gradient(180deg, #3b82f6 0%, #1e40af 100%);
+}
+
+.mh-exp-track {
+  height: 5px;
+  background: #090d16;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.mh-exp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #eab308 0%, #fde047 100%);
+  transition: width 0.15s ease;
+}
+
 .touch-controls {
   display: none;
   width: 100%;
@@ -1224,6 +1353,69 @@ body {
 .t-menu-btn:active {
   background: #3b82f6;
   color: #ffffff;
+}
+
+.t-badge {
+  display: inline-block;
+  margin-left: 3px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #facc15;
+  color: #422006;
+  font-size: 9.5px;
+  font-weight: 900;
+}
+
+.t-badge.adv {
+  background: #ef4444;
+  color: #ffffff;
+}
+
+.t-btn.util.hidden {
+  display: none;
+}
+
+.t-btn.util.glow {
+  border-color: #fde047;
+  background: linear-gradient(180deg, #facc15 0%, #ca8a04 100%);
+  color: #422006;
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.65);
+}
+
+.t-btn.util.revive {
+  border-color: #fde047;
+  background: linear-gradient(180deg, #ef4444 0%, #991b1b 100%);
+  color: #fef08a;
+}
+
+.t-btn.skill {
+  height: 40px;
+  flex-direction: column;
+  gap: 1px;
+  padding: 2px;
+  line-height: 1.05;
+  border-color: #38bdf8;
+}
+
+.t-btn.skill.locked {
+  opacity: 0.42;
+}
+
+.t-btn.skill.on-cd {
+  opacity: 0.68;
+  border-color: #64748b;
+}
+
+.t-sk-name {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.t-sk-sub {
+  font-size: 8px;
+  font-weight: 700;
+  color: #93c5fd;
 }
 
 .touch-bottom-row {
@@ -1348,16 +1540,28 @@ body {
 
 @media (max-width: 1024px), (pointer: coarse) {
   body {
-    overflow-y: auto;
-    align-items: flex-start;
+    overflow: hidden;
+    align-items: stretch;
+  }
+
+  #game-shell {
+    min-height: 100dvh;
+    justify-content: space-between;
+    padding: 6px 6px calc(10px + env(safe-area-inset-bottom));
+    gap: 6px;
   }
 
   #controls-bar {
     display: none;
   }
 
+  .mobile-hud,
   .touch-controls {
     display: flex;
+  }
+
+  .touch-controls {
+    padding-bottom: 14px;
   }
 
   .classic-window {
@@ -1433,5 +1637,61 @@ body {
   .t-btn.atk {
     width: 68px;
     height: 46px;
+  }
+}
+
+/* Landscape Phone: Full-Screen Immersive MapleStory M Overlay */
+@media (max-height: 540px) and (pointer: coarse) {
+  #game-shell {
+    padding: 0;
+    gap: 0;
+    position: relative;
+    height: 100dvh;
+    max-width: none;
+  }
+
+  .mobile-hud {
+    position: fixed;
+    top: 4px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(520px, 92vw);
+    z-index: 40;
+    background: rgba(15, 23, 42, 0.72);
+    padding: 4px 8px;
+  }
+
+  #canvas-wrapper {
+    max-width: none;
+    height: 100dvh;
+    border-radius: 0;
+    box-shadow: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #game-canvas {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .touch-controls {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 45;
+    background: transparent;
+    border: none;
+    padding: 4px 12px 8px;
+    pointer-events: none;
+  }
+
+  .touch-controls button,
+  .touch-dpad {
+    pointer-events: auto;
+    opacity: 0.86;
   }
 }
