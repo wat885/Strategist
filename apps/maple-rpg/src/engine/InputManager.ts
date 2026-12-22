@@ -43,6 +43,20 @@ export class InputManager {
     this.releasedThisFrame.clear();
   };
 
+  public setVirtualKey(code: string, down: boolean): void {
+    if (down) {
+      if (!this.held.has(code)) {
+        this.pressedThisFrame.add(code);
+      }
+      this.held.add(code);
+    } else {
+      if (this.held.has(code)) {
+        this.releasedThisFrame.add(code);
+      }
+      this.held.delete(code);
+    }
+  }
+
   public isDown(...codes: string[]): boolean {
     for (const c of codes) {
       if (this.held.has(c)) return true;

@@ -26,6 +26,7 @@ import { QuestWindow } from './ui/QuestWindow';
 import { ShopWindow } from './ui/ShopWindow';
 import { SkillWindow } from './ui/SkillWindow';
 import { StatWindow } from './ui/StatWindow';
+import { TouchControls } from './ui/TouchControls';
 import { WorldMapWindow } from './ui/WorldMapWindow';
 
 async function bootstrap(): Promise<void> {
@@ -40,10 +41,12 @@ async function bootstrap(): Promise<void> {
   const petContainer = document.getElementById('pet-window') as HTMLElement;
   const worldMapContainer = document.getElementById('worldmap-window') as HTMLElement;
   const charCreateContainer = document.getElementById('char-create-overlay') as HTMLElement;
+  const touchContainer = document.getElementById('touch-controls') as HTMLElement;
   const toastEl = document.getElementById('toast-banner') as HTMLElement;
   const mapBtn = document.getElementById('btn-map') as HTMLButtonElement;
   const petBtn = document.getElementById('btn-pet') as HTMLButtonElement;
   const keysBtn = document.getElementById('btn-keys') as HTMLButtonElement;
+  const touchBtn = document.getElementById('btn-touch') as HTMLButtonElement;
   const newCharBtn = document.getElementById('btn-new-char') as HTMLButtonElement;
   const saveBtn = document.getElementById('btn-save') as HTMLButtonElement;
   const resetBtn = document.getElementById('btn-reset') as HTMLButtonElement;
@@ -291,6 +294,22 @@ async function bootstrap(): Promise<void> {
   mapBtn.addEventListener('click', () => worldMapWindow.toggle(mapManager.currentMapData.id));
   petBtn.addEventListener('click', () => petWindow.toggle());
   keysBtn.addEventListener('click', () => controlsWindow.toggle());
+  const touchControls = new TouchControls(touchContainer, input, {
+    onStats: () => statWindow.toggle(),
+    onSkills: () => skillWindow.toggle(),
+    onInv: () => invWindow.toggle(),
+    onQuests: () => questWindow.toggle(),
+    onMap: () => worldMapWindow.toggle(mapManager.currentMapData.id),
+    onPet: () => petWindow.toggle(),
+    onChars: () => {
+      saveSystem.save(mapManager.currentMapData.id, player, quests, pet);
+      charCreate.open(saveSystem.listSlots(), saveSystem.activeSlot);
+    },
+  });
+  touchBtn.addEventListener('click', () => {
+    const shown = touchControls.toggleForceVisible();
+    showToast(shown ? 'Touch Pad Shown' : 'Touch Pad Hidden');
+  });
   newCharBtn.addEventListener('click', () => {
     saveSystem.save(mapManager.currentMapData.id, player, quests, pet);
     charCreate.open(saveSystem.listSlots(), saveSystem.activeSlot);
