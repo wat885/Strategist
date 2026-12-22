@@ -16,9 +16,10 @@ const HAIR_SWATCHES = [
 
 const ARCHETYPES: { id: Archetype; label: string; thai: string }[] = [
   { id: 'warrior', label: 'Warrior', thai: 'นักรบ (3 สาย)' },
-  { id: 'archer', label: 'Archer', thai: 'นักธนู (2 สาย)' },
+  { id: 'archer', label: 'Bowman', thai: 'นักธนู (2 สาย)' },
   { id: 'mage', label: 'Magician', thai: 'นักเวท (3 สาย)' },
   { id: 'thief', label: 'Thief', thai: 'โจร (2 สาย)' },
+  { id: 'pirate', label: 'Pirate', thai: 'โจรสลัด (2 สาย)' },
 ];
 
 export interface CharacterCreateResult {

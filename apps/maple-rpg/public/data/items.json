@@ -356,6 +356,70 @@
     "stats": { "watk": 50, "luk": 12, "dex": 4 },
     "color": "#facc15"
   },
+  "leather_knuckle": {
+    "id": "leather_knuckle",
+    "name": "Steel Knuckle",
+    "type": "equip",
+    "slot": "weapon",
+    "weaponVisual": "knuckle",
+    "price": 110,
+    "description": "Reinforced Nautilus brawler knuckles for heavy punches.",
+    "stats": { "watk": 21, "str": 4 },
+    "color": "#f59e0b"
+  },
+  "maple_knuckle": {
+    "id": "maple_knuckle",
+    "name": "Maple Knuckle",
+    "type": "equip",
+    "slot": "weapon",
+    "weaponVisual": "knuckle",
+    "price": 740,
+    "description": "Golden pirate gauntlets glowing with brawler spirit.",
+    "stats": { "watk": 52, "str": 11, "dex": 4, "maxHp": 45 },
+    "color": "#facc15"
+  },
+  "pirate_pistol": {
+    "id": "pirate_pistol",
+    "name": "Nautilus Pistol",
+    "type": "equip",
+    "slot": "weapon",
+    "weaponVisual": "gun",
+    "price": 110,
+    "description": "Classic flintlock pistol issued to Nautilus Gunslingers.",
+    "stats": { "watk": 20, "dex": 4 },
+    "color": "#0ea5e9"
+  },
+  "maple_cannon": {
+    "id": "maple_cannon",
+    "name": "Maple Storm Pistol",
+    "type": "equip",
+    "slot": "weapon",
+    "weaponVisual": "gun",
+    "price": 740,
+    "description": "Ornate golden revolver prized by master Corsairs.",
+    "stats": { "watk": 50, "dex": 12, "str": 3 },
+    "color": "#facc15"
+  },
+  "pirate_coat": {
+    "id": "pirate_coat",
+    "name": "Nautilus Coat",
+    "type": "equip",
+    "slot": "armor",
+    "price": 95,
+    "description": "Swashbuckling blue-gold pirate coat from the Nautilus.",
+    "stats": { "def": 5, "str": 2, "dex": 2, "maxHp": 25 },
+    "color": "#0369a1"
+  },
+  "pirate_bandana": {
+    "id": "pirate_bandana",
+    "name": "Captain Bandana",
+    "type": "equip",
+    "slot": "hat",
+    "price": 60,
+    "description": "Crimson pirate bandana with gold trim.",
+    "stats": { "def": 3, "str": 1, "dex": 1 },
+    "color": "#dc2626"
+  },
   "adventurer_tunic": {
     "id": "adventurer_tunic",
     "name": "Adventurer Tunic",

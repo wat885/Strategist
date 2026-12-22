@@ -95,7 +95,9 @@
       "return_scroll",
       "scroll_weapon_100",
       "scroll_weapon_60",
-      "scroll_armor_60"
+      "scroll_armor_60",
+      "maple_knuckle",
+      "maple_cannon"
     ]
   }
 }

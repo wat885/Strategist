@@ -6,13 +6,21 @@ export class SkillWindow {
   private readonly player: Player;
   private readonly db: GameDatabase;
   private readonly onChanged?: () => void;
+  private readonly onAdvanceJob?: (tier: 3 | 4, jobName: string) => void;
   private visible = false;
 
-  constructor(container: HTMLElement, player: Player, db: GameDatabase, onChanged?: () => void) {
+  constructor(
+    container: HTMLElement,
+    player: Player,
+    db: GameDatabase,
+    onChanged?: () => void,
+    onAdvanceJob?: (tier: 3 | 4, jobName: string) => void
+  ) {
     this.el = container;
     this.player = player;
     this.db = db;
     this.onChanged = onChanged;
+    this.onAdvanceJob = onAdvanceJob;
     this.el.addEventListener('click', this.onClick);
     this.render();
   }
@@ -49,6 +57,14 @@ export class SkillWindow {
       this.close();
       return;
     }
+    if (action === 'advance_job') {
+      const res = this.player.advanceJob(this.db);
+      if (res) {
+        this.render();
+        this.onAdvanceJob?.(res.tier, res.jobName);
+      }
+      return;
+    }
     if (action === 'upgrade') {
       const skillId = target.dataset.skill;
       if (skillId && this.player.upgradeSkill(skillId, this.db)) {
@@ -60,17 +76,27 @@ export class SkillWindow {
 
   private render(): void {
     const cls = this.player.getClassData(this.db);
-    const ids = [...cls.skillIds, ...(cls.ultimateSkillId ? [cls.ultimateSkillId] : [])];
+    const ids = [
+      ...cls.skillIds,
+      ...(cls.thirdJobSkillId ? [cls.thirdJobSkillId] : []),
+      ...(cls.ultimateSkillId ? [cls.ultimateSkillId] : []),
+    ];
     const skills = ids
       .map((id) => this.db.skills[id])
       .filter((s): s is SkillData => Boolean(s));
+    const adv = this.player.canAdvanceJob(this.db);
 
     this.el.innerHTML = `
       <div class="stat-header">
-        <span>${cls.name.toUpperCase()} SKILLS (K)</span>
+        <span>${this.player.job.toUpperCase()} SKILLS (K) • ${this.player.jobTier}th/rd Job</span>
         <button class="stat-close" data-action="close" title="Close">×</button>
       </div>
       <div class="stat-body">
+        ${
+          adv
+            ? `<button class="sell-all-btn" data-action="advance_job">★ เปลี่ยนอาชีพขั้น ${adv.nextTier} → ${adv.nextJobName}! (+5 AP / +5 SP)</button>`
+            : ''
+        }
         <div class="ap-banner">
           <span>SKILL POINT (SP)</span>
           <span>${this.player.sp}</span>

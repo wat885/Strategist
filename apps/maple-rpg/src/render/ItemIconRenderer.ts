@@ -270,6 +270,32 @@ function drawWeaponIcon(ctx: CanvasRenderingContext2D, item: ItemData): void {
   ctx.strokeStyle = OUTLINE;
   ctx.lineWidth = 1.8;
 
+  if (vis === 'knuckle') {
+    ctx.fillStyle = item.color;
+    ctx.beginPath();
+    ctx.roundRect(-9, -6, 18, 13, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(-6, -5, 12, 3.5);
+    ctx.restore();
+    return;
+  }
+
+  if (vis === 'gun') {
+    ctx.rotate(-0.35);
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(-9, 1, 6, 9);
+    ctx.strokeRect(-9, 1, 6, 9);
+    ctx.fillStyle = item.color;
+    ctx.beginPath();
+    ctx.roundRect(-9, -5, 20, 7, 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
   if (vis === 'bow') {
     ctx.strokeStyle = '#cbd5e1';
     ctx.lineWidth = 1.4;

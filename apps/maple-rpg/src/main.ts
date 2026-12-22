@@ -191,7 +191,19 @@ async function bootstrap(): Promise<void> {
     onUseConsumable: useConsumableWithFeedback,
     onChanged: () => refreshAllWindows(true),
   });
-  skillWindow = new SkillWindow(skillContainer, player, db, () => refreshAllWindows(true));
+  skillWindow = new SkillWindow(
+    skillContainer,
+    player,
+    db,
+    () => refreshAllWindows(true),
+    (tier, jobName) => {
+      audio.play('level_up');
+      particles.spawnLevelUp(player.body.x, player.body.y);
+      floatingText.spawn(player.body.x, player.body.y - 96, `${tier}TH JOB: ${jobName.toUpperCase()}!`, 'level_up', 2.2);
+      showToast(`Job Advancement! You are now a ${jobName}! (+5 AP / +5 SP)`);
+      refreshAllWindows(true);
+    }
+  );
   shopWindow = new ShopWindow(shopContainer, player, db, audio, () => refreshAllWindows(true));
   questWindow = new QuestWindow(
     questContainer,

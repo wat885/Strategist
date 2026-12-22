@@ -31,10 +31,26 @@ export class HUDRenderer {
       this.drawComboBadge(ctx, comboCount);
     }
 
-    // 1c. Ultimate Skill (G) Ready Indicator (left side below buffs)
+    // 1c. Ultimate Skill (G) & Job Advancement Indicator
     const cls = player.getClassData(db);
     if (cls.ultimateSkillId && db.skills[cls.ultimateSkillId]) {
       this.drawUltimateBadge(ctx, player, db.skills[cls.ultimateSkillId]);
+    }
+    const jobAdv = player.canAdvanceJob(db);
+    if (jobAdv) {
+      const label = `★ JOB ADV: ${jobAdv.nextJobName} (Press K!)`;
+      ctx.font = 'bold 11px "Segoe UI", sans-serif';
+      const jw = ctx.measureText(label).width + 20;
+      ctx.fillStyle = 'rgba(120, 53, 15, 0.92)';
+      ctx.beginPath();
+      ctx.roundRect(12, 210, jw, 24, 12);
+      ctx.fill();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.textAlign = 'left';
+      ctx.fillText(label, 22, 225.5);
     }
 
     // 2. Boss HP Bar (top-center when Boss is present)

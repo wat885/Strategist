@@ -31,12 +31,14 @@ export interface ActiveBuff {
   atkBonus: number;
   speedBonus: number;
   critBonus: number;
+  expBonus: number;
   color: string;
 }
 
 export interface PlayerSaveData {
   name?: string;
   classId?: string;
+  jobTier?: 2 | 3 | 4;
   hairColor?: string;
   level: number;
   exp: number;
@@ -61,6 +63,7 @@ export interface PlayerSaveData {
 export class Player {
   public name = 'MapleHero';
   public classId = 'fighter';
+  public jobTier: 2 | 3 | 4 = 2;
   public job = 'Fighter';
   public hairColor = '#6b4226';
   public readonly body: PhysicsBody;
@@ -136,7 +139,8 @@ export class Player {
     const cls = db.classes[classId] ?? db.classes.fighter;
     this.name = name.trim() || 'MapleHero';
     this.classId = cls.id;
-    this.job = cls.name;
+    this.jobTier = 2;
+    this.job = cls.jobTierNames?.[0] ?? cls.name;
     this.hairColor = hairColor || cls.defaultHairColor;
 
     this.level = 1;
@@ -177,6 +181,12 @@ export class Player {
       if (sk) {
         this.skillLevels.set(sk.id, sk.defaultLevel);
       }
+    }
+    if (cls.thirdJobSkillId && db.skills[cls.thirdJobSkillId]) {
+      this.skillLevels.set(cls.thirdJobSkillId, 1);
+    }
+    if (cls.thirdJobSkillId && db.skills[cls.thirdJobSkillId]) {
+      this.skillLevels.set(cls.thirdJobSkillId, 1);
     }
     if (cls.ultimateSkillId && db.skills[cls.ultimateSkillId]) {
       this.skillLevels.set(cls.ultimateSkillId, 1);
@@ -326,6 +336,41 @@ export class Player {
     return bonus;
   }
 
+  public getExpBonusMultiplier(): number {
+    let bonus = 0;
+    for (const buff of this.buffs.values()) {
+      bonus += buff.expBonus;
+    }
+    return 1 + bonus;
+  }
+
+  public canAdvanceJob(db: GameDatabase): { nextTier: 3 | 4; nextJobName: string } | null {
+    const cls = this.getClassData(db);
+    if (this.jobTier === 2 && this.level >= 6) {
+      return { nextTier: 3, nextJobName: cls.jobTierNames?.[1] ?? `${cls.name} III` };
+    }
+    if (this.jobTier === 3 && this.level >= 12) {
+      return { nextTier: 4, nextJobName: cls.jobTierNames?.[2] ?? `${cls.name} IV` };
+    }
+    return null;
+  }
+
+  public advanceJob(db: GameDatabase): { tier: 3 | 4; jobName: string } | null {
+    const next = this.canAdvanceJob(db);
+    if (!next) return null;
+    this.jobTier = next.nextTier;
+    this.job = next.nextJobName;
+    this.ap += 5;
+    this.sp += 5;
+    this.baseMaxHp += 65;
+    this.baseMaxMp += 45;
+    this.recalcDerivedStats(db);
+    this.hp = this.maxHp;
+    this.mp = this.maxMp;
+    this.levelUpVfxTimer = 2.2;
+    return { tier: next.nextTier, jobName: next.nextJobName };
+  }
+
   /**
    * Classic Pre-Big Bang Class-Specific Damage Range:
    * Scales on the class's Primary Stat (STR for Warrior, DEX for Archer, INT for Mage, LUK for Thief)
@@ -387,6 +432,7 @@ export class Player {
     const atkBonus = skill.buffAtkBonus ? skill.buffAtkBonus + (lv - 1) * 2 : 0;
     const speedBonus = skill.buffSpeedBonus ? skill.buffSpeedBonus + (lv - 1) * 6 : 0;
     const critBonus = skill.buffCritBonus ? skill.buffCritBonus + (lv - 1) * 0.02 : 0;
+    const expBonus = skill.buffExpBonus ? skill.buffExpBonus + (lv - 1) * 0.05 : 0;
 
     const buff: ActiveBuff = {
       skillId: skill.id,
@@ -398,6 +444,7 @@ export class Player {
       atkBonus,
       speedBonus,
       critBonus,
+      expBonus,
       color: skill.vfxColor,
     };
     this.buffs.set(skill.id, buff);
@@ -550,6 +597,7 @@ export class Player {
     return {
       name: this.name,
       classId: this.classId,
+      jobTier: this.jobTier,
       hairColor: this.hairColor,
       level: this.level,
       exp: this.exp,
@@ -576,7 +624,8 @@ export class Player {
     const cls = db.classes[data.classId ?? 'fighter'] ?? db.classes.fighter;
     this.name = data.name?.trim() || 'MapleHero';
     this.classId = cls.id;
-    this.job = cls.name;
+    this.jobTier = data.jobTier === 3 || data.jobTier === 4 ? data.jobTier : 2;
+    this.job = cls.jobTierNames?.[this.jobTier - 2] ?? cls.name;
     this.hairColor = data.hairColor || cls.defaultHairColor;
 
     this.level = data.level;
@@ -613,6 +662,12 @@ export class Player {
     for (const sid of cls.skillIds) {
       const sk = db.skills[sid];
       if (sk) this.skillLevels.set(sk.id, sk.defaultLevel);
+    }
+    if (cls.thirdJobSkillId && db.skills[cls.thirdJobSkillId]) {
+      this.skillLevels.set(cls.thirdJobSkillId, 1);
+    }
+    if (cls.thirdJobSkillId && db.skills[cls.thirdJobSkillId]) {
+      this.skillLevels.set(cls.thirdJobSkillId, 1);
     }
     if (cls.ultimateSkillId && db.skills[cls.ultimateSkillId]) {
       this.skillLevels.set(cls.ultimateSkillId, 1);

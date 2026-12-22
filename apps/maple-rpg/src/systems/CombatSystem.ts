@@ -286,7 +286,7 @@ export class CombatSystem {
       hooks.onQuestProgress?.();
     }
     const comboMult = this.comboCount >= 20 ? 1.3 : this.comboCount >= 10 ? 1.2 : this.comboCount >= 5 ? 1.1 : 1.0;
-    const bonusExp = Math.round(mob.data.exp * comboMult);
+    const bonusExp = Math.round(mob.data.exp * comboMult * player.getExpBonusMultiplier());
     this.progression.grantExp(player, bonusExp, this.db, floatingText, hooks.onStatsChanged);
   }
 

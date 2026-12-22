@@ -38,6 +38,7 @@ export class PlayerFSM {
     const slot1Held = input.isDown('KeyA');
     const slot2Held = input.isDown('KeyD');
     const slot3Held = input.isDown('KeyF');
+    const thirdJobHeld = input.isDown('KeyV');
     const ultHeld = input.isDown('KeyG');
 
     const moveDir: -1 | 0 | 1 = left && !right ? -1 : right && !left ? 1 : 0;
@@ -194,13 +195,20 @@ export class PlayerFSM {
 
     // Dynamic class skill triggers (hold key for continuous attacking/casting)
     const cls = player.getClassData(db);
-    if (moveDir !== 0 && (ultHeld || slot2Held || slot3Held || slot1Held || slot0Held || basicAttackHeld)) {
+    if (moveDir !== 0 && (thirdJobHeld || ultHeld || slot2Held || slot3Held || slot1Held || slot0Held || basicAttackHeld)) {
       player.body.facing = moveDir;
     }
     if (
       ultHeld &&
       cls.ultimateSkillId &&
       this.tryStartSkill(player, db.skills[cls.ultimateSkillId], callbacks)
+    ) {
+      return;
+    }
+    if (
+      thirdJobHeld &&
+      cls.thirdJobSkillId &&
+      this.tryStartSkill(player, db.skills[cls.thirdJobSkillId], callbacks)
     ) {
       return;
     }

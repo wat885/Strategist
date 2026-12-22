@@ -532,11 +532,39 @@ function drawEquippedWeapon(
   ctx: CanvasRenderingContext2D,
   weaponId: string,
   color: string,
-  visual: 'sword' | 'spear' | 'bow' | 'crossbow' | 'staff' | 'dagger' | 'claw'
+  visual: 'sword' | 'spear' | 'bow' | 'crossbow' | 'staff' | 'dagger' | 'claw' | 'knuckle' | 'gun'
 ): void {
   ctx.save();
   ctx.strokeStyle = INK;
   ctx.lineWidth = 1.8;
+
+  if (visual === 'knuckle') {
+    // Brawler Pirate Knuckle Gauntlet
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect(-6, -11, 13, 12, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(-4, -10, 9, 3);
+    ctx.restore();
+    return;
+  }
+
+  if (visual === 'gun') {
+    // Gunslinger Pirate Pistol / Revolver
+    ctx.rotate(1.35);
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(-2.5, 0, 5, 9);
+    ctx.strokeRect(-2.5, 0, 5, 9);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect(-3.5, -18, 7, 19, 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
 
   if (visual === 'spear') {
     // Long polearm / spear

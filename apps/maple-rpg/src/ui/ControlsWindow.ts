@@ -74,7 +74,8 @@ export class ControlsWindow {
           <div class="key-row"><span class="key-caps"><kbd>A</kbd></span><span><b>${s1?.name ?? '-'}</b> — (อัปใน K)</span></div>
           <div class="key-row"><span class="key-caps"><kbd>D</kbd></span><span><b>${s2?.name ?? '-'}</b> — (อัปใน K)</span></div>
           <div class="key-row"><span class="key-caps"><kbd>F</kbd></span><span><b>${s3?.name ?? '-'}</b> — (อัปใน K)</span></div>
-          <div class="key-row"><span class="key-caps"><kbd>G</kbd></span><span><b>${cls.ultimateSkillId ? (this.db.skills[cls.ultimateSkillId]?.name ?? 'Ultimate') : 'Ultimate'}</b> — ท่าไม้ตาย (ปลดล็อก Lv.5)</span></div>
+          <div class="key-row"><span class="key-caps"><kbd>V</kbd></span><span><b>${cls.thirdJobSkillId ? (this.db.skills[cls.thirdJobSkillId]?.name ?? '3rd Job') : '3rd Job'}</b> — สกิลคลาส 3 (Lv.6+)</span></div>
+          <div class="key-row"><span class="key-caps"><kbd>G</kbd></span><span><b>${cls.ultimateSkillId ? (this.db.skills[cls.ultimateSkillId]?.name ?? 'Ultimate') : 'Ultimate'}</b> — ท่าไม้ตาย (Lv.5+)</span></div>
         </div>
 
         <div class="key-group">

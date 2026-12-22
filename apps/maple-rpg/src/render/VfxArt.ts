@@ -33,6 +33,16 @@ export function drawMapleProjectiles(
       ctx.beginPath();
       ctx.arc(0, 0, r * 0.22, 0, Math.PI * 2);
       ctx.fill();
+    } else if (p.style === 'bullet' || p.style === 'cannon') {
+      ctx.scale(p.facing, 1);
+      const isCannon = p.style === 'cannon';
+      ctx.fillStyle = isCannon ? '#1e293b' : '#facc15';
+      ctx.strokeStyle = isCannon ? '#38bdf8' : '#78350f';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, isCannon ? 10 : 7, isCannon ? 8 : 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
     } else if (p.style === 'fireball' || p.style === 'energy' || p.style === 'ice' || p.style === 'holy') {
       ctx.scale(p.facing, 1);
       // Glowing magic trail
@@ -168,6 +178,26 @@ export function drawMapleSkillVfx(
     ctx.restore();
   }
 
+  // 2b. 3rd/4th Job Mastery Orbiting Orbs (iconic Crusader/Hero/Endgame aura!)
+  if (player.jobTier >= 3 && player.isAlive) {
+    const orbCount = player.jobTier === 4 ? 5 : 3;
+    const orbColor = player.jobTier === 4 ? '#facc15' : '#ef4444';
+    ctx.save();
+    for (let i = 0; i < orbCount; i++) {
+      const a = time * 3.4 + (i * Math.PI * 2) / orbCount;
+      const ox = x + Math.cos(a) * 28;
+      const oy = y - 34 + Math.sin(a) * 10;
+      ctx.fillStyle = orbColor;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(ox, oy, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   // 3. Active Skill VFX
   if (!player.activeAttack) return;
   const atk = player.activeAttack;
@@ -179,11 +209,11 @@ export function drawMapleSkillVfx(
   ctx.save();
   ctx.globalAlpha = Math.max(0, 1 - progress * 0.82);
 
-  if (atk.skill.id === 'ult_brandish') {
-    // Colossal Golden Twin-Blade Ultimate Shockwave!
+  if (atk.skill.id === 'ult_brandish' || atk.skill.id === 'ult_dragon_strike' || atk.skill.id === 'dragon_roar') {
+    // Colossal Golden/Crimson Ultimate Shockwave!
     const rX = hb.width * 0.5 * (0.55 + progress * 0.45);
     const rY = hb.height * 0.46;
-    ctx.strokeStyle = '#facc15';
+    ctx.strokeStyle = atk.skill.vfxColor;
     ctx.lineWidth = 18 * (1 - progress * 0.45);
     ctx.beginPath();
     ctx.ellipse(cx, cy, rX, rY, 0, 0, Math.PI * 2);
@@ -196,10 +226,10 @@ export function drawMapleSkillVfx(
     ctx.moveTo(x + 160, y - 110);
     ctx.lineTo(x - 160, y + 10);
     ctx.stroke();
-  } else if (atk.skill.id === 'ult_arrow_rain') {
-    // Sky-falling storm of 12 glowing emerald arrows!
-    ctx.strokeStyle = '#4ade80';
-    ctx.lineWidth = 3.5;
+  } else if (atk.skill.id === 'ult_arrow_rain' || atk.skill.id === 'ult_battleship' || atk.skill.id === 'blizzard_storm') {
+    // Sky-falling storm of arrows / cannonballs / ice shards!
+    ctx.strokeStyle = atk.skill.vfxColor;
+    ctx.lineWidth = atk.skill.id === 'ult_battleship' ? 7 : 4;
     for (let i = 0; i < 12; i++) {
       const ax = x - 220 + i * 40;
       const ay = y - 190 + progress * 170 + (i % 3) * 18;

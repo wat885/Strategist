@@ -130,7 +130,9 @@ export type ProjectileStyle =
   | 'holy'
   | 'star'
   | 'shuriken'
-  | 'energy';
+  | 'energy'
+  | 'bullet'
+  | 'cannon';
 
 export interface SkillData {
   id: string;
@@ -159,6 +161,7 @@ export interface SkillData {
   buffAtkBonus?: number;
   buffSpeedBonus?: number;
   buffCritBonus?: number;
+  buffExpBonus?: number;
   dashDistance?: number;
   teleportDistance?: number;
   healBase?: number;
@@ -174,7 +177,16 @@ export interface SkillData {
 }
 
 export type EquipSlot = 'weapon' | 'armor' | 'hat';
-export type WeaponVisual = 'sword' | 'spear' | 'bow' | 'crossbow' | 'staff' | 'dagger' | 'claw';
+export type WeaponVisual =
+  | 'sword'
+  | 'spear'
+  | 'bow'
+  | 'crossbow'
+  | 'staff'
+  | 'dagger'
+  | 'claw'
+  | 'knuckle'
+  | 'gun';
 
 export interface ItemStats {
   watk?: number;
@@ -204,7 +216,7 @@ export interface ItemData {
   color: string;
 }
 
-export type Archetype = 'warrior' | 'archer' | 'mage' | 'thief';
+export type Archetype = 'warrior' | 'archer' | 'mage' | 'thief' | 'pirate';
 
 export interface ClassData {
   id: string;
@@ -212,6 +224,7 @@ export interface ClassData {
   thaiName: string;
   archetype: Archetype;
   branchLabel: string;
+  jobTierNames?: [string, string, string]; // [2nd Job, 3rd Job, 4th Job]
   description: string;
   accentColor: string;
   defaultHairColor: string;
@@ -232,7 +245,8 @@ export interface ClassData {
   starterEquipment: Record<EquipSlot, string>;
   basicSkillId: string;
   skillIds: [string, string, string, string]; // mapped to Shift, A, D, F
-  ultimateSkillId?: string; // mapped to G (unlocked at Lv.5)
+  thirdJobSkillId?: string; // mapped to V (unlocked at 3rd Job Lv.6)
+  ultimateSkillId?: string; // mapped to G (unlocked at Lv.5 / 4th Job)
 }
 
 export interface NpcData {
