@@ -25,14 +25,16 @@ export class ProjectileManager {
     y: number,
     facing: Facing,
     skill: SkillData,
-    delayOffsetX = 0
+    index = 0
   ): void {
     const speed = skill.projectileSpeed ?? 620;
     const range = skill.projectileRange ?? 380;
     const style = skill.projectileStyle ?? 'arrow';
+    const offsetX = 18 - index * 20;
+    const offsetY = index === 0 ? -30 : -36;
     this.items.push({
-      x: x + facing * (18 + delayOffsetX),
-      y: y - 30,
+      x: x + facing * offsetX,
+      y: y + offsetY,
       vx: facing * speed,
       facing,
       traveled: 0,

@@ -70,7 +70,7 @@ export class CombatSystem {
     if (skill.kind === 'projectile') {
       const count = skill.projectileCount ?? 1;
       for (let i = 0; i < count; i++) {
-        projectiles.spawn(player.body.x, player.body.y, player.body.facing, skill, i * 26);
+        projectiles.spawn(player.body.x, player.body.y, player.body.facing, skill, i);
       }
       return;
     }
@@ -134,8 +134,13 @@ export class CombatSystem {
   ): void {
     projectiles.update(dt);
 
+    const mapWidth = mapManager.currentMapData.bounds.width;
     for (const p of projectiles.items) {
       if (!p.alive) continue;
+      if (p.x < 24 || p.x > mapWidth - 24) {
+        p.alive = false;
+        continue;
+      }
       const pRect = projectiles.getRect(p);
 
       for (const mob of mapManager.mobs) {

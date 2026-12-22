@@ -98,6 +98,7 @@ async function bootstrap(): Promise<void> {
     skillWindow.refresh();
     shopWindow.refresh();
     questWindow.refresh();
+    controlsWindow.refresh();
     if (autoSave) {
       saveSystem.save(mapManager.currentMapData.id, player, quests);
     }
@@ -133,7 +134,7 @@ async function bootstrap(): Promise<void> {
     audio,
     () => refreshAllWindows(true)
   );
-  const controlsWindow = new ControlsWindow(controlsContainer);
+  const controlsWindow = new ControlsWindow(controlsContainer, player, db);
 
   // Restore saved progress if present
   const loadedMapId = saveSystem.load(player, quests, db);

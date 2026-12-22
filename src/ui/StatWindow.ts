@@ -41,9 +41,22 @@ export class StatWindow {
   }
 
   private readonly onClick = (e: MouseEvent): void => {
-    const target = e.target as HTMLElement;
+    const target = (e.target as HTMLElement).closest<HTMLElement>('[data-action], [data-stat]');
+    if (!target) return;
     if (target.dataset.action === 'close') {
       this.close();
+      return;
+    }
+    if (target.dataset.action === 'auto_ap') {
+      const primary = this.player.getClassData(this.db).primaryStat;
+      let changed = false;
+      while (this.player.allocateStat(primary)) {
+        changed = true;
+      }
+      if (changed) {
+        this.render();
+        this.onChanged?.();
+      }
       return;
     }
     const stat = target.dataset.stat as StatKey | undefined;
@@ -54,9 +67,13 @@ export class StatWindow {
   };
 
   private render(): void {
+    const cls = this.player.getClassData(this.db);
     const dmg = this.player.getDamageRange(this.db);
     const watk = this.player.getWeaponAttack(this.db);
     const def = this.player.getDefense(this.db);
+    const critPct = Math.round(
+      Math.min(0.75, 0.14 + this.player.getEffectiveLuk(this.db) * 0.006 + this.player.getCritBonus()) * 100
+    );
     const weaponId = this.player.equipment.weapon;
     const weaponName = weaponId ? (this.db.items[weaponId]?.name ?? 'None') : 'Unarmed';
     const disabled = this.player.ap <= 0 ? 'disabled' : '';
@@ -74,29 +91,37 @@ export class StatWindow {
           <div class="stat-row"><span class="stat-label">HP / MP</span><span class="stat-value">${this.player.maxHp} / ${this.player.maxMp}</span></div>
           <div class="stat-row"><span class="stat-label">Damage</span><span class="stat-value">${dmg.min} ~ ${dmg.max}</span></div>
           <div class="stat-row"><span class="stat-label">Weapon ATK</span><span class="stat-value">${watk} (${weaponName})</span></div>
-          <div class="stat-row"><span class="stat-label">Defense</span><span class="stat-value">${def}</span></div>
+          <div class="stat-row"><span class="stat-label">DEF / Crit</span><span class="stat-value">${def} / ${critPct}%</span></div>
         </div>
 
         <div class="ap-banner">
-          <span>ABILITY POINT (AP)</span>
-          <span>${this.player.ap}</span>
+          <span>AP: ${this.player.ap}</span>
+          <button class="mini-btn" data-action="auto_ap" ${disabled}>Auto → ${cls.primaryStat.toUpperCase()}</button>
         </div>
 
         <div class="stat-section">
-          ${this.renderStatRow('STR', 'str', this.player.str, this.player.getEquipStatBonus('str', this.db), disabled)}
-          ${this.renderStatRow('DEX', 'dex', this.player.dex, this.player.getEquipStatBonus('dex', this.db), disabled)}
-          ${this.renderStatRow('INT', 'int', this.player.int, this.player.getEquipStatBonus('int', this.db), disabled)}
-          ${this.renderStatRow('LUK', 'luk', this.player.luk, this.player.getEquipStatBonus('luk', this.db), disabled)}
+          ${this.renderStatRow('STR', 'str', this.player.str, this.player.getEquipStatBonus('str', this.db), disabled, cls.primaryStat === 'str')}
+          ${this.renderStatRow('DEX', 'dex', this.player.dex, this.player.getEquipStatBonus('dex', this.db), disabled, cls.primaryStat === 'dex')}
+          ${this.renderStatRow('INT', 'int', this.player.int, this.player.getEquipStatBonus('int', this.db), disabled, cls.primaryStat === 'int')}
+          ${this.renderStatRow('LUK', 'luk', this.player.luk, this.player.getEquipStatBonus('luk', this.db), disabled, cls.primaryStat === 'luk')}
         </div>
       </div>
     `;
   }
 
-  private renderStatRow(label: string, key: StatKey, base: number, bonus: number, disabled: string): string {
+  private renderStatRow(
+    label: string,
+    key: StatKey,
+    base: number,
+    bonus: number,
+    disabled: string,
+    isPrimary: boolean
+  ): string {
     const bonusText = bonus > 0 ? `<span class="stat-bonus"> (+${bonus})</span>` : '';
+    const star = isPrimary ? ' ★' : '';
     return `
       <div class="stat-row">
-        <span class="stat-label">${label}</span>
+        <span class="stat-label">${label}${star}</span>
         <span style="display:flex;align-items:center;gap:8px;">
           <span class="stat-value">${base}${bonusText}</span>
           <button class="ap-btn" data-stat="${key}" ${disabled}>+</button>

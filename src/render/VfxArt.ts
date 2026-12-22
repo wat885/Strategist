@@ -179,8 +179,68 @@ export function drawMapleSkillVfx(
   ctx.save();
   ctx.globalAlpha = Math.max(0, 1 - progress * 0.82);
 
-  if (atk.skill.kind === 'aoe' || atk.skill.kind === 'heal') {
-    // AoE / Heal radial burst ring
+  if (atk.skill.id === 'thunder_bolt') {
+    // Cracking sky-to-ground MapleStory Thunder Bolts!
+    for (const dx of [-88, -32, 32, 88]) {
+      const bx = x + dx;
+      ctx.strokeStyle = '#60a5fa';
+      ctx.lineWidth = 7 * (1 - progress * 0.5);
+      ctx.beginPath();
+      ctx.moveTo(bx, y - 160);
+      ctx.lineTo(bx - 12, y - 110);
+      ctx.lineTo(bx + 10, y - 62);
+      ctx.lineTo(bx - 6, y - 4);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+  } else if (atk.skill.id === 'poison_breath') {
+    // Bubbling emerald Poison Mist clouds
+    for (let i = 0; i < 6; i++) {
+      const px = cx + (i - 2.5) * 38;
+      const py = cy + Math.sin(i * 1.7 + progress * 5) * 14 - progress * 16;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(74, 222, 128, 0.55)' : 'rgba(134, 239, 172, 0.45)';
+      ctx.beginPath();
+      ctx.arc(px, py, 24 + progress * 16, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (atk.skill.id === 'cleric_heal') {
+    // Radiant golden holy light pillars & floating crosses
+    const grad = ctx.createRadialGradient(x, y - 30, 8, x, y - 30, 110);
+    grad.addColorStop(0, 'rgba(254, 249, 195, 0.78)');
+    grad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(x, y - 30, 110 * (0.65 + progress * 0.35), 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 4;
+    for (const dx of [-58, 0, 58]) {
+      const cyCross = y - 44 - progress * 34;
+      ctx.beginPath();
+      ctx.moveTo(x + dx, cyCross - 10);
+      ctx.lineTo(x + dx, cyCross + 10);
+      ctx.moveTo(x + dx - 8, cyCross);
+      ctx.lineTo(x + dx + 8, cyCross);
+      ctx.stroke();
+    }
+  } else if (atk.skill.id === 'savage_blow' || atk.skill.id === 'double_stab') {
+    // Rapid crisscross Bandit dagger slashes!
+    ctx.strokeStyle = atk.skill.vfxColor;
+    ctx.lineWidth = 4.5;
+    const slashes = atk.skill.id === 'savage_blow' ? 4 : 2;
+    for (let i = 0; i < slashes; i++) {
+      const sx = cx + (i - (slashes - 1) / 2) * 14 * player.body.facing;
+      const dir = i % 2 === 0 ? 1 : -1;
+      ctx.beginPath();
+      ctx.moveTo(sx - 24, cy - 22 * dir);
+      ctx.lineTo(sx + 24, cy + 22 * dir);
+      ctx.stroke();
+    }
+  } else if (atk.skill.kind === 'aoe' || atk.skill.kind === 'heal') {
+    // AoE radial burst ring (Slash Blast, Flame Charge, Dragon Fury)
     const rX = hb.width * 0.48 * (0.65 + progress * 0.35);
     const rY = hb.height * 0.42;
     ctx.strokeStyle = atk.skill.vfxColor;

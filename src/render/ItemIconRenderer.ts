@@ -33,103 +33,35 @@ function drawItemIcon(ctx: CanvasRenderingContext2D, item: ItemData): void {
   ctx.lineCap = 'round';
 
   if (item.type === 'consumable') {
-    // Classic round Maple potion bottle with glass highlight & wooden cork
     const liquid = item.color;
-    // Cork
     ctx.fillStyle = '#c2813c';
     ctx.strokeStyle = OUTLINE;
     ctx.lineWidth = 1.8;
     ctx.fillRect(12.5, 4, 7, 5);
     ctx.strokeRect(12.5, 4, 7, 5);
 
-    // Bottle neck
     ctx.fillStyle = '#e2e8f0';
     ctx.fillRect(11.5, 8.5, 9, 4);
     ctx.strokeRect(11.5, 8.5, 9, 4);
 
-    // Glass flask body
     ctx.fillStyle = liquid;
     ctx.beginPath();
     ctx.arc(16, 20.5, 9.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Inner lower shading
     ctx.fillStyle = 'rgba(0,0,0,0.18)';
     ctx.beginPath();
     ctx.arc(16, 21.5, 8, 0.2, Math.PI - 0.2);
     ctx.fill();
 
-    // Crisp white glass specular shine
     ctx.fillStyle = 'rgba(255,255,255,0.85)';
     ctx.beginPath();
     ctx.ellipse(12.3, 17.5, 2.3, 3.8, -0.45, 0, Math.PI * 2);
     ctx.fill();
   } else if (item.slot === 'weapon') {
-    // Diagonal sword icon
-    ctx.translate(16, 16);
-    ctx.rotate(Math.PI * 0.25);
-
-    const isMaple = item.id === 'maple_sword';
-    const isGreat = item.id === 'steel_claymore' || isMaple;
-    const bladeW = isGreat ? 7 : 5.5;
-
-    // Blade
-    const grad = ctx.createLinearGradient(-bladeW / 2, -14, bladeW / 2, 4);
-    if (isMaple) {
-      grad.addColorStop(0, '#fef08a');
-      grad.addColorStop(0.5, '#f59e0b');
-      grad.addColorStop(1, '#d97706');
-    } else if (item.id === 'wooden_sword') {
-      grad.addColorStop(0, '#f59e0b');
-      grad.addColorStop(1, '#92400e');
-    } else {
-      grad.addColorStop(0, '#f8fafc');
-      grad.addColorStop(0.55, item.color);
-      grad.addColorStop(1, '#475569');
-    }
-
-    ctx.fillStyle = grad;
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.moveTo(0, -14.5);
-    ctx.lineTo(bladeW / 2, -9.5);
-    ctx.lineTo(bladeW / 2, 4);
-    ctx.lineTo(-bladeW / 2, 4);
-    ctx.lineTo(-bladeW / 2, -9.5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Blade center shine
-    ctx.strokeStyle = 'rgba(255,255,255,0.65)';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(0, -11);
-    ctx.lineTo(0, 2);
-    ctx.stroke();
-
-    // Crossguard
-    ctx.fillStyle = isMaple ? '#ef4444' : '#d97706';
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.roundRect(-7, 3, 14, 3.8, 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Grip & Pommel
-    ctx.fillStyle = '#78350f';
-    ctx.fillRect(-2, 6.8, 4, 6);
-    ctx.strokeRect(-2, 6.8, 4, 6);
-    ctx.fillStyle = '#facc15';
-    ctx.beginPath();
-    ctx.arc(0, 13.5, 2.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    drawWeaponIcon(ctx, item);
   } else if (item.slot === 'armor') {
-    // Classic Maple tunic / armor plate
     ctx.fillStyle = item.color;
     ctx.strokeStyle = OUTLINE;
     ctx.lineWidth = 1.8;
@@ -146,7 +78,6 @@ function drawItemIcon(ctx: CanvasRenderingContext2D, item: ItemData): void {
     ctx.fill();
     ctx.stroke();
 
-    // Collar V
     ctx.fillStyle = '#fef3c7';
     ctx.beginPath();
     ctx.moveTo(12, 6);
@@ -156,7 +87,6 @@ function drawItemIcon(ctx: CanvasRenderingContext2D, item: ItemData): void {
     ctx.fill();
     ctx.stroke();
 
-    // Belt
     ctx.fillStyle = '#78350f';
     ctx.fillRect(10, 19, 12, 3.5);
     ctx.fillStyle = '#facc15';
@@ -164,7 +94,34 @@ function drawItemIcon(ctx: CanvasRenderingContext2D, item: ItemData): void {
   } else if (item.slot === 'hat') {
     ctx.strokeStyle = OUTLINE;
     ctx.lineWidth = 1.8;
-    if (item.id === 'mushroom_cap') {
+    if (item.id === 'wizard_hat') {
+      ctx.fillStyle = item.color;
+      ctx.beginPath();
+      ctx.ellipse(16, 23, 12, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(7, 22);
+      ctx.lineTo(14, 5);
+      ctx.lineTo(25, 22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(9, 18, 14, 3);
+    } else if (item.id === 'ranger_hood') {
+      ctx.fillStyle = item.color;
+      ctx.beginPath();
+      ctx.arc(16, 22, 10, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.ellipse(9, 12, 2.8, 7, -0.45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (item.id === 'mushroom_cap') {
       ctx.fillStyle = '#f97316';
       ctx.beginPath();
       ctx.ellipse(16, 20, 12, 10, 0, Math.PI, 0);
@@ -183,7 +140,6 @@ function drawItemIcon(ctx: CanvasRenderingContext2D, item: ItemData): void {
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      // Viking horns
       ctx.fillStyle = '#fef3c7';
       ctx.beginPath();
       ctx.moveTo(7, 17);
@@ -200,8 +156,7 @@ function drawItemIcon(ctx: CanvasRenderingContext2D, item: ItemData): void {
       ctx.fill();
       ctx.stroke();
     } else {
-      // Warrior red headband with fluttering ribbon
-      ctx.fillStyle = '#ef4444';
+      ctx.fillStyle = item.color;
       ctx.beginPath();
       ctx.roundRect(5, 12, 22, 7, 3);
       ctx.fill();
@@ -282,7 +237,6 @@ function drawItemIcon(ctx: CanvasRenderingContext2D, item: ItemData): void {
     ctx.arc(16, 16, 4, 0, Math.PI * 2);
     ctx.fill();
   } else {
-    // Meso coin fallback
     ctx.fillStyle = '#facc15';
     ctx.strokeStyle = '#92400e';
     ctx.lineWidth = 2;
@@ -292,5 +246,179 @@ function drawItemIcon(ctx: CanvasRenderingContext2D, item: ItemData): void {
     ctx.stroke();
   }
 
+  ctx.restore();
+}
+
+function drawWeaponIcon(ctx: CanvasRenderingContext2D, item: ItemData): void {
+  const vis = item.weaponVisual ?? 'sword';
+  ctx.save();
+  ctx.translate(16, 16);
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.8;
+
+  if (vis === 'bow') {
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-4, -11);
+    ctx.lineTo(-4, 11);
+    ctx.stroke();
+
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(-4, 0, 11.5, -Math.PI * 0.45, Math.PI * 0.45);
+    ctx.stroke();
+    ctx.strokeStyle = item.color;
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  if (vis === 'crossbow') {
+    ctx.rotate(-0.4);
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(-2.5, -10, 5, 20);
+    ctx.strokeRect(-2.5, -10, 5, 20);
+    ctx.strokeStyle = item.color;
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(-11, -4);
+    ctx.quadraticCurveTo(0, -12, 11, -4);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  if (vis === 'staff') {
+    ctx.rotate(Math.PI * 0.22);
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(-2, -6, 4, 19);
+    ctx.strokeRect(-2, -6, 4, 19);
+    ctx.fillStyle = item.color;
+    ctx.beginPath();
+    ctx.arc(0, -9, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.beginPath();
+    ctx.arc(-1.8, -10.8, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    return;
+  }
+
+  if (vis === 'spear') {
+    ctx.rotate(Math.PI * 0.25);
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(-1.8, -5, 3.6, 18);
+    ctx.strokeRect(-1.8, -5, 3.6, 18);
+    ctx.fillStyle = item.color;
+    ctx.beginPath();
+    ctx.moveTo(0, -14.5);
+    ctx.lineTo(5, -5);
+    ctx.lineTo(0, -2.5);
+    ctx.lineTo(-5, -5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  if (vis === 'dagger') {
+    ctx.rotate(Math.PI * 0.25);
+    ctx.fillStyle = item.color;
+    ctx.beginPath();
+    ctx.moveTo(0, -11);
+    ctx.lineTo(4, -3);
+    ctx.lineTo(3, 4);
+    ctx.lineTo(-3, 4);
+    ctx.lineTo(-4, -3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(-5.5, 3.5, 11, 3);
+    ctx.fillRect(-2, 6.5, 4, 5.5);
+    ctx.restore();
+    return;
+  }
+
+  if (vis === 'claw') {
+    ctx.fillStyle = item.color;
+    ctx.beginPath();
+    ctx.roundRect(-7, -1, 14, 10, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-4, -1);
+    ctx.lineTo(-7, -10);
+    ctx.moveTo(0, -1);
+    ctx.lineTo(0, -12);
+    ctx.moveTo(4, -1);
+    ctx.lineTo(7, -10);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  // Default Sword icon
+  ctx.rotate(Math.PI * 0.25);
+  const isMaple = item.id === 'maple_sword';
+  const isGreat = item.id === 'steel_claymore' || isMaple;
+  const bladeW = isGreat ? 7 : 5.5;
+
+  const grad = ctx.createLinearGradient(-bladeW / 2, -14, bladeW / 2, 4);
+  if (isMaple) {
+    grad.addColorStop(0, '#fef08a');
+    grad.addColorStop(0.5, '#f59e0b');
+    grad.addColorStop(1, '#d97706');
+  } else if (item.id === 'wooden_sword') {
+    grad.addColorStop(0, '#f59e0b');
+    grad.addColorStop(1, '#92400e');
+  } else {
+    grad.addColorStop(0, '#f8fafc');
+    grad.addColorStop(0.55, item.color);
+    grad.addColorStop(1, '#475569');
+  }
+
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.moveTo(0, -14.5);
+  ctx.lineTo(bladeW / 2, -9.5);
+  ctx.lineTo(bladeW / 2, 4);
+  ctx.lineTo(-bladeW / 2, 4);
+  ctx.lineTo(-bladeW / 2, -9.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(0, -11);
+  ctx.lineTo(0, 2);
+  ctx.stroke();
+
+  ctx.fillStyle = isMaple ? '#ef4444' : '#d97706';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.roundRect(-7, 3, 14, 3.8, 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#78350f';
+  ctx.fillRect(-2, 6.8, 4, 6);
+  ctx.strokeRect(-2, 6.8, 4, 6);
+  ctx.fillStyle = '#facc15';
+  ctx.beginPath();
+  ctx.arc(0, 13.5, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
   ctx.restore();
 }
