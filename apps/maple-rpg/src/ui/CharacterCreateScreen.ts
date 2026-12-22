@@ -223,7 +223,7 @@ export class CharacterCreateScreen {
       <div class="cc-panel">
         <div class="cc-header">
           <div>
-            <div class="cc-title">MAPLESTORY CLASSIC — เลือกตัวละคร / สร้างตัวละคร (3 Slots)</div>
+            <div class="cc-title">LEAFSTORY CLASSIC — เลือกตัวละคร / สร้างตัวละคร (3 Slots)</div>
             <div class="cc-subtitle">เลือกเล่นจาก 3 ช่องเซฟ หรือสร้างสายอาชีพใหม่จาก 10 อาชีพคลาสสิก</div>
           </div>
         </div>

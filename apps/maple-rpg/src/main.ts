@@ -629,5 +629,5 @@ async function bootstrap(): Promise<void> {
 }
 
 bootstrap().catch((err) => {
-  console.error('Failed to bootstrap MapleStory Classic RPG:', err);
+  console.error('Failed to bootstrap LeafStory Classic RPG:', err);
 });

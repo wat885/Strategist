@@ -265,7 +265,7 @@ body {
   display: none;
 }
 
-/* Classic MapleStory-inspired Windows */
+/* Classic LeafStory-inspired Windows */
 .classic-window {
   position: absolute;
   top: 44px;
@@ -1849,7 +1849,7 @@ body {
   }
 }
 
-/* Landscape Phone: Full-Screen Immersive MapleStory M Overlay (Clear Center!) */
+/* Landscape Phone: Full-Screen Immersive Mobile Overlay (Clear Center!) */
 @media (max-height: 540px) and (pointer: coarse), (max-width: 1024px) and (orientation: landscape) and (pointer: coarse) {
   #game-shell {
     padding: 0;
