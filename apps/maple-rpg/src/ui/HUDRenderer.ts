@@ -19,7 +19,10 @@ export class HUDRenderer {
     audio: AudioSystem,
     comboCount = 0
   ): void {
-    const barY = height - HUD_HEIGHT;
+    const isMobile =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(max-width: 1024px), (pointer: coarse)').matches;
+    const barY = isMobile ? height : height - HUD_HEIGHT;
 
     ctx.save();
 
@@ -59,46 +62,48 @@ export class HUDRenderer {
       this.drawBossBar(ctx, width, boss.data.name, boss.data.level, boss.hp, boss.data.maxHp);
     }
 
-    // 3. Top-right current map pill & Mute status
+    // 3. Top-right current map pill & Mute status (desktop only — mobile uses #mobile-hud)
     const mapLabel = mapManager.currentMapData.name;
-    ctx.font = 'bold 12px "Segoe UI", sans-serif';
-    const mapW = ctx.measureText(mapLabel).width + 24;
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
-    ctx.beginPath();
-    ctx.roundRect(width - mapW - 14, 12, mapW, 26, 13);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    ctx.fillStyle = '#e2e8f0';
-    ctx.textAlign = 'center';
-    ctx.fillText(mapLabel, width - mapW / 2 - 14, 29);
+    if (!isMobile) {
+      ctx.font = 'bold 12px "Segoe UI", sans-serif';
+      const mapW = ctx.measureText(mapLabel).width + 24;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+      ctx.beginPath();
+      ctx.roundRect(width - mapW - 14, 12, mapW, 26, 13);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.textAlign = 'center';
+      ctx.fillText(mapLabel, width - mapW / 2 - 14, 29);
 
-    // Mute pill + Key Guide pill
-    const muteLabel = audio.isMuted ? '🔇 Muted (M)' : '🔊 Audio (M)';
-    ctx.font = 'bold 10px "Segoe UI", sans-serif';
-    const mw = ctx.measureText(muteLabel).width + 16;
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
-    ctx.beginPath();
-    ctx.roundRect(width - mw - 14, 44, mw, 20, 10);
-    ctx.fill();
-    ctx.fillStyle = audio.isMuted ? '#94a3b8' : '#86efac';
-    ctx.textAlign = 'center';
-    ctx.fillText(muteLabel, width - mw / 2 - 14, 57.5);
+      // Mute pill + Key Guide pill
+      const muteLabel = audio.isMuted ? '🔇 Muted (M)' : '🔊 Audio (M)';
+      ctx.font = 'bold 10px "Segoe UI", sans-serif';
+      const mw = ctx.measureText(muteLabel).width + 16;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.beginPath();
+      ctx.roundRect(width - mw - 14, 44, mw, 20, 10);
+      ctx.fill();
+      ctx.fillStyle = audio.isMuted ? '#94a3b8' : '#86efac';
+      ctx.textAlign = 'center';
+      ctx.fillText(muteLabel, width - mw / 2 - 14, 57.5);
 
-    const helpLabel = '⌨ ปุ่มกด (H)';
-    const hw = ctx.measureText(helpLabel).width + 16;
-    const hx = width - mw - hw - 20;
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
-    ctx.beginPath();
-    ctx.roundRect(hx, 44, hw, 20, 10);
-    ctx.fill();
-    ctx.strokeStyle = '#facc15';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    ctx.fillStyle = '#fef08a';
-    ctx.textAlign = 'center';
-    ctx.fillText(helpLabel, hx + hw / 2, 57.5);
+      const helpLabel = '⌨ ปุ่มกด (H)';
+      const hw = ctx.measureText(helpLabel).width + 16;
+      const hx = width - mw - hw - 20;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+      ctx.beginPath();
+      ctx.roundRect(hx, 44, hw, 20, 10);
+      ctx.fill();
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.textAlign = 'center';
+      ctx.fillText(helpLabel, hx + hw / 2, 57.5);
+    }
 
     // 4. Compact Quest Tracker (top-right)
     this.drawQuestTracker(ctx, width, player, quests);
@@ -123,7 +128,8 @@ export class HUDRenderer {
       ctx.restore();
     }
 
-    // 7. Classic MapleStory v62-v83 Metallic-Silver & Glossy Slate Bottom HUD
+    // 7. Classic MapleStory v62-v83 Metallic-Silver & Glossy Slate Bottom HUD (desktop only)
+    if (!isMobile) {
     const grad = ctx.createLinearGradient(0, barY, 0, height);
     grad.addColorStop(0, '#5a6b82');
     grad.addColorStop(0.08, '#38485e');
@@ -307,6 +313,7 @@ export class HUDRenderer {
       width / 2,
       expY + 9.5
     );
+    }
 
     // Death modal overlay
     if (!player.isAlive) {
