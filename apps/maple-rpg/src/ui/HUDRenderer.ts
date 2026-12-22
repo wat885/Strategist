@@ -435,6 +435,13 @@ export class HUDRenderer {
       ctx.fill();
     }
 
+    // Unopened Treasure Chests (bright gold squares on minimap!)
+    for (const chest of mapManager.chests) {
+      if (!chest.isClosed) continue;
+      ctx.fillStyle = chest.tier === 'golden' ? '#fde047' : chest.tier === 'silver' ? '#38bdf8' : '#fb923c';
+      ctx.fillRect(x + 4.5 + chest.x * sx, mapY + chest.y * sy - 5, 5, 5);
+    }
+
     // Mobs (red / boss orange)
     for (const mob of mapManager.mobs) {
       if (!mob.isAlive) continue;

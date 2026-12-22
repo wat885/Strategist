@@ -424,8 +424,13 @@ async function bootstrap(): Promise<void> {
         }
       }
 
-      // NPC interaction
+      // Treasure Chest or NPC interaction (KeyE or ArrowUp)
       if (player.isAlive && (input.wasPressed('KeyE') || input.wasPressed('ArrowUp'))) {
+        const chest = mapManager.findNearbyChest(player.body.x, player.body.y);
+        if (chest && mapManager.openChest(chest, player, floatingText, particles)) {
+          input.endFrame();
+          return;
+        }
         const npc = mapManager.findNearbyNpc(player.body.x, player.body.y);
         if (npc) {
           if (npc.role === 'shop') shopWindow.open(npc);
@@ -556,6 +561,7 @@ async function bootstrap(): Promise<void> {
         pet,
         mapManager.mobs,
         mapManager.npcs,
+        mapManager.chests,
         mapManager.lootDrops,
         projectiles.items,
         particles.items,

@@ -2,6 +2,7 @@ import type { GameDatabase, NpcData } from '../engine/types';
 import type { Mob } from '../entities/Mob';
 import { PET_CATALOG, type Pet } from '../entities/Pet';
 import type { Player } from '../entities/Player';
+import type { TreasureChest } from '../entities/TreasureChest';
 import type { QuestSystem } from '../systems/QuestSystem';
 
 const INK = '#2a1d17';
@@ -1616,5 +1617,125 @@ export function drawMaplePet(ctx: CanvasRenderingContext2D, pet: Pet, time: numb
 
   // Classic Maple green pet nameplate
   drawNameplate(ctx, info.name, '#86efac', 0, 5);
+  ctx.restore();
+}
+
+export function drawMapleChest(
+  ctx: CanvasRenderingContext2D,
+  chest: TreasureChest,
+  player: Player,
+  time: number
+): void {
+  if (chest.removed) return;
+
+  const isClosed = chest.isClosed;
+  const isNear = isClosed && Math.hypot(player.body.x - chest.x, player.body.y - chest.y) <= 72;
+
+  const palette =
+    chest.tier === 'golden'
+      ? { body: '#f59e0b', lid: '#fde047', trim: '#fef9c3', gem: '#ef4444', glow: 'rgba(250, 204, 21, 0.42)' }
+      : chest.tier === 'silver'
+        ? { body: '#64748b', lid: '#cbd5e1', trim: '#38bdf8', gem: '#38bdf8', glow: 'rgba(56, 189, 248, 0.35)' }
+        : { body: '#92400e', lid: '#b45309', trim: '#cbd5e1', gem: '#facc15', glow: 'rgba(251, 191, 36, 0.22)' };
+
+  ctx.save();
+  ctx.translate(chest.x, chest.y);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  // Soft ground shadow
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+  ctx.beginPath();
+  ctx.ellipse(0, 1, 22, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Radiant aura behind unopened Silver/Golden chest
+  if (isClosed && chest.tier !== 'wooden') {
+    const pulse = 0.85 + Math.sin(time * 5 + chest.animTime) * 0.15;
+    const rad = ctx.createRadialGradient(0, -16, 4, 0, -16, 34 * pulse);
+    rad.addColorStop(0, palette.glow);
+    rad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = rad;
+    ctx.beginPath();
+    ctx.arc(0, -16, 34 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Open burst flash
+  if (chest.openFlashTimer > 0) {
+    const a = chest.openFlashTimer / 0.7;
+    ctx.fillStyle = `rgba(254, 249, 195, ${0.7 * a})`;
+    ctx.beginPath();
+    ctx.arc(0, -20, 38 * (1.2 - a * 0.4), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.1;
+
+  // Base box
+  ctx.fillStyle = palette.body;
+  ctx.beginPath();
+  ctx.roundRect(-19, -20, 38, 20, [3, 3, 5, 5]);
+  ctx.fill();
+  ctx.stroke();
+
+  // Vertical trim bands
+  ctx.fillStyle = palette.trim;
+  ctx.fillRect(-13, -20, 4, 20);
+  ctx.fillRect(9, -20, 4, 20);
+
+  if (isClosed) {
+    // Closed curved lid
+    ctx.fillStyle = palette.lid;
+    ctx.beginPath();
+    ctx.roundRect(-20, -32, 40, 14, [8, 8, 2, 2]);
+    ctx.fill();
+    ctx.stroke();
+
+    // Trim on lid
+    ctx.fillStyle = palette.trim;
+    ctx.fillRect(-13, -32, 4, 14);
+    ctx.fillRect(9, -32, 4, 14);
+
+    // Center clasp & gem
+    ctx.fillStyle = palette.gem;
+    ctx.beginPath();
+    ctx.roundRect(-4.5, -24, 9, 9, 3);
+    ctx.fill();
+    ctx.stroke();
+
+    // Floating sparkle motes
+    const spY = -36 - ((time * 18 + chest.animTime * 8) % 14);
+    ctx.fillStyle = '#fef9c3';
+    ctx.beginPath();
+    ctx.arc(Math.sin(time * 4) * 14, spY, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    // Opened lid tilted back + dark interior
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(-17, -23, 34, 5);
+    ctx.fillStyle = palette.lid;
+    ctx.beginPath();
+    ctx.roundRect(-19, -35, 38, 11, [7, 7, 2, 2]);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Nearby interact prompt
+  if (isNear) {
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+    ctx.beginPath();
+    ctx.roundRect(-44, -58, 88, 18, 9);
+    ctx.fill();
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.fillStyle = '#fef08a';
+    ctx.font = 'bold 10px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('[E / Hit] Open', 0, -45.5);
+  }
+
   ctx.restore();
 }

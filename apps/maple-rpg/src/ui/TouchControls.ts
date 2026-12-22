@@ -153,10 +153,11 @@ export class TouchControls {
 
     const talkBtn = this.el.querySelector<HTMLElement>('[data-key="KeyE"]');
     if (talkBtn) {
+      const nearChest = mapManager.findNearbyChest(player.body.x, player.body.y);
       const nearNpc = mapManager.findNearbyNpc(player.body.x, player.body.y);
       const nearPortal = mapManager.footholdMap.findOverlappingPortal(player.body.x, player.body.y);
-      talkBtn.classList.toggle('glow', Boolean(nearNpc || nearPortal));
-      talkBtn.textContent = nearNpc ? 'Talk!' : nearPortal ? 'Warp ↑' : 'Talk/↑';
+      talkBtn.classList.toggle('glow', Boolean(nearChest || nearNpc || nearPortal));
+      talkBtn.textContent = nearChest ? 'Open!' : nearNpc ? 'Talk!' : nearPortal ? 'Warp ↑' : 'Talk/↑';
     }
 
     const hpPotCount = player.getItemCount('red_potion') + player.getItemCount('orange_potion');

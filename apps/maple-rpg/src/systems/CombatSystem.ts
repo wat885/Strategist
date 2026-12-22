@@ -122,8 +122,9 @@ export class CombatSystem {
       }
     }
 
-    // 5. Melee / AoE / Dash direct hitbox check
+    // 5. Melee / AoE / Dash direct hitbox check (also opens any Treasure Chests hit!)
     const hitbox = player.computeSkillHitbox(skill);
+    mapManager.openChestsInRect(hitbox, player, floatingText, this.particles);
     const candidates = mapManager.mobs
       .filter((mob) => mob.isAlive && rectsOverlap(hitbox, mob.body.getRect()))
       .sort(
@@ -175,6 +176,10 @@ export class CombatSystem {
         continue;
       }
       const pRect = projectiles.getRect(p);
+      if (mapManager.openChestsInRect(pRect, player, floatingText, this.particles)) {
+        p.alive = false;
+        continue;
+      }
 
       for (const mob of mapManager.mobs) {
         if (!mob.isAlive || p.hitMobIds.has(mob)) continue;
@@ -281,6 +286,9 @@ export class CombatSystem {
       mob.data.isBoss
     );
     mapManager.spawnMobLoot(mob);
+    if (mob.data.isBoss) {
+      mapManager.spawnBossChest(mob.body.x, mob.body.y);
+    }
     const questUpdated = this.quests.onMobKilled(mob.data.id);
     if (questUpdated) {
       hooks.onQuestProgress?.();

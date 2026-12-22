@@ -1,8 +1,11 @@
-import type { GameDatabase, MapData, NpcData } from '../engine/types';
+import type { GameDatabase, MapData, NpcData, Rect } from '../engine/types';
+import { rectsOverlap } from '../engine/types';
 import type { FloatingTextManager } from '../entities/FloatingText';
 import { LootDrop } from '../entities/LootDrop';
 import { Mob } from '../entities/Mob';
+import type { ParticleSystem } from '../entities/ParticleSystem';
 import type { Player } from '../entities/Player';
+import { TreasureChest, type ChestTier } from '../entities/TreasureChest';
 import { FootholdMap } from '../physics/FootholdMap';
 import type { AudioSystem } from './AudioSystem';
 
@@ -14,6 +17,7 @@ export class MapManager {
   public footholdMap!: FootholdMap;
   public mobs: Mob[] = [];
   public lootDrops: LootDrop[] = [];
+  public chests: TreasureChest[] = [];
   public npcs: NpcData[] = [];
   public mapBannerTimer = 0;
 
@@ -32,6 +36,7 @@ export class MapManager {
     this.footholdMap = new FootholdMap(mapData);
     this.lootDrops = [];
     this.mobs = [];
+    this.chests = [];
     this.npcs = (mapData.npcIds ?? [])
       .map((id) => this.db.npcs[id])
       .filter((npc): npc is NpcData => Boolean(npc));
@@ -43,6 +48,26 @@ export class MapManager {
       const mobData = this.db.mobs[spawn.mobId];
       if (!mobData) continue;
       this.mobs.push(new Mob(mobData, spawn, this.footholdMap));
+    }
+
+    // Place hidden exploration Treasure Chests on upper platforms of hunting/dungeon maps!
+    if (mapData.spawns.length > 0) {
+      const upperPlatforms = this.footholdMap.floors
+        .filter((f) => f.canDropThrough && f.x2 - f.x1 >= 220)
+        .sort((a, b) => a.y1 - b.y1);
+      const isDeepZone =
+        mapData.theme === 'ellinia_forest' ||
+        mapData.theme === 'sleepywood_dungeon' ||
+        mapData.theme === 'florina_beach' ||
+        mapData.theme === 'mushmom_sanctuary' ||
+        mapData.theme === 'cursed_sanctuary';
+      const tier: ChestTier = isDeepZone ? 'silver' : 'wooden';
+      const chosen = upperPlatforms.slice(0, 2);
+      for (const plat of chosen) {
+        const cx = Math.round((plat.x1 + plat.x2) * 0.5);
+        const cy = plat.getYAtX(cx);
+        this.chests.push(new TreasureChest(cx, cy, tier, false));
+      }
     }
 
     // Place player at target portal or default spawn
@@ -73,6 +98,74 @@ export class MapManager {
       }
     }
     return best;
+  }
+
+  public findNearbyChest(x: number, y: number, radius = 72): TreasureChest | null {
+    let best: TreasureChest | null = null;
+    let bestDist = radius;
+    for (const chest of this.chests) {
+      if (!chest.isClosed) continue;
+      const dist = Math.hypot(chest.x - x, chest.y - y);
+      if (dist <= bestDist) {
+        bestDist = dist;
+        best = chest;
+      }
+    }
+    return best;
+  }
+
+  public spawnBossChest(x: number, y: number): void {
+    this.chests.push(new TreasureChest(x, y, 'golden', true));
+  }
+
+  public openChest(
+    chest: TreasureChest,
+    player: Player,
+    floatingText: FloatingTextManager,
+    particles: ParticleSystem
+  ): boolean {
+    if (!chest.isClosed) return false;
+    const { loot, isJackpot } = chest.open(player);
+    this.audio?.play(chest.tier === 'golden' || isJackpot ? 'level_up' : 'quest');
+    particles.spawnLevelUp(chest.x, chest.y);
+
+    const banner = isJackpot
+      ? '★ JACKPOT CHEST! x2 MESOS!'
+      : chest.tier === 'golden'
+        ? '★ GOLDEN BOSS CHEST!'
+        : chest.tier === 'silver'
+          ? 'SILVER TREASURE!'
+          : 'TREASURE FOUND!';
+    floatingText.spawn(chest.x, chest.y - 52, banner, 'level_up', 1.45);
+
+    const total = loot.length;
+    loot.forEach((drop, idx) => {
+      const item = this.db.items[drop.itemId];
+      if (!item) return;
+      const spreadOffset = total === 1 ? 0 : (idx - (total - 1) / 2) * 52;
+      const jitter = (Math.random() - 0.5) * 16;
+      this.lootDrops.push(
+        new LootDrop(item, drop.quantity, chest.x, chest.y - 12, spreadOffset + jitter)
+      );
+    });
+    return true;
+  }
+
+  public openChestsInRect(
+    hitbox: Rect,
+    player: Player,
+    floatingText: FloatingTextManager,
+    particles: ParticleSystem
+  ): boolean {
+    let openedAny = false;
+    for (const chest of this.chests) {
+      if (chest.isClosed && rectsOverlap(hitbox, chest.getRect())) {
+        if (this.openChest(chest, player, floatingText, particles)) {
+          openedAny = true;
+        }
+      }
+    }
+    return openedAny;
   }
 
   public getActiveBoss(): Mob | null {
@@ -144,6 +237,14 @@ export class MapManager {
 
     for (const mob of this.mobs) {
       mob.update(this.footholdMap, dt, player.body.x, player.isAlive, onPoisonTick);
+    }
+
+    for (let i = this.chests.length - 1; i >= 0; i--) {
+      const c = this.chests[i];
+      c.update(dt);
+      if (c.removed) {
+        this.chests.splice(i, 1);
+      }
     }
 
     for (let i = this.lootDrops.length - 1; i >= 0; i--) {

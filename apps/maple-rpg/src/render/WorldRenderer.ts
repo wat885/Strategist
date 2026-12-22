@@ -7,6 +7,7 @@ import type { Particle } from '../entities/ParticleSystem';
 import type { Pet } from '../entities/Pet';
 import type { Player } from '../entities/Player';
 import type { Projectile } from '../entities/Projectile';
+import type { TreasureChest } from '../entities/TreasureChest';
 import type { FootholdMap } from '../physics/FootholdMap';
 import type { QuestSystem } from '../systems/QuestSystem';
 import {
@@ -17,7 +18,7 @@ import {
   drawMaplePortals,
 } from './EnvironmentArt';
 import { getItemIconCanvas } from './ItemIconRenderer';
-import { drawMapleMob, drawMapleNpc, drawMaplePet, drawMaplePlayer } from './SpriteArt';
+import { drawMapleChest, drawMapleMob, drawMapleNpc, drawMaplePet, drawMaplePlayer } from './SpriteArt';
 import { drawMapleFloatingTexts, drawMapleProjectiles, drawMapleSkillVfx } from './VfxArt';
 
 export class WorldRenderer {
@@ -31,6 +32,7 @@ export class WorldRenderer {
     pet: Pet,
     mobs: Mob[],
     npcs: NpcData[],
+    chests: TreasureChest[],
     lootDrops: LootDrop[],
     projectiles: Projectile[],
     particles: Particle[],
@@ -64,9 +66,12 @@ export class WorldRenderer {
     // 5. Swirling Radiant Portals
     drawMaplePortals(ctx, map, this.time);
 
-    // 6. Chibi NPCs
+    // 6. Chibi NPCs & Treasure Chests
     for (const npc of npcs) {
       drawMapleNpc(ctx, npc, player, quests, this.time);
+    }
+    for (const chest of chests) {
+      drawMapleChest(ctx, chest, player, this.time);
     }
 
     // 7. Crisp Item-Icon Loot Drops
