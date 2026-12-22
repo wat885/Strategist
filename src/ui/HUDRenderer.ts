@@ -167,66 +167,46 @@ export class HUDRenderer {
       `MP  ${player.mp} / ${player.maxMp}`
     );
 
-    // Quick-slots
-    const psSkill = db.skills.power_strike;
-    const sbSkill = db.skills.slash_blast;
-    const ibSkill = db.skills.iron_body;
-    const rdSkill = db.skills.rush_dash;
+    // Quick-slots (dynamically driven by current class!)
+    const cls = player.getClassData(db);
+    const basicSkill = db.skills[cls.basicSkillId];
+    const classSkills = cls.skillIds.map((id) => db.skills[id]);
 
     const hpPotCount = player.getItemCount('red_potion') + player.getItemCount('orange_potion');
     const mpPotCount = player.getItemCount('blue_potion') + player.getItemCount('mana_elixir');
 
     let sx = 382;
     const step = 56;
-    this.drawQuickSlot(ctx, sx, barY + 9, 'Ctrl', 'Swing', '#eab308', 0, '', true);
-    sx += step;
     this.drawQuickSlot(
       ctx,
       sx,
       barY + 9,
-      'Shift',
-      'Strike',
-      '#38bdf8',
-      psSkill ? player.getSkillCooldownRemaining('power_strike') / psSkill.cooldownMs : 0,
-      `Lv.${player.getSkillLevel('power_strike')}`,
-      player.getSkillLevel('power_strike') > 0
+      'Ctrl',
+      (basicSkill?.name ?? 'Attack').split(' ')[0],
+      basicSkill?.vfxColor ?? '#eab308',
+      0,
+      '',
+      true
     );
-    sx += step;
-    this.drawQuickSlot(
-      ctx,
-      sx,
-      barY + 9,
-      'A',
-      'Slash',
-      '#f43f5e',
-      sbSkill ? player.getSkillCooldownRemaining('slash_blast') / sbSkill.cooldownMs : 0,
-      player.getSkillLevel('slash_blast') > 0 ? `Lv.${player.getSkillLevel('slash_blast')}` : 'LOCK',
-      player.getSkillLevel('slash_blast') > 0
-    );
-    sx += step;
-    this.drawQuickSlot(
-      ctx,
-      sx,
-      barY + 9,
-      'D',
-      'Iron',
-      '#fbbf24',
-      ibSkill ? player.getSkillCooldownRemaining('iron_body') / ibSkill.cooldownMs : 0,
-      player.getSkillLevel('iron_body') > 0 ? `Lv.${player.getSkillLevel('iron_body')}` : 'LOCK',
-      player.getSkillLevel('iron_body') > 0
-    );
-    sx += step;
-    this.drawQuickSlot(
-      ctx,
-      sx,
-      barY + 9,
-      'F',
-      'Rush',
-      '#a855f7',
-      rdSkill ? player.getSkillCooldownRemaining('rush_dash') / rdSkill.cooldownMs : 0,
-      player.getSkillLevel('rush_dash') > 0 ? `Lv.${player.getSkillLevel('rush_dash')}` : 'LOCK',
-      player.getSkillLevel('rush_dash') > 0
-    );
+    const slotKeys = ['Shift', 'A', 'D', 'F'];
+    for (let i = 0; i < 4; i++) {
+      sx += step;
+      const sk = classSkills[i];
+      const lv = sk ? player.getSkillLevel(sk.id) : 0;
+      const cd = sk ? player.getSkillCooldownRemaining(sk.id) / sk.cooldownMs : 0;
+      const shortName = sk ? sk.name.split(' ')[0].slice(0, 7) : '-';
+      this.drawQuickSlot(
+        ctx,
+        sx,
+        barY + 9,
+        slotKeys[i],
+        shortName,
+        sk?.vfxColor ?? '#38bdf8',
+        cd,
+        lv > 0 ? `Lv.${lv}` : 'LOCK',
+        lv > 0
+      );
+    }
     sx += step;
     const hpPotIcon = db.items.red_potion ? getItemIconCanvas(db.items.red_potion) : undefined;
     const mpPotIcon = db.items.blue_potion ? getItemIconCanvas(db.items.blue_potion) : undefined;

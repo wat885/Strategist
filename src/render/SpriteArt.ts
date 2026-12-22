@@ -113,14 +113,14 @@ export function drawMaplePlayer(
     ctx.stroke();
 
     // Head looking forward
-    drawChibiHead(ctx, 13, -22, false, isBlinking, isHit, hatItem?.id ?? null, hatItem?.color ?? null, time);
+    drawChibiHead(ctx, 13, -22, false, isBlinking, isHit, hatItem?.id ?? null, hatItem?.color ?? null, player.hairColor, time);
 
     // Weapon held low in front
     if (weaponItem) {
       ctx.save();
       ctx.translate(14, -9);
       ctx.rotate(Math.PI * 0.48);
-      drawEquippedWeapon(ctx, weaponItem.id, weaponItem.color);
+      drawEquippedWeapon(ctx, weaponItem.id, weaponItem.color, weaponItem.weaponVisual ?? 'sword');
       ctx.restore();
     }
   } else {
@@ -228,6 +228,7 @@ export function drawMaplePlayer(
       isHit,
       hatItem?.id ?? null,
       hatItem?.color ?? null,
+      player.hairColor,
       time
     );
 
@@ -286,7 +287,7 @@ export function drawMaplePlayer(
         ctx.save();
         ctx.translate(1, 8);
         ctx.rotate(weaponAngle - armAngle + 0.15);
-        drawEquippedWeapon(ctx, weaponItem.id, weaponItem.color);
+        drawEquippedWeapon(ctx, weaponItem.id, weaponItem.color, weaponItem.weaponVisual ?? 'sword');
         ctx.restore();
       }
       ctx.restore();
@@ -310,13 +311,14 @@ function drawChibiHead(
   isHit: boolean,
   hatId: string | null,
   hatColor: string | null,
+  hairColor: string,
   time: number
 ): void {
   ctx.save();
   ctx.translate(cx, cy);
 
   // Back hair silhouette
-  ctx.fillStyle = '#4a2e1b';
+  ctx.fillStyle = hairColor;
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -390,7 +392,7 @@ function drawChibiHead(
     ctx.stroke();
 
     // Spiky Maple front bangs
-    ctx.fillStyle = '#6b4226';
+    ctx.fillStyle = hairColor;
     ctx.strokeStyle = INK;
     ctx.lineWidth = 1.9;
     ctx.beginPath();
@@ -415,7 +417,7 @@ function drawChibiHead(
     ctx.stroke();
   } else {
     // Back-view spiky hair
-    ctx.fillStyle = '#6b4226';
+    ctx.fillStyle = hairColor;
     ctx.beginPath();
     ctx.arc(0, 0, 14.5, 0, Math.PI * 2);
     ctx.fill();
@@ -424,7 +426,41 @@ function drawChibiHead(
 
   // Headgear
   if (hatId && hatColor) {
-    if (hatId === 'mushroom_cap') {
+    if (hatId === 'wizard_hat') {
+      // Pointed Ellinia Wizard Hat!
+      ctx.fillStyle = hatColor;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, -11, 20, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-13, -12);
+      ctx.lineTo(-4, -34);
+      ctx.lineTo(13, -12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(-11, -15, 22, 3.5);
+    } else if (hatId === 'ranger_hood') {
+      // Classic Archer Green Feather Cap
+      ctx.fillStyle = hatColor;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, -10, 15.5, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Feather plume
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.ellipse(-11, -21, 3.5, 9, -0.45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (hatId === 'mushroom_cap') {
       ctx.fillStyle = '#f97316';
       ctx.strokeStyle = INK;
       ctx.lineWidth = 2;
@@ -491,15 +527,135 @@ function drawChibiHead(
   ctx.restore();
 }
 
-function drawEquippedWeapon(ctx: CanvasRenderingContext2D, weaponId: string, color: string): void {
+function drawEquippedWeapon(
+  ctx: CanvasRenderingContext2D,
+  weaponId: string,
+  color: string,
+  visual: 'sword' | 'spear' | 'bow' | 'crossbow' | 'staff' | 'dagger' | 'claw'
+): void {
+  ctx.save();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.8;
+
+  if (visual === 'spear') {
+    // Long polearm / spear
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(-2, -32, 4, 46);
+    ctx.strokeRect(-2, -32, 4, 46);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, -48);
+    ctx.lineTo(7, -32);
+    ctx.lineTo(0, -28);
+    ctx.lineTo(-7, -32);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  if (visual === 'bow') {
+    // Curved Archer Bow + string
+    ctx.rotate(0.4);
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(2, -20);
+    ctx.lineTo(2, 16);
+    ctx.stroke();
+
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(2, -2, 18, -Math.PI * 0.45, Math.PI * 0.45);
+    ctx.stroke();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.8;
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  if (visual === 'crossbow') {
+    // Heavy Crossbow
+    ctx.rotate(1.1);
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(-3, -18, 6, 22);
+    ctx.strokeRect(-3, -18, 6, 22);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-14, -12);
+    ctx.quadraticCurveTo(0, -20, 14, -12);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  if (visual === 'staff') {
+    // Magic Staff / Wand with glowing elemental orb!
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(-2, -28, 4, 38);
+    ctx.strokeRect(-2, -28, 4, 38);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(0, -32, 7.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.beginPath();
+    ctx.arc(-2, -34, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    return;
+  }
+
+  if (visual === 'dagger') {
+    // Sleek Bandit Dagger
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, -20);
+    ctx.lineTo(4.5, -12);
+    ctx.lineTo(3.5, -2);
+    ctx.lineTo(-3.5, -2);
+    ctx.lineTo(-4.5, -12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(-5, -3, 10, 3);
+    ctx.fillRect(-2, 0, 4, 6);
+    ctx.restore();
+    return;
+  }
+
+  if (visual === 'claw') {
+    // Assassin Wrist Claw
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect(-5, -8, 10, 10, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-3, -8);
+    ctx.lineTo(-5, -16);
+    ctx.moveTo(0, -8);
+    ctx.lineTo(0, -18);
+    ctx.moveTo(3, -8);
+    ctx.lineTo(5, -16);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  // Default: Sword
   const isMaple = weaponId === 'maple_sword';
   const isGreat = weaponId === 'steel_claymore' || isMaple;
   const bladeLen = isGreat ? 34 : 27;
   const bladeW = isGreat ? 8 : 6;
-
-  ctx.save();
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 1.8;
 
   // Blade gradient
   const grad = ctx.createLinearGradient(-bladeW / 2, -bladeLen, bladeW / 2, 0);

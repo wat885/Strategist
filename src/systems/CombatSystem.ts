@@ -5,6 +5,7 @@ import type { Mob } from '../entities/Mob';
 import type { ParticleSystem } from '../entities/ParticleSystem';
 import type { Player } from '../entities/Player';
 import type { PlayerFSM } from '../entities/PlayerFSM';
+import type { ProjectileManager } from '../entities/Projectile';
 import type { AudioSystem } from './AudioSystem';
 import type { MapManager } from './MapManager';
 import type { ProgressionSystem } from './ProgressionSystem';
@@ -44,31 +45,52 @@ export class CombatSystem {
     player: Player,
     skill: SkillData,
     mapManager: MapManager,
+    projectiles: ProjectileManager,
     floatingText: FloatingTextManager,
     hooks: CombatHooks
   ): void {
-    // Buff skill (e.g. Iron Body)
+    // 1. Buff skills (Iron Body, Rage, Hyper Body, Focus, Magic Guard, Haste)
     if (skill.kind === 'buff') {
       const buff = player.applyBuff(skill);
       this.audio.play('buff');
       this.particles.spawnBuffAura(player.body.x, player.body.y, skill.vfxColor);
-      floatingText.spawn(
-        player.body.x,
-        player.body.y - 68,
-        `${buff.name}! +${buff.defBonus} DEF`,
-        'heal_mp',
-        1.25
-      );
+      floatingText.spawn(player.body.x, player.body.y - 68, `${buff.name}!`, 'heal_mp', 1.25);
       hooks.onStatsChanged();
       return;
     }
 
-    const hitbox = player.computeSkillHitbox(skill);
-    const { min, max } = player.getDamageRange(this.db);
-    const skillMult = player.getSkillDamageMultiplier(skill);
-    const effLuk = player.getEffectiveLuk(this.db);
+    // 2. Teleport & Flash Jump mobility skills
+    if (skill.kind === 'teleport' || skill.kind === 'flash_jump') {
+      this.audio.play('dash');
+      this.particles.spawnBuffAura(player.body.x, player.body.y, skill.vfxColor);
+      return;
+    }
 
-    // Sort mobs by proximity to player so single-target skills hit closest mob
+    // 3. Ranged Projectile skills (Arrows, Crossbow Bolts, Magic Spells, Throwing Stars!)
+    if (skill.kind === 'projectile') {
+      const count = skill.projectileCount ?? 1;
+      for (let i = 0; i < count; i++) {
+        projectiles.spawn(player.body.x, player.body.y, player.body.facing, skill, i * 26);
+      }
+      return;
+    }
+
+    // 4. Cleric Heal (restores HP + damages nearby monsters!)
+    if (skill.kind === 'heal') {
+      const lv = Math.max(1, player.getSkillLevel(skill.id));
+      const healAmt = (skill.healBase ?? 55) + (lv - 1) * (skill.healPerLevel ?? 18) + Math.round(player.getEffectiveStat('int', this.db) * 1.5);
+      const prevHp = player.hp;
+      player.hp = Math.min(player.maxHp, player.hp + healAmt);
+      const actual = player.hp - prevHp;
+      this.audio.play('buff');
+      this.particles.spawnBuffAura(player.body.x, player.body.y, skill.vfxColor);
+      if (actual > 0) {
+        floatingText.spawn(player.body.x, player.body.y - 64, `+${actual} HP`, 'heal_hp', 1.1);
+      }
+    }
+
+    // 5. Melee / AoE / Dash direct hitbox check
+    const hitbox = player.computeSkillHitbox(skill);
     const candidates = mapManager.mobs
       .filter((mob) => mob.isAlive && rectsOverlap(hitbox, mob.body.getRect()))
       .sort(
@@ -79,49 +101,17 @@ export class CombatSystem {
     let hits = 0;
     let hadCrit = false;
     let hadBossHit = false;
+    const hitCount = skill.hitCount ?? 1;
 
     for (const mob of candidates) {
       if (hits >= skill.maxTargets) break;
       hits++;
-
-      const baseRoll = min + Math.random() * (max - min);
-      const isCrit = Math.random() < 0.14 + effLuk * 0.005;
-      const critMult = isCrit ? 1.55 : 1.0;
-      const finalDamage = Math.max(1, Math.round(baseRoll * skillMult * critMult));
-
-      if (isCrit) hadCrit = true;
       if (mob.data.isBoss) hadBossHit = true;
 
-      floatingText.spawn(
-        mob.body.x + (Math.random() - 0.5) * 16,
-        mob.body.y - mob.data.height - 10,
-        isCrit ? `${finalDamage}!` : `${finalDamage}`,
-        isCrit ? 'crit' : 'damage',
-        0.95
-      );
-
-      this.particles.spawnHitSparks(
-        mob.body.x,
-        mob.body.y - mob.data.height * 0.5,
-        skill.vfxColor,
-        isCrit
-      );
-
-      const killed = mob.takeDamage(finalDamage, player.body.x);
-      if (killed) {
-        this.audio.play('mob_die');
-        this.particles.spawnMobDeath(
-          mob.body.x,
-          mob.body.y - mob.data.height * 0.45,
-          mob.data.color,
-          mob.data.isBoss
-        );
-        mapManager.spawnMobLoot(mob);
-        const questUpdated = this.quests.onMobKilled(mob.data.id);
-        if (questUpdated) {
-          hooks.onQuestProgress?.();
-        }
-        this.progression.grantExp(player, mob.data.exp, this.db, floatingText, hooks.onStatsChanged);
+      for (let h = 0; h < hitCount; h++) {
+        if (!mob.isAlive) break;
+        const result = this.applyHitToMob(player, mob, skill, mapManager, floatingText, hooks, h);
+        if (result.isCrit) hadCrit = true;
       }
     }
 
@@ -129,9 +119,117 @@ export class CombatSystem {
       this.audio.play(hadCrit ? 'crit' : 'hit');
       if (hadCrit || hadBossHit) {
         this.camera.shake(hadBossHit ? 5.5 : 3.5, 0.14);
-        hooks.onHitStop(hadCrit ? 0.032 : 0.02);
+        hooks.onHitStop(hadCrit ? 0.03 : 0.018);
       }
     }
+  }
+
+  public updateProjectiles(
+    player: Player,
+    projectiles: ProjectileManager,
+    mapManager: MapManager,
+    floatingText: FloatingTextManager,
+    hooks: CombatHooks,
+    dt: number
+  ): void {
+    projectiles.update(dt);
+
+    for (const p of projectiles.items) {
+      if (!p.alive) continue;
+      const pRect = projectiles.getRect(p);
+
+      for (const mob of mapManager.mobs) {
+        if (!mob.isAlive || p.hitMobIds.has(mob)) continue;
+        if (!rectsOverlap(pRect, mob.body.getRect())) continue;
+
+        if (p.aoeRadius > 0) {
+          // Explosive AoE impact (Arrow Bomb / Fire Arrow!)
+          this.particles.spawnShockwave(p.x, p.y + 12, p.aoeRadius, p.color);
+          let aoeHits = 0;
+          let hadCrit = false;
+          for (const target of mapManager.mobs) {
+            if (!target.isAlive || aoeHits >= p.skill.maxTargets) continue;
+            const dist = Math.hypot(target.body.x - p.x, target.body.y - target.data.height * 0.5 - p.y);
+            if (dist <= p.aoeRadius) {
+              aoeHits++;
+              const res = this.applyHitToMob(player, target, p.skill, mapManager, floatingText, hooks, 0);
+              if (res.isCrit) hadCrit = true;
+            }
+          }
+          this.audio.play(hadCrit ? 'crit' : 'hit');
+          this.camera.shake(3.8, 0.14);
+          p.alive = false;
+          break;
+        } else {
+          // Direct or piercing projectile hit
+          p.hitMobIds.add(mob);
+          p.remainingHits--;
+          const res = this.applyHitToMob(player, mob, p.skill, mapManager, floatingText, hooks, 0);
+          this.audio.play(res.isCrit ? 'crit' : 'hit');
+          if (res.isCrit || mob.data.isBoss) {
+            this.camera.shake(mob.data.isBoss ? 4.5 : 2.5, 0.1);
+          }
+          if (p.remainingHits <= 0) {
+            p.alive = false;
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  private applyHitToMob(
+    player: Player,
+    mob: Mob,
+    skill: SkillData,
+    mapManager: MapManager,
+    floatingText: FloatingTextManager,
+    hooks: CombatHooks,
+    hitIndex: number
+  ): { isCrit: boolean } {
+    const { min, max } = player.getDamageRange(this.db);
+    const skillMult = player.getSkillDamageMultiplier(skill);
+    const effLuk = player.getEffectiveLuk(this.db);
+
+    const baseRoll = min + Math.random() * (max - min);
+    const critChance = Math.min(0.75, 0.14 + effLuk * 0.006 + player.getCritBonus());
+    const isCrit = Math.random() < critChance;
+    const critMult = isCrit ? 1.55 : 1.0;
+    const finalDamage = Math.max(1, Math.round(baseRoll * skillMult * critMult));
+
+    floatingText.spawn(
+      mob.body.x + (Math.random() - 0.5) * 18,
+      mob.body.y - mob.data.height - 10 - hitIndex * 22,
+      isCrit ? `${finalDamage}!` : `${finalDamage}`,
+      isCrit ? 'crit' : 'damage',
+      0.95
+    );
+
+    this.particles.spawnHitSparks(
+      mob.body.x,
+      mob.body.y - mob.data.height * 0.5,
+      skill.vfxColor,
+      isCrit
+    );
+
+    const killed = mob.takeDamage(finalDamage, player.body.x);
+    if (killed) {
+      this.audio.play('mob_die');
+      this.particles.spawnMobDeath(
+        mob.body.x,
+        mob.body.y - mob.data.height * 0.45,
+        mob.data.color,
+        mob.data.isBoss
+      );
+      mapManager.spawnMobLoot(mob);
+      const questUpdated = this.quests.onMobKilled(mob.data.id);
+      if (questUpdated) {
+        hooks.onQuestProgress?.();
+      }
+      this.progression.grantExp(player, mob.data.exp, this.db, floatingText, hooks.onStatsChanged);
+    }
+
+    return { isCrit };
   }
 
   public checkMobTouchDamage(
@@ -140,7 +238,6 @@ export class CombatSystem {
     mobs: Mob[],
     floatingText: FloatingTextManager
   ): void {
-    // Check boss slam shockwaves first (even if not touching boss body)
     for (const mob of mobs) {
       if (!mob.isAlive) continue;
       if (mob.slamJustLanded && mob.data.slamRadius && mob.data.slamDamage) {

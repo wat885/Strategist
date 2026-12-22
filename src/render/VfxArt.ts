@@ -1,5 +1,93 @@
 import type { FloatingTextItem } from '../entities/FloatingText';
 import type { Player } from '../entities/Player';
+import type { Projectile } from '../entities/Projectile';
+
+export function drawMapleProjectiles(
+  ctx: CanvasRenderingContext2D,
+  projectiles: Projectile[]
+): void {
+  for (const p of projectiles) {
+    if (!p.alive) continue;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    if (p.style === 'star' || p.style === 'shuriken') {
+      const r = p.style === 'shuriken' ? 17 : 8.5;
+      ctx.rotate(p.age * 24 * p.facing);
+      ctx.fillStyle = p.style === 'shuriken' ? '#e879f9' : '#e2e8f0';
+      ctx.strokeStyle = p.style === 'shuriken' ? '#581c87' : '#312e81';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const rad = i % 2 === 0 ? r : r * 0.36;
+        const a = (i * Math.PI) / 4;
+        if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.22, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (p.style === 'fireball' || p.style === 'energy' || p.style === 'ice' || p.style === 'holy') {
+      ctx.scale(p.facing, 1);
+      // Glowing magic trail
+      const trail = ctx.createLinearGradient(-28, 0, 12, 0);
+      trail.addColorStop(0, 'rgba(255,255,255,0)');
+      trail.addColorStop(1, p.color);
+      ctx.fillStyle = trail;
+      ctx.beginPath();
+      ctx.ellipse(-8, 0, 20, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Magic core
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(6, 0, p.style === 'fireball' ? 8 : 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      // Arrow / Crossbow Bolt
+      ctx.scale(p.facing, 1);
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = p.style === 'bolt' ? 3.5 : 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-14, 0);
+      ctx.lineTo(12, 0);
+      ctx.stroke();
+
+      // Tip
+      ctx.fillStyle = p.color;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(16, 0);
+      ctx.lineTo(8, -4.5);
+      ctx.lineTo(8, 4.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Feather fletching
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-14, 0);
+      ctx.lineTo(-18, -4);
+      ctx.moveTo(-14, 0);
+      ctx.lineTo(-18, 4);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+}
 
 export function drawMapleSkillVfx(
   ctx: CanvasRenderingContext2D,
@@ -91,11 +179,11 @@ export function drawMapleSkillVfx(
   ctx.save();
   ctx.globalAlpha = Math.max(0, 1 - progress * 0.82);
 
-  if (atk.skill.kind === 'aoe') {
-    // Slash Blast: Double-ring crimson-orange whirlwind arcs
+  if (atk.skill.kind === 'aoe' || atk.skill.kind === 'heal') {
+    // AoE / Heal radial burst ring
     const rX = hb.width * 0.48 * (0.65 + progress * 0.35);
     const rY = hb.height * 0.42;
-    ctx.strokeStyle = '#f43f5e';
+    ctx.strokeStyle = atk.skill.vfxColor;
     ctx.lineWidth = 12 * (1 - progress * 0.5);
     ctx.beginPath();
     ctx.ellipse(cx, cy, rX, rY, 0, 0, Math.PI * 2);
@@ -106,7 +194,13 @@ export function drawMapleSkillVfx(
     ctx.beginPath();
     ctx.ellipse(cx, cy, rX * 0.86, rY * 0.82, 0, progress * 4, progress * 4 + Math.PI * 1.45);
     ctx.stroke();
-  } else if (atk.skill.kind === 'dash') {
+  } else if (atk.skill.kind === 'projectile') {
+    // Subtle muzzle flash on ranged cast
+    ctx.fillStyle = atk.skill.vfxColor;
+    ctx.beginPath();
+    ctx.arc(x + player.body.facing * 20, y - 30, 12 * (1 - progress), 0, Math.PI * 2);
+    ctx.fill();
+  } else if (atk.skill.kind === 'dash' || atk.skill.kind === 'flash_jump' || atk.skill.kind === 'teleport') {
     // Warrior Rush: 3 translucent violet-cyan afterimage silhouettes + speed lines
     for (let i = 1; i <= 3; i++) {
       ctx.globalAlpha = Math.max(0, (0.42 - i * 0.1) * (1 - progress * 0.6));

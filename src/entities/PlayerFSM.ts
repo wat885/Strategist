@@ -3,7 +3,7 @@ import type { Facing, GameDatabase, SkillData } from '../engine/types';
 import type { FootholdMap } from '../physics/FootholdMap';
 import type { Player } from './Player';
 
-const MAX_WALK_SPEED = 212;
+const BASE_WALK_SPEED = 212;
 const GROUND_ACCEL = 2050;
 const GROUND_DECEL = 2300;
 const AIR_ACCEL = 640;
@@ -27,16 +27,17 @@ export class PlayerFSM {
   ): void {
     player.updateTimers(dt);
 
+    const maxWalkSpeed = BASE_WALK_SPEED + player.getSpeedBonus();
     const left = input.isDown('ArrowLeft');
     const right = input.isDown('ArrowRight');
     const up = input.isDown('ArrowUp');
     const down = input.isDown('ArrowDown');
     const jumpPressed = input.wasPressed('AltLeft', 'AltRight', 'Space');
-    const basicAttackPressed = input.wasPressed('ControlLeft', 'ControlRight');
-    const powerStrikePressed = input.wasPressed('ShiftLeft', 'ShiftRight');
-    const slashBlastPressed = input.wasPressed('KeyA');
-    const ironBodyPressed = input.wasPressed('KeyD');
-    const rushDashPressed = input.wasPressed('KeyF');
+    const basicAttackHeld = input.isDown('ControlLeft', 'ControlRight');
+    const slot0Held = input.isDown('ShiftLeft', 'ShiftRight');
+    const slot1Held = input.isDown('KeyA');
+    const slot2Held = input.isDown('KeyD');
+    const slot3Held = input.isDown('KeyF');
 
     const moveDir: -1 | 0 | 1 = left && !right ? -1 : right && !left ? 1 : 0;
 
@@ -82,17 +83,16 @@ export class PlayerFSM {
         player.body.y += CLIMB_SPEED * dt;
       }
 
-      // Jump off ladder/rope with direction (classic Maple mechanic)
+      // Jump off ladder/rope with direction
       if (jumpPressed && moveDir !== 0) {
         player.activeLadder = null;
         player.body.facing = moveDir;
-        player.body.vx = moveDir * MAX_WALK_SPEED * 0.92;
+        player.body.vx = moveDir * maxWalkSpeed * 0.92;
         player.body.vy = JUMP_VELOCITY * 0.72;
         player.state = 'JUMP';
         return;
       }
 
-      // Reached top of ladder -> step onto platform
       if (player.body.y <= ladder.topY) {
         player.body.y = ladder.topY;
         player.activeLadder = null;
@@ -101,7 +101,6 @@ export class PlayerFSM {
         return;
       }
 
-      // Reached bottom of ladder -> dismount
       if (player.body.y >= ladder.bottomY) {
         player.body.y = ladder.bottomY;
         player.activeLadder = null;
@@ -112,7 +111,7 @@ export class PlayerFSM {
       return;
     }
 
-    // ATTACK state: play swing duration, fire hitbox at hitFrameMs
+    // ATTACK state: play swing/cast duration, fire hitbox at hitFrameMs
     if (player.state === 'ATTACK' && player.activeAttack) {
       const atk = player.activeAttack;
       atk.elapsedMs += dt * 1000;
@@ -120,18 +119,38 @@ export class PlayerFSM {
 
       if (!atk.hasHit && atk.elapsedMs >= atk.skill.hitFrameMs) {
         atk.hasHit = true;
+        if (atk.skill.kind === 'teleport') {
+          const dist = atk.skill.teleportDistance ?? 170;
+          const nextX = Math.max(
+            44,
+            Math.min(map.mapData.bounds.width - 44, player.body.x + player.body.facing * dist)
+          );
+          player.body.x = nextX;
+          player.body.vx = 0;
+          player.body.vy = 0;
+          player.body.snapToGround(map);
+        } else if (atk.skill.kind === 'flash_jump') {
+          player.body.vx = player.body.facing * (maxWalkSpeed * 2.1);
+          player.body.vy = -340;
+          player.body.grounded = false;
+          player.body.currentFoothold = null;
+        }
         callbacks.onSkillHitFrame(atk.skill);
       }
 
       if (atk.skill.kind === 'dash') {
-        const dashSpeed = ((atk.skill.dashDistance ?? 170) / (atk.skill.castDurationMs / 1000)) * 1.05;
-        player.body.vx = player.body.facing * dashSpeed * (1 - (atk.elapsedMs / atk.skill.castDurationMs) * 0.45);
+        const dashSpeed =
+          ((atk.skill.dashDistance ?? 170) / (atk.skill.castDurationMs / 1000)) * 1.05;
+        player.body.vx =
+          player.body.facing * dashSpeed * (1 - (atk.elapsedMs / atk.skill.castDurationMs) * 0.45);
+      } else if (atk.skill.kind === 'flash_jump') {
+        // Keep forward momentum
       } else if (player.body.grounded) {
         this.applyGroundFriction(player, dt);
       } else if (moveDir !== 0) {
         player.body.vx = this.approach(
           player.body.vx,
-          moveDir * MAX_WALK_SPEED,
+          moveDir * maxWalkSpeed,
           AIR_ACCEL * 0.5 * dt
         );
       }
@@ -144,7 +163,7 @@ export class PlayerFSM {
       return;
     }
 
-    // Check ladder/rope grab (Up while overlapping ladder, or Down at top of ladder)
+    // Check ladder/rope grab
     if (up) {
       const ladder = map.findOverlappingLadder(player.body.x, player.body.y, player.body.height);
       if (ladder && player.body.y > ladder.topY + 4) {
@@ -172,20 +191,24 @@ export class PlayerFSM {
       }
     }
 
-    // Check skill & attack triggers
-    if (ironBodyPressed && this.tryStartSkill(player, db.skills.iron_body, callbacks)) {
+    // Dynamic class skill triggers (hold key for continuous attacking/casting)
+    const cls = player.getClassData(db);
+    if (moveDir !== 0 && (slot2Held || slot3Held || slot1Held || slot0Held || basicAttackHeld)) {
+      player.body.facing = moveDir;
+    }
+    if (slot2Held && this.tryStartSkill(player, db.skills[cls.skillIds[2]], callbacks)) {
       return;
     }
-    if (rushDashPressed && this.tryStartSkill(player, db.skills.rush_dash, callbacks)) {
+    if (slot3Held && this.tryStartSkill(player, db.skills[cls.skillIds[3]], callbacks)) {
       return;
     }
-    if (slashBlastPressed && this.tryStartSkill(player, db.skills.slash_blast, callbacks)) {
+    if (slot1Held && this.tryStartSkill(player, db.skills[cls.skillIds[1]], callbacks)) {
       return;
     }
-    if (powerStrikePressed && this.tryStartSkill(player, db.skills.power_strike, callbacks)) {
+    if (slot0Held && this.tryStartSkill(player, db.skills[cls.skillIds[0]], callbacks)) {
       return;
     }
-    if (basicAttackPressed && this.tryStartSkill(player, db.skills.basic_attack, callbacks)) {
+    if (basicAttackHeld && this.tryStartSkill(player, db.skills[cls.basicSkillId], callbacks)) {
       return;
     }
 
@@ -195,7 +218,6 @@ export class PlayerFSM {
         player.state = 'PRONE';
         this.applyGroundFriction(player, dt);
 
-        // Down + Jump -> drop down through one-way platform
         if (jumpPressed && player.body.startDropThrough()) {
           player.state = 'JUMP';
         }
@@ -207,7 +229,7 @@ export class PlayerFSM {
         player.body.facing = moveDir;
         player.body.vx = this.approach(
           player.body.vx,
-          moveDir * MAX_WALK_SPEED,
+          moveDir * maxWalkSpeed,
           GROUND_ACCEL * dt
         );
         player.state = 'WALK';
@@ -234,7 +256,7 @@ export class PlayerFSM {
         player.body.facing = moveDir;
         player.body.vx = this.approach(
           player.body.vx,
-          moveDir * MAX_WALK_SPEED,
+          moveDir * maxWalkSpeed,
           AIR_ACCEL * dt
         );
       }

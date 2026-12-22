@@ -92,12 +92,10 @@
     "name": "Wooden Sword",
     "type": "equip",
     "slot": "weapon",
+    "weaponVisual": "sword",
     "price": 60,
     "description": "A trusty beginner blade carved from oak.",
-    "stats": {
-      "watk": 18,
-      "str": 2
-    },
+    "stats": { "watk": 18, "str": 2 },
     "color": "#d97706"
   },
   "iron_gladius": {
@@ -105,12 +103,10 @@
     "name": "Iron Gladius",
     "type": "equip",
     "slot": "weapon",
+    "weaponVisual": "sword",
     "price": 280,
     "description": "A balanced short sword forged in Henesys.",
-    "stats": {
-      "watk": 32,
-      "str": 5
-    },
+    "stats": { "watk": 32, "str": 5 },
     "color": "#94a3b8"
   },
   "steel_claymore": {
@@ -118,13 +114,10 @@
     "name": "Steel Claymore",
     "type": "equip",
     "slot": "weapon",
+    "weaponVisual": "sword",
     "price": 720,
     "description": "Heavy two-handed blade favored by seasoned Warriors.",
-    "stats": {
-      "watk": 48,
-      "str": 9,
-      "dex": 3
-    },
+    "stats": { "watk": 48, "str": 9, "dex": 3 },
     "color": "#38bdf8"
   },
   "maple_sword": {
@@ -132,14 +125,164 @@
     "name": "Maple Sword",
     "type": "equip",
     "slot": "weapon",
+    "weaponVisual": "sword",
     "price": 1800,
     "description": "Legendary golden blade imbued with Maple spirit.",
-    "stats": {
-      "watk": 68,
-      "str": 14,
-      "dex": 6,
-      "maxHp": 60
-    },
+    "stats": { "watk": 68, "str": 14, "dex": 6, "maxHp": 60 },
+    "color": "#facc15"
+  },
+  "iron_spear": {
+    "id": "iron_spear",
+    "name": "Iron Spear",
+    "type": "equip",
+    "slot": "weapon",
+    "weaponVisual": "spear",
+    "price": 120,
+    "description": "Long iron-tipped spear for sweeping attacks.",
+    "stats": { "watk": 21, "str": 3 },
+    "color": "#a855f7"
+  },
+  "dragon_halberd": {
+    "id": "dragon_halberd",
+    "name": "Dragon Halberd",
+    "type": "equip",
+    "slot": "weapon",
+    "weaponVisual": "spear",
+    "price": 760,
+    "description": "Ornate polearm humming with dark dragon energy.",
+    "stats": { "watk": 52, "str": 10, "maxHp": 45 },
+    "color": "#c084fc"
+  },
+  "hunters_bow": {
+    "id": "hunters_bow",
+    "name": "Hunter's Bow",
+    "type": "equip",
+    "slot": "weapon",
+    "weaponVisual": "bow",
+    "price": 100,
+    "description": "Flexible recurve bow crafted in Henesys.",
+    "stats": { "watk": 19, "dex": 3 },
+    "color": "#22c55e"
+  },
+  "maple_bow": {
+    "id": "maple_bow",
+    "name": "Maple Bow",
+    "type": "equip",
+    "slot": "weapon",
+    "weaponVisual": "bow",
+    "price": 680,
+    "description": "Golden recurve bow prized by master Hunters.",
+    "stats": { "watk": 48, "dex": 10, "str": 3 },
+    "color": "#facc15"
+  },
+  "steel_crossbow": {
+    "id": "steel_crossbow",
+    "name": "Steel Crossbow",
+    "type": "equip",
+    "slot": "weapon",
+    "weaponVisual": "crossbow",
+    "price": 120,
+    "description": "Heavy crossbow built for piercing bolts.",
+    "stats": { "watk": 22, "dex": 3 },
+    "color": "#14b8a6"
+  },
+  "golden_crossbow": {
+    "id": "golden_crossbow",
+    "name": "Golden Crossbow",
+    "type": "equip",
+    "slot": "weapon",
+    "weaponVisual": "crossbow",
+    "price": 720,
+    "description": "High-tension marksman crossbow with golden sights.",
+    "stats": { "watk": 52, "dex": 11, "str": 3 },
+    "color": "#f59e0b"
+  },
+  "fire_staff": {
+    "id": "fire_staff",
+    "name": "Ember Staff",
+    "type": "equip",
+    "slot": "weapon",
+    "weaponVisual": "staff",
+    "price": 110,
+    "description": "Arcane wooden staff tipped with a warm ruby orb.",
+    "stats": { "watk": 21, "int": 4, "maxMp": 25 },
+    "color": "#f97316"
+  },
+  "ice_staff": {
+    "id": "ice_staff",
+    "name": "Frost Wand",
+    "type": "equip",
+    "slot": "weapon",
+    "weaponVisual": "staff",
+    "price": 110,
+    "description": "Crystal wand radiating crisp frost magic.",
+    "stats": { "watk": 21, "int": 4, "maxMp": 25 },
+    "color": "#38bdf8"
+  },
+  "holy_rod": {
+    "id": "holy_rod",
+    "name": "Seraph Rod",
+    "type": "equip",
+    "slot": "weapon",
+    "weaponVisual": "staff",
+    "price": 110,
+    "description": "Blessed golden rod carried by Ellinia Clerics.",
+    "stats": { "watk": 20, "int": 4, "maxMp": 30 },
+    "color": "#fde047"
+  },
+  "arcane_staff": {
+    "id": "arcane_staff",
+    "name": "Maple Lama Staff",
+    "type": "equip",
+    "slot": "weapon",
+    "weaponVisual": "staff",
+    "price": 740,
+    "description": "Iconic golden Maple staff amplifying all spells.",
+    "stats": { "watk": 50, "int": 12, "luk": 4, "maxMp": 80 },
+    "color": "#facc15"
+  },
+  "steel_dagger": {
+    "id": "steel_dagger",
+    "name": "Steel Dagger",
+    "type": "equip",
+    "slot": "weapon",
+    "weaponVisual": "dagger",
+    "price": 100,
+    "description": "Balanced Kerning City dagger for rapid combos.",
+    "stats": { "watk": 19, "luk": 3 },
+    "color": "#ec4899"
+  },
+  "kris_dagger": {
+    "id": "kris_dagger",
+    "name": "Maple Wagner",
+    "type": "equip",
+    "slot": "weapon",
+    "weaponVisual": "dagger",
+    "price": 700,
+    "description": "Razor-sharp golden kris dagger for master Bandits.",
+    "stats": { "watk": 49, "luk": 11, "dex": 4 },
+    "color": "#facc15"
+  },
+  "garnier_claw": {
+    "id": "garnier_claw",
+    "name": "Garnier Claw",
+    "type": "equip",
+    "slot": "weapon",
+    "weaponVisual": "claw",
+    "price": 100,
+    "description": "Classic wrist-mounted claw for throwing stars.",
+    "stats": { "watk": 19, "luk": 4 },
+    "color": "#a855f7"
+  },
+  "maple_kandayo": {
+    "id": "maple_kandayo",
+    "name": "Maple Kandayo",
+    "type": "equip",
+    "slot": "weapon",
+    "weaponVisual": "claw",
+    "price": 740,
+    "description": "Legendary golden Assassin claw of Victoria Island.",
+    "stats": { "watk": 50, "luk": 12, "dex": 4 },
     "color": "#facc15"
   },
   "adventurer_tunic": {
@@ -149,11 +292,38 @@
     "slot": "armor",
     "price": 80,
     "description": "Classic blue cloth tunic for novice explorers.",
-    "stats": {
-      "def": 4,
-      "maxHp": 20
-    },
+    "stats": { "def": 4, "maxHp": 20 },
     "color": "#3b82f6"
+  },
+  "ranger_vest": {
+    "id": "ranger_vest",
+    "name": "Ranger Tunic",
+    "type": "equip",
+    "slot": "armor",
+    "price": 90,
+    "description": "Light emerald leather tunic for nimble Archers.",
+    "stats": { "def": 4, "dex": 2, "maxHp": 15 },
+    "color": "#16a34a"
+  },
+  "mage_robe": {
+    "id": "mage_robe",
+    "name": "Ellinia Star Robe",
+    "type": "equip",
+    "slot": "armor",
+    "price": 90,
+    "description": "Enchanted robe woven with mana threads.",
+    "stats": { "def": 3, "int": 2, "maxMp": 30 },
+    "color": "#6366f1"
+  },
+  "thief_garb": {
+    "id": "thief_garb",
+    "name": "Kerning Shadow Garb",
+    "type": "equip",
+    "slot": "armor",
+    "price": 90,
+    "description": "Sleek dark stealth outfit from Kerning City.",
+    "stats": { "def": 4, "luk": 2, "maxHp": 15 },
+    "color": "#334155"
   },
   "iron_mail": {
     "id": "iron_mail",
@@ -162,11 +332,7 @@
     "slot": "armor",
     "price": 340,
     "description": "Reinforced iron links that soften monster blows.",
-    "stats": {
-      "def": 12,
-      "str": 3,
-      "maxHp": 65
-    },
+    "stats": { "def": 12, "str": 3, "maxHp": 65 },
     "color": "#64748b"
   },
   "knight_plate": {
@@ -176,11 +342,7 @@
     "slot": "armor",
     "price": 920,
     "description": "Ornate crimson plate forged for boss hunters.",
-    "stats": {
-      "def": 24,
-      "str": 7,
-      "maxHp": 130
-    },
+    "stats": { "def": 24, "str": 7, "maxHp": 130 },
     "color": "#dc2626"
   },
   "red_headband": {
@@ -190,11 +352,38 @@
     "slot": "hat",
     "price": 50,
     "description": "A fiery red cloth band for focus.",
-    "stats": {
-      "def": 2,
-      "str": 1
-    },
+    "stats": { "def": 2, "str": 1 },
     "color": "#ef4444"
+  },
+  "ranger_hood": {
+    "id": "ranger_hood",
+    "name": "Green Feather Cap",
+    "type": "equip",
+    "slot": "hat",
+    "price": 55,
+    "description": "Classic Archer cap with a crisp feather.",
+    "stats": { "def": 2, "dex": 2 },
+    "color": "#15803d"
+  },
+  "wizard_hat": {
+    "id": "wizard_hat",
+    "name": "Starlight Wizard Hat",
+    "type": "equip",
+    "slot": "hat",
+    "price": 55,
+    "description": "Pointed Ellinia wizard hat boosting MP.",
+    "stats": { "def": 2, "int": 2, "maxMp": 20 },
+    "color": "#4f46e5"
+  },
+  "shadow_bandana": {
+    "id": "shadow_bandana",
+    "name": "Shadow Bandana",
+    "type": "equip",
+    "slot": "hat",
+    "price": 55,
+    "description": "Dark purple Kerning bandana for agile thieves.",
+    "stats": { "def": 2, "luk": 2 },
+    "color": "#7e22ce"
   },
   "bronze_helm": {
     "id": "bronze_helm",
@@ -203,11 +392,7 @@
     "slot": "hat",
     "price": 310,
     "description": "Sturdy bronze helmet with classic horns.",
-    "stats": {
-      "def": 9,
-      "str": 4,
-      "maxHp": 40
-    },
+    "stats": { "def": 9, "str": 4, "maxHp": 40 },
     "color": "#d97706"
   },
   "mushroom_cap": {
@@ -217,13 +402,7 @@
     "slot": "hat",
     "price": 1200,
     "description": "Trophy cap blessed with Mushmom's vitality.",
-    "stats": {
-      "def": 16,
-      "str": 6,
-      "luk": 6,
-      "maxHp": 90,
-      "maxMp": 40
-    },
+    "stats": { "def": 16, "str": 6, "luk": 6, "maxHp": 90, "maxMp": 40 },
     "color": "#f97316"
   },
   "meso": {

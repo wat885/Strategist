@@ -5,6 +5,7 @@ import type { LootDrop } from '../entities/LootDrop';
 import type { Mob } from '../entities/Mob';
 import type { Particle } from '../entities/ParticleSystem';
 import type { Player } from '../entities/Player';
+import type { Projectile } from '../entities/Projectile';
 import type { FootholdMap } from '../physics/FootholdMap';
 import type { QuestSystem } from '../systems/QuestSystem';
 import {
@@ -16,7 +17,7 @@ import {
 } from './EnvironmentArt';
 import { getItemIconCanvas } from './ItemIconRenderer';
 import { drawMapleMob, drawMapleNpc, drawMaplePlayer } from './SpriteArt';
-import { drawMapleFloatingTexts, drawMapleSkillVfx } from './VfxArt';
+import { drawMapleFloatingTexts, drawMapleProjectiles, drawMapleSkillVfx } from './VfxArt';
 
 export class WorldRenderer {
   private time = 0;
@@ -29,6 +30,7 @@ export class WorldRenderer {
     mobs: Mob[],
     npcs: NpcData[],
     lootDrops: LootDrop[],
+    projectiles: Projectile[],
     particles: Particle[],
     floatingTexts: FloatingTextItem[],
     db: GameDatabase,
@@ -88,7 +90,10 @@ export class WorldRenderer {
     }
     drawMapleSkillVfx(ctx, player, this.time);
 
-    // 10. Particles
+    // 10. Ranged Projectiles (Arrows, Bolts, Magic, Throwing Stars)
+    drawMapleProjectiles(ctx, projectiles);
+
+    // 11. Particles
     this.drawParticles(ctx, particles);
 
     // 11. Staggered MapleStory Damage Numbers & Popups

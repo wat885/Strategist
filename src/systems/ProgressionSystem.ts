@@ -5,7 +5,6 @@ import type { Player } from '../entities/Player';
 import type { AudioSystem } from './AudioSystem';
 
 export function getExpRequiredForLevel(level: number): number {
-  // Fast, satisfying classic-style curve
   return Math.round(15 + level * level * 9 + level * 8);
 }
 
@@ -30,17 +29,17 @@ export class ProgressionSystem {
     player.exp += amount;
     floatingText.spawn(player.body.x, player.body.y - 64, `+${amount} EXP`, 'exp', 1.1);
 
+    const cls = player.getClassData(db);
     let leveledUp = false;
     while (player.exp >= player.maxExp) {
       player.exp -= player.maxExp;
       player.level += 1;
       player.maxExp = getExpRequiredForLevel(player.level);
 
-      // Classic Warrior level-up gains +5 AP +3 SP
       player.ap += 5;
       player.sp += 3;
-      player.baseMaxHp += 26;
-      player.baseMaxMp += 12;
+      player.baseMaxHp += cls.levelGains.hp;
+      player.baseMaxMp += cls.levelGains.mp;
       player.recalcDerivedStats(db);
       player.hp = player.maxHp;
       player.mp = player.maxMp;

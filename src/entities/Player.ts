@@ -1,4 +1,5 @@
 import type {
+  ClassData,
   EquipSlot,
   GameDatabase,
   LadderData,
@@ -27,10 +28,16 @@ export interface ActiveBuff {
   durationSec: number;
   defBonus: number;
   damageReduction: number;
+  atkBonus: number;
+  speedBonus: number;
+  critBonus: number;
   color: string;
 }
 
 export interface PlayerSaveData {
+  name?: string;
+  classId?: string;
+  hairColor?: string;
   level: number;
   exp: number;
   maxExp: number;
@@ -51,8 +58,10 @@ export interface PlayerSaveData {
 }
 
 export class Player {
-  public readonly name = 'MapleHero';
-  public readonly job = 'Warrior';
+  public name = 'MapleHero';
+  public classId = 'fighter';
+  public job = 'Fighter';
+  public hairColor = '#6b4226';
   public readonly body: PhysicsBody;
 
   public state: PlayerState = 'IDLE';
@@ -63,22 +72,22 @@ export class Player {
   public exp = 0;
   public maxExp = 20;
 
-  public baseMaxHp = 120;
-  public baseMaxMp = 60;
-  public hp = 140;
-  public mp = 60;
-  public maxHp = 140;
-  public maxMp = 60;
+  public baseMaxHp = 135;
+  public baseMaxMp = 55;
+  public hp = 155;
+  public mp = 55;
+  public maxHp = 155;
+  public maxMp = 55;
 
-  public str = 12;
+  public str = 13;
   public dex = 6;
   public int = 4;
   public luk = 4;
   public ap = 0;
-  public sp = 1;
+  public sp = 2;
 
   public mesos = 80;
-  public readonly mastery = 0.6; // 60% classic warrior mastery
+  public readonly mastery = 0.6;
 
   public equipment: Record<EquipSlot, string | null> = {
     weapon: 'wooden_sword',
@@ -86,22 +95,12 @@ export class Player {
     hat: 'red_headband',
   };
 
-  // Inventory counts keyed by itemId
   public readonly inventory = new Map<string, number>([
     ['red_potion', 6],
-    ['blue_potion', 5],
+    ['blue_potion', 6],
   ]);
 
-  // Skill levels keyed by skillId
-  public readonly skillLevels = new Map<string, number>([
-    ['basic_attack', 1],
-    ['power_strike', 1],
-    ['slash_blast', 0],
-    ['iron_body', 0],
-    ['rush_dash', 0],
-  ]);
-
-  // Active buffs keyed by skillId
+  public readonly skillLevels = new Map<string, number>();
   public readonly buffs = new Map<string, ActiveBuff>();
 
   // Combat & timers
@@ -114,6 +113,66 @@ export class Player {
 
   constructor(spawnX: number, spawnY: number) {
     this.body = new PhysicsBody(spawnX, spawnY, PLAYER_WIDTH, STAND_HEIGHT);
+  }
+
+  public getClassData(db: GameDatabase): ClassData {
+    return db.classes[this.classId] ?? db.classes.fighter;
+  }
+
+  public applyClassSetup(
+    name: string,
+    classId: string,
+    hairColor: string,
+    db: GameDatabase
+  ): void {
+    const cls = db.classes[classId] ?? db.classes.fighter;
+    this.name = name.trim() || 'MapleHero';
+    this.classId = cls.id;
+    this.job = cls.name;
+    this.hairColor = hairColor || cls.defaultHairColor;
+
+    this.level = 1;
+    this.exp = 0;
+    this.maxExp = 20;
+    this.str = cls.baseStats.str;
+    this.dex = cls.baseStats.dex;
+    this.int = cls.baseStats.int;
+    this.luk = cls.baseStats.luk;
+    this.baseMaxHp = cls.baseStats.maxHp;
+    this.baseMaxMp = cls.baseStats.maxMp;
+    this.ap = 0;
+    this.sp = 2; // Start with 2 SP so player can try their class skills right away!
+    this.mesos = 100;
+
+    this.equipment = {
+      weapon: cls.starterEquipment.weapon,
+      armor: cls.starterEquipment.armor,
+      hat: cls.starterEquipment.hat,
+    };
+
+    this.inventory.clear();
+    this.inventory.set('red_potion', 6);
+    this.inventory.set('blue_potion', 8);
+
+    this.buffs.clear();
+    this.skillCooldowns.clear();
+    this.skillLevels.clear();
+
+    const basicSkill = db.skills[cls.basicSkillId];
+    if (basicSkill) {
+      this.skillLevels.set(basicSkill.id, 1);
+    }
+    for (const sid of cls.skillIds) {
+      const sk = db.skills[sid];
+      if (sk) {
+        this.skillLevels.set(sk.id, sk.defaultLevel);
+      }
+    }
+
+    this.recalcDerivedStats(db, true);
+    this.state = 'IDLE';
+    this.activeAttack = null;
+    this.activeLadder = null;
   }
 
   public get isAlive(): boolean {
@@ -162,19 +221,27 @@ export class Player {
   }
 
   public getWeaponAttack(db: GameDatabase): number {
-    return Math.max(8, this.getEquipStatBonus('watk', db));
+    let watk = Math.max(8, this.getEquipStatBonus('watk', db));
+    for (const buff of this.buffs.values()) {
+      watk += buff.atkBonus;
+    }
+    return watk;
+  }
+
+  public getEffectiveStat(stat: StatKey, db: GameDatabase): number {
+    return this[stat] + this.getEquipStatBonus(stat, db);
   }
 
   public getEffectiveStr(db: GameDatabase): number {
-    return this.str + this.getEquipStatBonus('str', db);
+    return this.getEffectiveStat('str', db);
   }
 
   public getEffectiveDex(db: GameDatabase): number {
-    return this.dex + this.getEquipStatBonus('dex', db);
+    return this.getEffectiveStat('dex', db);
   }
 
   public getEffectiveLuk(db: GameDatabase): number {
-    return this.luk + this.getEquipStatBonus('luk', db);
+    return this.getEffectiveStat('luk', db);
   }
 
   public getDefense(db: GameDatabase): number {
@@ -193,19 +260,36 @@ export class Player {
     return reduction;
   }
 
+  public getSpeedBonus(): number {
+    let bonus = 0;
+    for (const buff of this.buffs.values()) {
+      bonus += buff.speedBonus;
+    }
+    return bonus;
+  }
+
+  public getCritBonus(): number {
+    let bonus = 0;
+    for (const buff of this.buffs.values()) {
+      bonus += buff.critBonus;
+    }
+    return bonus;
+  }
+
   /**
-   * Classic Pre-Big Bang Melee Damage Range:
-   * Max = ((STR * 4.0 + DEX) / 100) * WeaponAttack
-   * Min = ((STR * 4.0 * 0.9 * Mastery + DEX) / 100) * WeaponAttack
+   * Classic Pre-Big Bang Class-Specific Damage Range:
+   * Scales on the class's Primary Stat (STR for Warrior, DEX for Archer, INT for Mage, LUK for Thief)
    */
   public getDamageRange(db: GameDatabase): { min: number; max: number } {
-    const effStr = this.getEffectiveStr(db);
-    const effDex = this.getEffectiveDex(db);
+    const cls = this.getClassData(db);
+    const primary = this.getEffectiveStat(cls.primaryStat, db);
+    const secondary = this.getEffectiveStat(cls.secondaryStat, db);
     const watk = this.getWeaponAttack(db);
-    const max = Math.max(2, Math.round(((effStr * 4.0 + effDex) / 100) * watk));
+
+    const max = Math.max(2, Math.round(((primary * 4.0 + secondary) / 100) * watk));
     const min = Math.max(
       1,
-      Math.min(max, Math.round(((effStr * 4.0 * 0.9 * this.mastery + effDex) / 100) * watk))
+      Math.min(max, Math.round(((primary * 4.0 * 0.9 * this.mastery + secondary) / 100) * watk))
     );
     return { min, max };
   }
@@ -244,9 +328,16 @@ export class Player {
 
   public applyBuff(skill: SkillData): ActiveBuff {
     const lv = Math.max(1, this.getSkillLevel(skill.id));
-    const durationSec = ((skill.buffDurationMs ?? 45000) + (lv - 1) * (skill.buffDurationPerLevelMs ?? 5000)) / 1000;
-    const defBonus = (skill.buffDefBonus ?? 10) + (lv - 1) * 3;
-    const damageReduction = Math.min(0.45, (skill.buffDamageReduction ?? 0.18) + (lv - 1) * 0.025);
+    const durationSec =
+      ((skill.buffDurationMs ?? 48000) + (lv - 1) * (skill.buffDurationPerLevelMs ?? 5000)) / 1000;
+    const defBonus = skill.buffDefBonus ? skill.buffDefBonus + (lv - 1) * 3 : 0;
+    const damageReduction = skill.buffDamageReduction
+      ? Math.min(0.45, skill.buffDamageReduction + (lv - 1) * 0.025)
+      : 0;
+    const atkBonus = skill.buffAtkBonus ? skill.buffAtkBonus + (lv - 1) * 2 : 0;
+    const speedBonus = skill.buffSpeedBonus ? skill.buffSpeedBonus + (lv - 1) * 6 : 0;
+    const critBonus = skill.buffCritBonus ? skill.buffCritBonus + (lv - 1) * 0.02 : 0;
+
     const buff: ActiveBuff = {
       skillId: skill.id,
       name: skill.name,
@@ -254,6 +345,9 @@ export class Player {
       durationSec,
       defBonus,
       damageReduction,
+      atkBonus,
+      speedBonus,
+      critBonus,
       color: skill.vfxColor,
     };
     this.buffs.set(skill.id, buff);
@@ -404,6 +498,9 @@ export class Player {
 
   public toSaveData(): PlayerSaveData {
     return {
+      name: this.name,
+      classId: this.classId,
+      hairColor: this.hairColor,
       level: this.level,
       exp: this.exp,
       maxExp: this.maxExp,
@@ -425,6 +522,12 @@ export class Player {
   }
 
   public loadSaveData(data: PlayerSaveData, db: GameDatabase): void {
+    const cls = db.classes[data.classId ?? 'fighter'] ?? db.classes.fighter;
+    this.name = data.name?.trim() || 'MapleHero';
+    this.classId = cls.id;
+    this.job = cls.name;
+    this.hairColor = data.hairColor || cls.defaultHairColor;
+
     this.level = data.level;
     this.exp = data.exp;
     this.maxExp = data.maxExp;
@@ -449,8 +552,11 @@ export class Player {
       }
     }
     this.skillLevels.clear();
-    for (const skill of Object.values(db.skills)) {
-      this.skillLevels.set(skill.id, skill.defaultLevel);
+    const basicSkill = db.skills[cls.basicSkillId];
+    if (basicSkill) this.skillLevels.set(basicSkill.id, 1);
+    for (const sid of cls.skillIds) {
+      const sk = db.skills[sid];
+      if (sk) this.skillLevels.set(sk.id, sk.defaultLevel);
     }
     for (const [id, lv] of data.skillLevels) {
       if (db.skills[id]) {

@@ -9,7 +9,7 @@
     "y": 620,
     "color": "#0ea5e9",
     "hatColor": "#f59e0b",
-    "greeting": "Welcome to Henesys General Store! Stock up on potions or upgrade your gear.",
+    "greeting": "Welcome to Henesys General Store! Stock up on potions or upgrade gear for any class.",
     "shopItems": [
       "red_potion",
       "orange_potion",
@@ -17,6 +17,12 @@
       "mana_elixir",
       "iron_gladius",
       "steel_claymore",
+      "dragon_halberd",
+      "maple_bow",
+      "golden_crossbow",
+      "arcane_staff",
+      "kris_dagger",
+      "maple_kandayo",
       "iron_mail",
       "knight_plate",
       "bronze_helm"
@@ -32,7 +38,7 @@
     "y": 598,
     "color": "#8b5cf6",
     "hatColor": "#fbbf24",
-    "greeting": "Ah, a brave young Warrior! Henesys needs your blade against the restless monsters.",
+    "greeting": "Ah, a brave young Adventurer! Henesys needs your strength against the restless monsters.",
     "questIds": [
       "snail_hunt",
       "slime_cleanup",

@@ -103,7 +103,25 @@ export interface SkillHitbox {
   height: number;
 }
 
-export type SkillKind = 'attack' | 'aoe' | 'buff' | 'dash';
+export type SkillKind =
+  | 'attack'
+  | 'aoe'
+  | 'buff'
+  | 'dash'
+  | 'projectile'
+  | 'teleport'
+  | 'flash_jump'
+  | 'heal';
+
+export type ProjectileStyle =
+  | 'arrow'
+  | 'bolt'
+  | 'fireball'
+  | 'ice'
+  | 'holy'
+  | 'star'
+  | 'shuriken'
+  | 'energy';
 
 export interface SkillData {
   id: string;
@@ -124,14 +142,27 @@ export interface SkillData {
   hitbox: SkillHitbox;
   vfxColor: string;
   centered?: boolean;
+  hitCount?: number;
   buffDurationMs?: number;
   buffDurationPerLevelMs?: number;
   buffDefBonus?: number;
   buffDamageReduction?: number;
+  buffAtkBonus?: number;
+  buffSpeedBonus?: number;
+  buffCritBonus?: number;
   dashDistance?: number;
+  teleportDistance?: number;
+  healBase?: number;
+  healPerLevel?: number;
+  projectileSpeed?: number;
+  projectileRange?: number;
+  projectileCount?: number;
+  projectileStyle?: ProjectileStyle;
+  projectileAoeRadius?: number;
 }
 
 export type EquipSlot = 'weapon' | 'armor' | 'hat';
+export type WeaponVisual = 'sword' | 'spear' | 'bow' | 'crossbow' | 'staff' | 'dagger' | 'claw';
 
 export interface ItemStats {
   watk?: number;
@@ -149,12 +180,43 @@ export interface ItemData {
   name: string;
   type: 'consumable' | 'equip' | 'etc' | 'meso';
   slot?: EquipSlot;
+  weaponVisual?: WeaponVisual;
   price?: number;
   description?: string;
   hpRestore?: number;
   mpRestore?: number;
   stats?: ItemStats;
   color: string;
+}
+
+export type Archetype = 'warrior' | 'archer' | 'mage' | 'thief';
+
+export interface ClassData {
+  id: string;
+  name: string;
+  thaiName: string;
+  archetype: Archetype;
+  branchLabel: string;
+  description: string;
+  accentColor: string;
+  defaultHairColor: string;
+  primaryStat: StatKey;
+  secondaryStat: StatKey;
+  baseStats: {
+    str: number;
+    dex: number;
+    int: number;
+    luk: number;
+    maxHp: number;
+    maxMp: number;
+  };
+  levelGains: {
+    hp: number;
+    mp: number;
+  };
+  starterEquipment: Record<EquipSlot, string>;
+  basicSkillId: string;
+  skillIds: [string, string, string, string]; // mapped to Shift, A, D, F
 }
 
 export interface NpcData {
@@ -203,6 +265,7 @@ export interface GameDatabase {
   items: Record<string, ItemData>;
   npcs: Record<string, NpcData>;
   quests: Record<string, QuestData>;
+  classes: Record<string, ClassData>;
 }
 
 export type Facing = 1 | -1;

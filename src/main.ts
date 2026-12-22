@@ -7,6 +7,7 @@ import { FloatingTextManager } from './entities/FloatingText';
 import { ParticleSystem } from './entities/ParticleSystem';
 import { Player } from './entities/Player';
 import { PlayerFSM } from './entities/PlayerFSM';
+import { ProjectileManager } from './entities/Projectile';
 import { DebugRenderer } from './render/DebugRenderer';
 import { WorldRenderer } from './render/WorldRenderer';
 import { AudioSystem } from './systems/AudioSystem';
@@ -15,6 +16,7 @@ import { MapManager } from './systems/MapManager';
 import { ProgressionSystem } from './systems/ProgressionSystem';
 import { QuestSystem } from './systems/QuestSystem';
 import { SaveSystem } from './systems/SaveSystem';
+import { CharacterCreateScreen } from './ui/CharacterCreateScreen';
 import { ControlsWindow } from './ui/ControlsWindow';
 import { HUDRenderer } from './ui/HUDRenderer';
 import { InventoryWindow } from './ui/InventoryWindow';
@@ -32,8 +34,10 @@ async function bootstrap(): Promise<void> {
   const shopContainer = document.getElementById('shop-window') as HTMLElement;
   const questContainer = document.getElementById('quest-window') as HTMLElement;
   const controlsContainer = document.getElementById('controls-window') as HTMLElement;
+  const charCreateContainer = document.getElementById('char-create-overlay') as HTMLElement;
   const toastEl = document.getElementById('toast-banner') as HTMLElement;
   const keysBtn = document.getElementById('btn-keys') as HTMLButtonElement;
+  const newCharBtn = document.getElementById('btn-new-char') as HTMLButtonElement;
   const saveBtn = document.getElementById('btn-save') as HTMLButtonElement;
   const resetBtn = document.getElementById('btn-reset') as HTMLButtonElement;
 
@@ -48,7 +52,7 @@ async function bootstrap(): Promise<void> {
     if (toastTimer !== null) window.clearTimeout(toastTimer);
     toastTimer = window.setTimeout(() => {
       toastEl.classList.add('hidden');
-    }, 2000);
+    }, 2200);
   };
 
   const db = await loadGameDatabase();
@@ -56,6 +60,7 @@ async function bootstrap(): Promise<void> {
   const camera = new Camera(canvas.width, canvas.height);
   const audio = new AudioSystem();
   const particles = new ParticleSystem();
+  const projectiles = new ProjectileManager();
   const floatingText = new FloatingTextManager();
   const quests = new QuestSystem(db);
   const saveSystem = new SaveSystem();
@@ -63,7 +68,7 @@ async function bootstrap(): Promise<void> {
   const mapManager = new MapManager(db, audio);
   const initialMap = db.maps.maps[db.maps.initialMapId];
   const player = new Player(initialMap.defaultSpawn.x, initialMap.defaultSpawn.y);
-  player.recalcDerivedStats(db, true);
+  player.applyClassSetup('MapleHero', 'fighter', '#6b4226', db);
 
   const fsm = new PlayerFSM();
   const progression = new ProgressionSystem(audio, particles);
@@ -73,7 +78,6 @@ async function bootstrap(): Promise<void> {
   const debugRenderer = new DebugRenderer();
   const hudRenderer = new HUDRenderer();
 
-  // Unlock Web Audio on first user interaction
   const unlockAudioOnce = (): void => {
     audio.unlock();
     window.removeEventListener('keydown', unlockAudioOnce);
@@ -129,6 +133,7 @@ async function bootstrap(): Promise<void> {
     audio,
     () => refreshAllWindows(true)
   );
+  const controlsWindow = new ControlsWindow(controlsContainer);
 
   // Restore saved progress if present
   const loadedMapId = saveSystem.load(player, quests, db);
@@ -140,29 +145,54 @@ async function bootstrap(): Promise<void> {
     mapManager.currentMapData.bounds.width,
     mapManager.currentMapData.bounds.height
   );
-  if (loadedMapId) {
-    showToast(`Loaded Save — Lv.${player.level} ${player.name}`);
-  }
 
-  const controlsWindow = new ControlsWindow(controlsContainer);
+  const charCreate = new CharacterCreateScreen(
+    charCreateContainer,
+    db,
+    ({ name, classId, hairColor }) => {
+      player.applyClassSetup(name, classId, hairColor, db);
+      quests.loadSaveData({ activeIds: [], completedIds: [], killCounts: {} });
+      projectiles.clear();
+      particles.clear();
+      floatingText.clear();
+      mapManager.loadMap(db.maps.initialMapId, player);
+      camera.snapTo(
+        player.body.x,
+        player.body.y,
+        mapManager.currentMapData.bounds.width,
+        mapManager.currentMapData.bounds.height
+      );
+      refreshAllWindows(true);
+      showToast(`Welcome ${player.name} (${player.job})!`);
+    },
+    () => {
+      showToast(`Continue — Lv.${player.level} ${player.name} (${player.job})`);
+    }
+  );
 
-  keysBtn.addEventListener('click', () => {
-    controlsWindow.toggle();
+  // Show Character Creation on startup (with Continue button if save exists)
+  charCreate.open(
+    Boolean(loadedMapId),
+    loadedMapId ? `Lv.${player.level} ${player.name} (${player.job})` : ''
+  );
+
+  keysBtn.addEventListener('click', () => controlsWindow.toggle());
+  newCharBtn.addEventListener('click', () => {
+    charCreate.open(true, `Lv.${player.level} ${player.name} (${player.job})`);
   });
-
   saveBtn.addEventListener('click', () => {
     if (saveSystem.save(mapManager.currentMapData.id, player, quests)) {
       showToast('Game Saved!');
     }
   });
-
   resetBtn.addEventListener('click', () => {
     saveSystem.clear();
     window.location.reload();
   });
 
-  // Allow clicking HUD shortcut badges & mute pill directly
+  // Allow clicking HUD shortcut badges & top-right pills directly
   canvas.addEventListener('click', (e) => {
+    if (charCreate.isVisible) return;
     const rect = canvas.getBoundingClientRect();
     const cx = ((e.clientX - rect.left) / rect.width) * canvas.width;
     const cy = ((e.clientY - rect.top) / rect.height) * canvas.height;
@@ -189,37 +219,38 @@ async function bootstrap(): Promise<void> {
   });
 
   let portalCooldown = 0;
+  let lootHoldCooldown = 0;
   let hitStopTimer = 0;
+
+  const combatHooks = {
+    onStatsChanged: () => refreshAllWindows(true),
+    onHitStop: (sec: number) => {
+      hitStopTimer = Math.max(hitStopTimer, sec);
+    },
+    onQuestProgress: () => questWindow.refresh(),
+  };
 
   const loop = new GameLoop(
     (dt) => {
-      if (portalCooldown > 0) {
-        portalCooldown = Math.max(0, portalCooldown - dt);
+      // Pause gameplay input while Character Creation screen is open
+      if (charCreate.isVisible) {
+        input.endFrame();
+        return;
       }
 
-      // Global utility keys
-      if (input.wasPressed('F1')) {
-        debugRenderer.enabled = !debugRenderer.enabled;
-      }
+      if (portalCooldown > 0) portalCooldown = Math.max(0, portalCooldown - dt);
+      if (lootHoldCooldown > 0) lootHoldCooldown = Math.max(0, lootHoldCooldown - dt);
+
+      if (input.wasPressed('F1')) debugRenderer.enabled = !debugRenderer.enabled;
       if (input.wasPressed('KeyM')) {
         const muted = audio.toggleMute();
         showToast(muted ? 'Audio Muted' : 'Audio Enabled');
       }
-      if (input.wasPressed('KeyS')) {
-        statWindow.toggle();
-      }
-      if (input.wasPressed('KeyI')) {
-        invWindow.toggle();
-      }
-      if (input.wasPressed('KeyK')) {
-        skillWindow.toggle();
-      }
-      if (input.wasPressed('KeyQ')) {
-        questWindow.toggle();
-      }
-      if (input.wasPressed('KeyH')) {
-        controlsWindow.toggle();
-      }
+      if (input.wasPressed('KeyS')) statWindow.toggle();
+      if (input.wasPressed('KeyI')) invWindow.toggle();
+      if (input.wasPressed('KeyK')) skillWindow.toggle();
+      if (input.wasPressed('KeyQ')) questWindow.toggle();
+      if (input.wasPressed('KeyH')) controlsWindow.toggle();
       if (input.wasPressed('Escape')) {
         statWindow.close();
         invWindow.close();
@@ -228,8 +259,10 @@ async function bootstrap(): Promise<void> {
         questWindow.close();
         controlsWindow.close();
       }
-      if (input.wasPressed('KeyZ')) {
-        mapManager.tryPickupLoot(player);
+      if (input.isDown('KeyZ') && lootHoldCooldown <= 0) {
+        if (mapManager.tryPickupLoot(player)) {
+          lootHoldCooldown = 0.08;
+        }
       }
       if (input.wasPressed('Digit1')) {
         const healed = player.useQuickPotion('hp', db);
@@ -248,21 +281,18 @@ async function bootstrap(): Promise<void> {
         }
       }
 
-      // NPC interaction (KeyE or ArrowUp near NPC)
+      // NPC interaction
       if (player.isAlive && (input.wasPressed('KeyE') || input.wasPressed('ArrowUp'))) {
         const npc = mapManager.findNearbyNpc(player.body.x, player.body.y);
         if (npc) {
-          if (npc.role === 'shop') {
-            shopWindow.open(npc);
-          } else {
-            questWindow.openForNpc(npc);
-          }
+          if (npc.role === 'shop') shopWindow.open(npc);
+          else questWindow.openForNpc(npc);
           input.endFrame();
           return;
         }
       }
 
-      // Portal transition (Up key while standing on a portal)
+      // Portal transition
       if (
         portalCooldown <= 0 &&
         player.isAlive &&
@@ -278,6 +308,7 @@ async function bootstrap(): Promise<void> {
           audio.play('portal');
           floatingText.clear();
           particles.clear();
+          projectiles.clear();
           shopWindow.close();
           mapManager.loadMap(portal.targetMapId, player, portal.targetPortalId);
           saveSystem.save(mapManager.currentMapData.id, player, quests);
@@ -292,7 +323,6 @@ async function bootstrap(): Promise<void> {
         }
       }
 
-      // Brief hit-stop freeze on crits / boss impacts
       if (hitStopTimer > 0) {
         hitStopTimer = Math.max(0, hitStopTimer - dt);
         particles.update(dt * 0.35);
@@ -304,19 +334,14 @@ async function bootstrap(): Promise<void> {
       // Update Player FSM & Combat
       fsm.update(player, input, mapManager.footholdMap, db, dt, {
         onSkillStart: (skill) => {
-          if (skill.id === 'basic_attack') audio.play('swing');
-          else if (skill.id === 'power_strike') audio.play('power_strike');
-          else if (skill.id === 'slash_blast') audio.play('slash_blast');
-          else if (skill.id === 'rush_dash') audio.play('dash');
+          if (skill.kind === 'projectile') audio.play('swing');
+          else if (skill.kind === 'aoe' || skill.kind === 'heal') audio.play('slash_blast');
+          else if (skill.kind === 'dash' || skill.kind === 'teleport' || skill.kind === 'flash_jump') audio.play('dash');
+          else if (skill.kind === 'buff') audio.play('buff');
+          else audio.play(skill.mpCost > 0 ? 'power_strike' : 'swing');
         },
         onSkillHitFrame: (skill) => {
-          combat.executeSkillHit(player, skill, mapManager, floatingText, {
-            onStatsChanged: () => refreshAllWindows(true),
-            onHitStop: (sec) => {
-              hitStopTimer = Math.max(hitStopTimer, sec);
-            },
-            onQuestProgress: () => questWindow.refresh(),
-          });
+          combat.executeSkillHit(player, skill, mapManager, projectiles, floatingText, combatHooks);
         },
         onRespawn: () => {
           player.hp = player.maxHp;
@@ -325,6 +350,7 @@ async function bootstrap(): Promise<void> {
           player.state = 'IDLE';
           floatingText.clear();
           particles.clear();
+          projectiles.clear();
           mapManager.loadMap('henesys_town', player);
           saveSystem.save(mapManager.currentMapData.id, player, quests);
           camera.snapTo(
@@ -336,7 +362,8 @@ async function bootstrap(): Promise<void> {
         },
       });
 
-      // Update Monsters & Loot
+      // Update Projectiles, Monsters & Loot
+      combat.updateProjectiles(player, projectiles, mapManager, floatingText, combatHooks, dt);
       mapManager.update(player, floatingText, dt, () => {
         invWindow.refresh();
         questWindow.refresh();
@@ -367,6 +394,7 @@ async function bootstrap(): Promise<void> {
         mapManager.mobs,
         mapManager.npcs,
         mapManager.lootDrops,
+        projectiles.items,
         particles.items,
         floatingText.items,
         db,

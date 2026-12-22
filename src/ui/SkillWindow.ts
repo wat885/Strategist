@@ -1,8 +1,6 @@
 import type { GameDatabase, SkillData } from '../engine/types';
 import type { Player } from '../entities/Player';
 
-const DISPLAY_ORDER = ['power_strike', 'slash_blast', 'iron_body', 'rush_dash'];
-
 export class SkillWindow {
   private readonly el: HTMLElement;
   private readonly player: Player;
@@ -61,11 +59,14 @@ export class SkillWindow {
   };
 
   private render(): void {
-    const skills = DISPLAY_ORDER.map((id) => this.db.skills[id]).filter((s): s is SkillData => Boolean(s));
+    const cls = this.player.getClassData(this.db);
+    const skills = cls.skillIds
+      .map((id) => this.db.skills[id])
+      .filter((s): s is SkillData => Boolean(s));
 
     this.el.innerHTML = `
       <div class="stat-header">
-        <span>WARRIOR SKILLS (K)</span>
+        <span>${cls.name.toUpperCase()} SKILLS (K)</span>
         <button class="stat-close" data-action="close" title="Close">×</button>
       </div>
       <div class="stat-body">
@@ -88,13 +89,20 @@ export class SkillWindow {
 
     let effectText = '';
     if (skill.kind === 'buff') {
-      const nextLv = Math.max(1, lv);
-      const defBonus = (skill.buffDefBonus ?? 10) + (nextLv - 1) * 3;
-      const redPct = Math.round(Math.min(0.45, (skill.buffDamageReduction ?? 0.18) + (nextLv - 1) * 0.025) * 100);
-      effectText = `+${defBonus} DEF, -${redPct}% dmg • ${mpCost} MP`;
+      const parts: string[] = [];
+      if (skill.buffDefBonus) parts.push(`+DEF`);
+      if (skill.buffAtkBonus) parts.push(`+ATK`);
+      if (skill.buffSpeedBonus) parts.push(`+SPD`);
+      if (skill.buffCritBonus) parts.push(`+CRIT`);
+      effectText = `${parts.join('/')} Buff • ${mpCost} MP`;
+    } else if (skill.kind === 'teleport' || skill.kind === 'flash_jump') {
+      effectText = `Mobility • ${mpCost} MP`;
+    } else if (skill.kind === 'heal') {
+      effectText = `Heal + AoE • ${mpCost} MP`;
     } else {
       const multPct = Math.round(this.player.getSkillDamageMultiplier(skill) * 100);
-      effectText = `${multPct}% DMG • ${skill.maxTargets} targets • ${mpCost} MP`;
+      const hitsLabel = skill.hitCount && skill.hitCount > 1 ? ` x${skill.hitCount}` : skill.projectileCount && skill.projectileCount > 1 ? ` x${skill.projectileCount}` : '';
+      effectText = `${multPct}%${hitsLabel} DMG • ${skill.maxTargets} tgt • ${mpCost} MP`;
     }
 
     return `
