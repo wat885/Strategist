@@ -1,0 +1,101 @@
+{
+  "npc_shop": {
+    "id": "npc_shop",
+    "name": "Casey",
+    "title": "General Store",
+    "role": "shop",
+    "mapId": "henesys_town",
+    "x": 290,
+    "y": 620,
+    "color": "#0ea5e9",
+    "hatColor": "#f59e0b",
+    "greeting": "Welcome to Henesys General Store! Stock up on potions or upgrade gear for any class.",
+    "shopItems": [
+      "red_potion",
+      "orange_potion",
+      "blue_potion",
+      "mana_elixir",
+      "return_scroll",
+      "scroll_weapon_100",
+      "scroll_weapon_60",
+      "scroll_armor_60",
+      "iron_gladius",
+      "steel_claymore",
+      "dragon_halberd",
+      "maple_bow",
+      "golden_crossbow",
+      "arcane_staff",
+      "kris_dagger",
+      "maple_kandayo",
+      "iron_mail",
+      "knight_plate",
+      "bronze_helm"
+    ]
+  },
+  "npc_chief": {
+    "id": "npc_chief",
+    "name": "Chief Stan",
+    "title": "Henesys Elder",
+    "role": "quest",
+    "mapId": "henesys_town",
+    "x": 740,
+    "y": 598,
+    "color": "#8b5cf6",
+    "hatColor": "#fbbf24",
+    "greeting": "Ah, a brave young Adventurer! Henesys needs your strength against the restless monsters.",
+    "questIds": [
+      "snail_hunt",
+      "slime_cleanup",
+      "mushroom_menace",
+      "mushmom_bounty"
+    ]
+  },
+  "npc_perion": {
+    "id": "npc_perion",
+    "name": "Dances with Balrog",
+    "title": "Perion Warrior Chief",
+    "role": "quest",
+    "mapId": "perion_town",
+    "x": 540,
+    "y": 600,
+    "color": "#b45309",
+    "hatColor": "#ef4444",
+    "greeting": "The highlands of Perion test every adventurer's mettle. Hunt the Wild Boars!",
+    "questIds": ["perion_boar_hunt"]
+  },
+  "npc_kerning": {
+    "id": "npc_kerning",
+    "name": "Dark Lord",
+    "title": "Kerning Thief Master",
+    "role": "quest",
+    "mapId": "kerning_city",
+    "x": 580,
+    "y": 620,
+    "color": "#334155",
+    "hatColor": "#7e22ce",
+    "greeting": "Shadows watch Kerning City. Clear the Octopuses in the swamp if you dare.",
+    "questIds": ["kerning_swamp_clean"]
+  },
+  "npc_nautilus": {
+    "id": "npc_nautilus",
+    "name": "Kyrin",
+    "title": "Nautilus Captain",
+    "role": "shop",
+    "mapId": "nautilus_harbor",
+    "x": 520,
+    "y": 620,
+    "color": "#0284c7",
+    "hatColor": "#facc15",
+    "greeting": "Ahoy from the Nautilus! Grab scrolls and potions before sailing to Florina Beach!",
+    "shopItems": [
+      "red_potion",
+      "orange_potion",
+      "blue_potion",
+      "mana_elixir",
+      "return_scroll",
+      "scroll_weapon_100",
+      "scroll_weapon_60",
+      "scroll_armor_60"
+    ]
+  }
+}
