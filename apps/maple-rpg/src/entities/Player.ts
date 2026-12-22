@@ -122,6 +122,23 @@ export class Player {
   public activeLadder: LadderData | null = null;
   public readonly skillCooldowns = new Map<string, number>();
 
+  // GM / Cheats Mode runtime flags (not persisted to save files)
+  public cheats = {
+    godMode: false,
+    oneHitKill: false,
+    infiniteMpNoCd: false,
+    exp5x: false,
+  };
+
+  public get hasActiveCheats(): boolean {
+    return (
+      this.cheats.godMode ||
+      this.cheats.oneHitKill ||
+      this.cheats.infiniteMpNoCd ||
+      this.cheats.exp5x
+    );
+  }
+
   constructor(spawnX: number, spawnY: number) {
     this.body = new PhysicsBody(spawnX, spawnY, PLAYER_WIDTH, STAND_HEIGHT);
   }
@@ -203,7 +220,7 @@ export class Player {
   }
 
   public get isInvulnerable(): boolean {
-    return this.invulnTimer > 0 || !this.isAlive;
+    return this.cheats.godMode || this.invulnTimer > 0 || !this.isAlive;
   }
 
   public getHurtbox(): Rect {

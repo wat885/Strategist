@@ -318,13 +318,15 @@ export class PlayerFSM {
     if (!skill) return false;
     if (skill.minLevelRequired && player.level < skill.minLevelRequired) return false;
     if (player.getSkillLevel(skill.id) <= 0) return false;
-    if (player.getSkillCooldownRemaining(skill.id) > 0) return false;
+    if (!player.cheats.infiniteMpNoCd && player.getSkillCooldownRemaining(skill.id) > 0) return false;
 
-    const mpCost = player.getSkillMpCost(skill);
+    const mpCost = player.cheats.infiniteMpNoCd ? 0 : player.getSkillMpCost(skill);
     if (player.mp < mpCost) return false;
 
     player.mp -= mpCost;
-    player.skillCooldowns.set(skill.id, skill.cooldownMs);
+    if (!player.cheats.infiniteMpNoCd) {
+      player.skillCooldowns.set(skill.id, skill.cooldownMs);
+    }
     player.activeAttack = {
       skill,
       elapsedMs: 0,

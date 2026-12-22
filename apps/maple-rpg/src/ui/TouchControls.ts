@@ -13,6 +13,7 @@ export interface TouchMenuCallbacks {
   onMap: () => void;
   onPet: () => void;
   onChars: () => void;
+  onCheats: () => void;
   onToggleMute: () => void;
 }
 
@@ -79,7 +80,7 @@ export class TouchControls {
     const expFill = this.mobileHudEl.querySelector<HTMLElement>('#mh-exp-fill');
     const muteBtn = this.mobileHudEl.querySelector('#mh-mute');
 
-    if (lvEl) lvEl.textContent = `Lv.${player.level}`;
+    if (lvEl) lvEl.textContent = player.hasActiveCheats ? `⚡Lv.${player.level}` : `Lv.${player.level}`;
     if (nameEl) nameEl.textContent = `${player.name} • ${player.job}`;
     if (mesoEl) mesoEl.textContent = `${player.mesos.toLocaleString()}m`;
     if (mapEl) mapEl.textContent = mapShort;
@@ -194,6 +195,7 @@ export class TouchControls {
         <button class="t-menu-btn" data-menu="map">Map</button>
         <button class="t-menu-btn" data-menu="pet">Pet</button>
         <button class="t-menu-btn" data-menu="chars">Char</button>
+        <button class="t-menu-btn gm" data-menu="cheats">⚡GM</button>
       </div>
 
       <div class="touch-bottom-row">
@@ -261,6 +263,8 @@ export class TouchControls {
       const target = e.target as HTMLElement;
       if (target.id === 'mh-mute') {
         this.callbacks.onToggleMute();
+      } else if (target.id === 'mh-lv') {
+        this.callbacks.onCheats();
       } else if (target.id === 'mh-fs') {
         if (!document.fullscreenElement) {
           void document.documentElement.requestFullscreen?.().catch(() => {});
@@ -304,6 +308,7 @@ export class TouchControls {
         else if (m === 'map') this.callbacks.onMap();
         else if (m === 'pet') this.callbacks.onPet();
         else if (m === 'chars') this.callbacks.onChars();
+        else if (m === 'cheats') this.callbacks.onCheats();
         return;
       }
 

@@ -9,7 +9,7 @@ export interface ChestLootEntry {
   quantity: number;
 }
 
-const CLASS_MAPLE_WEAPON: Record<string, string> = {
+export const CLASS_MAPLE_WEAPON: Record<string, string> = {
   fighter: 'maple_sword',
   page: 'maple_sword',
   spearman: 'dragon_halberd',

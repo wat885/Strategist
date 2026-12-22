@@ -118,6 +118,30 @@ export class MapManager {
     this.chests.push(new TreasureChest(x, y, 'golden', true));
   }
 
+  public spawnChestAt(x: number, y: number, tier: ChestTier): void {
+    this.chests.push(new TreasureChest(x, y, tier, tier === 'golden'));
+  }
+
+  public spawnMobById(mobId: string, x: number, y: number): boolean {
+    const mobData = this.db.mobs[mobId];
+    if (!mobData) return false;
+    const clampedX = Math.max(60, Math.min(this.currentMapData.bounds.width - 60, x));
+    const floor =
+      this.footholdMap.floors.find(
+        (f) => clampedX >= f.x1 && clampedX <= f.x2 && f.y1 >= y - 40
+      ) ?? this.footholdMap.floors[0];
+    const spawn = {
+      mobId,
+      x: clampedX,
+      y: floor ? floor.getYAtX(clampedX) : y,
+      footholdId: floor?.id ?? 1,
+      minX: Math.max(40, clampedX - 180),
+      maxX: Math.min(this.currentMapData.bounds.width - 40, clampedX + 180),
+    };
+    this.mobs.push(new Mob(mobData, spawn, this.footholdMap));
+    return true;
+  }
+
   public openChest(
     chest: TreasureChest,
     player: Player,

@@ -18,6 +18,7 @@ import { ProgressionSystem } from './systems/ProgressionSystem';
 import { QuestSystem } from './systems/QuestSystem';
 import { SaveSystem } from './systems/SaveSystem';
 import { CharacterCreateScreen } from './ui/CharacterCreateScreen';
+import { CheatWindow } from './ui/CheatWindow';
 import { ControlsWindow } from './ui/ControlsWindow';
 import { HUDRenderer } from './ui/HUDRenderer';
 import { InventoryWindow } from './ui/InventoryWindow';
@@ -40,6 +41,7 @@ async function bootstrap(): Promise<void> {
   const controlsContainer = document.getElementById('controls-window') as HTMLElement;
   const petContainer = document.getElementById('pet-window') as HTMLElement;
   const worldMapContainer = document.getElementById('worldmap-window') as HTMLElement;
+  const cheatContainer = document.getElementById('cheat-window') as HTMLElement;
   const charCreateContainer = document.getElementById('char-create-overlay') as HTMLElement;
   const mobileHudEl = document.getElementById('mobile-hud') as HTMLElement;
   const touchContainer = document.getElementById('touch-controls') as HTMLElement;
@@ -47,6 +49,7 @@ async function bootstrap(): Promise<void> {
   const mapBtn = document.getElementById('btn-map') as HTMLButtonElement;
   const petBtn = document.getElementById('btn-pet') as HTMLButtonElement;
   const keysBtn = document.getElementById('btn-keys') as HTMLButtonElement;
+  const cheatsBtn = document.getElementById('btn-cheats') as HTMLButtonElement;
   const touchBtn = document.getElementById('btn-touch') as HTMLButtonElement;
   const newCharBtn = document.getElementById('btn-new-char') as HTMLButtonElement;
   const saveBtn = document.getElementById('btn-save') as HTMLButtonElement;
@@ -292,9 +295,43 @@ async function bootstrap(): Promise<void> {
   // Show 3-Slot Character Select & Creation on startup
   charCreate.open(saveSystem.listSlots(), saveSystem.activeSlot);
 
+  const cheatWindow = new CheatWindow(
+    cheatContainer,
+    player,
+    db,
+    mapManager,
+    combat,
+    floatingText,
+    particles,
+    audio,
+    {
+      onMutated: () => refreshAllWindows(true),
+      onWarpMap: (targetMapId) => {
+        projectiles.clear();
+        particles.clear();
+        floatingText.clear();
+        mapManager.loadMap(targetMapId, player);
+        pet.snapToPlayer(player);
+        worldMapWindow.updateMap(mapManager.currentMapData.id);
+        camera.snapTo(
+          player.body.x,
+          player.body.y,
+          mapManager.currentMapData.bounds.width,
+          mapManager.currentMapData.bounds.height
+        );
+        audio.play('portal');
+        refreshAllWindows(true);
+        showToast(`GM Warped -> ${mapManager.currentMapData.name}`);
+      },
+      onToast: showToast,
+      getCombatHooks: () => combatHooks,
+    }
+  );
+
   mapBtn.addEventListener('click', () => worldMapWindow.toggle(mapManager.currentMapData.id));
   petBtn.addEventListener('click', () => petWindow.toggle());
   keysBtn.addEventListener('click', () => controlsWindow.toggle());
+  cheatsBtn.addEventListener('click', () => cheatWindow.toggle());
   const touchControls = new TouchControls(touchContainer, mobileHudEl, input, {
     onStats: () => statWindow.toggle(),
     onSkills: () => skillWindow.toggle(),
@@ -306,6 +343,7 @@ async function bootstrap(): Promise<void> {
       saveSystem.save(mapManager.currentMapData.id, player, quests, pet);
       charCreate.open(saveSystem.listSlots(), saveSystem.activeSlot);
     },
+    onCheats: () => cheatWindow.toggle(),
     onToggleMute: () => {
       const muted = audio.toggleMute();
       showToast(muted ? 'Audio Muted' : 'Audio Enabled');
@@ -392,6 +430,7 @@ async function bootstrap(): Promise<void> {
       if (input.wasPressed('KeyH')) controlsWindow.toggle();
       if (input.wasPressed('KeyP')) petWindow.toggle();
       if (input.wasPressed('KeyW')) worldMapWindow.toggle(mapManager.currentMapData.id);
+      if (input.wasPressed('F9')) cheatWindow.toggle();
       if (input.wasPressed('Escape')) {
         statWindow.close();
         invWindow.close();
@@ -401,6 +440,7 @@ async function bootstrap(): Promise<void> {
         controlsWindow.close();
         petWindow.close();
         worldMapWindow.close();
+        cheatWindow.close();
       }
       if (input.isDown('KeyZ') && lootHoldCooldown <= 0) {
         if (mapManager.tryPickupLoot(player)) {

@@ -236,9 +236,11 @@ export class CombatSystem {
 
     const baseRoll = min + Math.random() * (max - min);
     const critChance = Math.min(0.75, 0.14 + effLuk * 0.006 + player.getCritBonus());
-    const isCrit = Math.random() < critChance;
+    const isCrit = player.cheats.oneHitKill || Math.random() < critChance;
     const critMult = isCrit ? 1.55 : 1.0;
-    const finalDamage = Math.max(1, Math.round(baseRoll * skillMult * critMult));
+    const finalDamage = player.cheats.oneHitKill
+      ? 99999
+      : Math.max(1, Math.round(baseRoll * skillMult * critMult));
 
     floatingText.spawn(
       mob.body.x + (Math.random() - 0.5) * 18,
@@ -294,8 +296,31 @@ export class CombatSystem {
       hooks.onQuestProgress?.();
     }
     const comboMult = this.comboCount >= 20 ? 1.3 : this.comboCount >= 10 ? 1.2 : this.comboCount >= 5 ? 1.1 : 1.0;
-    const bonusExp = Math.round(mob.data.exp * comboMult * player.getExpBonusMultiplier());
+    const cheatMult = player.cheats.exp5x ? 5 : 1;
+    const bonusExp = Math.round(mob.data.exp * comboMult * player.getExpBonusMultiplier() * cheatMult);
     this.progression.grantExp(player, bonusExp, this.db, floatingText, hooks.onStatsChanged);
+  }
+
+  public killAllMobs(
+    player: Player,
+    mapManager: MapManager,
+    floatingText: FloatingTextManager,
+    hooks: CombatHooks
+  ): number {
+    let killedCount = 0;
+    for (const mob of mapManager.mobs) {
+      if (!mob.isAlive) continue;
+      floatingText.spawn(mob.body.x, mob.body.y - mob.data.height - 8, '99999!', 'crit', 0.9);
+      const killed = mob.takeDamage(999999, player.body.x, true);
+      if (killed) {
+        killedCount++;
+        this.onMobKilledByPlayer(player, mob, mapManager, floatingText, hooks);
+      }
+    }
+    if (killedCount > 0) {
+      this.camera.shake(6, 0.2);
+    }
+    return killedCount;
   }
 
   public checkMobTouchDamage(

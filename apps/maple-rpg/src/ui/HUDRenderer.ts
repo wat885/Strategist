@@ -170,9 +170,9 @@ export class HUDRenderer {
 
     // Name, Job, Mesos
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#f8fafc';
+    ctx.fillStyle = player.hasActiveCheats ? '#fde047' : '#f8fafc';
     ctx.font = 'bold 12px "Segoe UI", sans-serif';
-    ctx.fillText(player.name, 78, barY + 23);
+    ctx.fillText(player.hasActiveCheats ? `[GM] ${player.name}` : player.name, 78, barY + 23);
     ctx.fillStyle = '#facc15';
     ctx.font = 'bold 11px "Segoe UI", sans-serif';
     ctx.fillText(`${player.mesos.toLocaleString()} Mesos`, 78, barY + 41);
