@@ -797,13 +797,22 @@ export function drawMapleMob(ctx: CanvasRenderingContext2D, mob: Mob, time: numb
   ctx.strokeStyle = INK;
   ctx.lineWidth = mob.data.isBoss ? 3 : 2.1;
 
-  if (mob.data.id === 'green_slime' || mob.data.id === 'king_slime') {
+  if (
+    mob.data.id === 'green_slime' ||
+    mob.data.id === 'king_slime' ||
+    mob.data.id === 'bubbling'
+  ) {
     const isKing = mob.data.id === 'king_slime';
-    // Classic Translucent Bouncy Green Slime (and King Slime Boss!)
+    const isBubble = mob.data.id === 'bubbling';
+    // Classic Translucent Bouncy Slime / Bubbling / King Slime Boss!
     const grad = ctx.createRadialGradient(-4, -h * 0.72, 3, 0, -h * 0.45, w * 0.6);
     if (mob.isFlashing) {
       grad.addColorStop(0, '#ffffff');
       grad.addColorStop(1, '#dcfce7');
+    } else if (isBubble) {
+      grad.addColorStop(0, '#e0f2fe');
+      grad.addColorStop(0.45, '#38bdf8');
+      grad.addColorStop(1, '#0369a1');
     } else {
       grad.addColorStop(0, '#bbf7d0');
       grad.addColorStop(0.45, '#4ade80');
@@ -851,9 +860,13 @@ export function drawMapleMob(ctx: CanvasRenderingContext2D, mob: Mob, time: numb
     ctx.fill();
 
     drawMobEyes(ctx, isKing ? 10 : 5, -h * 0.42, isHurt, false, isKing);
-  } else if (mob.data.id === 'evil_eye') {
-    // Classic MapleStory Evil Eye (green one-eyed lizard with curly tail)
-    ctx.fillStyle = mob.isFlashing ? '#ffffff' : '#22c55e';
+  } else if (
+    mob.data.id === 'evil_eye' ||
+    mob.data.id === 'curse_eye' ||
+    mob.data.id === 'cold_eye'
+  ) {
+    // Classic MapleStory Evil Eye / Curse Eye / Cold Eye
+    ctx.fillStyle = mob.isFlashing ? '#ffffff' : mob.data.color;
     ctx.beginPath();
     ctx.ellipse(0, -h * 0.55, w * 0.46, h * 0.42, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -922,7 +935,12 @@ export function drawMapleMob(ctx: CanvasRenderingContext2D, mob: Mob, time: numb
     ctx.arc(-7, -h * 0.62, 2.2, 0, Math.PI * 2);
     ctx.arc(15, -h * 0.62, 2.2, 0, Math.PI * 2);
     ctx.fill();
-  } else if (mob.data.id === 'blue_snail' || mob.data.id === 'red_snail' || mob.data.id === 'mano') {
+  } else if (
+    mob.data.id === 'snail' ||
+    mob.data.id === 'blue_snail' ||
+    mob.data.id === 'red_snail' ||
+    mob.data.id === 'mano'
+  ) {
     const isMano = mob.data.id === 'mano';
     // Soft yellow-cream snail body
     ctx.fillStyle = mob.isFlashing ? '#ffffff' : '#fef08a';
@@ -982,15 +1000,61 @@ export function drawMapleMob(ctx: CanvasRenderingContext2D, mob: Mob, time: numb
       ctx.stroke();
     }
     drawMobEyes(ctx, 5, -h * 0.56, isHurt, false, false);
-  } else if (mob.data.id === 'wild_boar' || mob.data.id === 'fire_boar') {
+  } else if (mob.data.id === 'pig' || mob.data.id === 'ribbon_pig') {
+    const hasRibbon = mob.data.id === 'ribbon_pig';
+    // Cute Classic MapleStory Pig / Ribbon Pig!
+    ctx.fillStyle = mob.isFlashing ? '#ffffff' : '#f9a8d4';
+    ctx.beginPath();
+    ctx.roundRect(-w * 0.46, -h * 0.76, w * 0.92, h * 0.64, 14);
+    ctx.fill();
+    ctx.stroke();
+    // Little pink legs
+    ctx.fillStyle = '#f472b6';
+    ctx.fillRect(-w * 0.32, -h * 0.16, 7, h * 0.16);
+    ctx.strokeRect(-w * 0.32, -h * 0.16, 7, h * 0.16);
+    ctx.fillRect(w * 0.18, -h * 0.16, 7, h * 0.16);
+    ctx.strokeRect(w * 0.18, -h * 0.16, 7, h * 0.16);
+    // Snout
+    ctx.fillStyle = '#f472b6';
+    ctx.beginPath();
+    ctx.ellipse(w * 0.44, -h * 0.42, 7, 5.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Red Ribbon for Ribbon Pig
+    if (hasRibbon) {
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.moveTo(0, -h * 0.78);
+      ctx.lineTo(-10, -h * 1.02);
+      ctx.lineTo(-2, -h * 0.96);
+      ctx.lineTo(0, -h * 0.78);
+      ctx.lineTo(10, -h * 1.02);
+      ctx.lineTo(2, -h * 0.96);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    drawMobEyes(ctx, w * 0.16, -h * 0.54, isHurt, false, false);
+  } else if (
+    mob.data.id === 'wild_boar' ||
+    mob.data.id === 'fire_boar' ||
+    mob.data.id === 'iron_hog'
+  ) {
     const isFire = mob.data.id === 'fire_boar';
+    const isIron = mob.data.id === 'iron_hog';
     ctx.fillStyle = mob.isFlashing ? '#ffffff' : mob.data.color;
     ctx.beginPath();
     ctx.roundRect(-w * 0.48, -h * 0.78, w * 0.94, h * 0.65, 12);
     ctx.fill();
     ctx.stroke();
-    // Fiery mane for Fire Boar
-    if (isFire) {
+    if (isIron) {
+      // Steel armor plates + back spikes
+      ctx.fillStyle = '#94a3b8';
+      ctx.beginPath();
+      ctx.roundRect(-w * 0.42, -h * 0.84, w * 0.74, h * 0.34, 8);
+      ctx.fill();
+      ctx.stroke();
+    } else if (isFire) {
       ctx.fillStyle = '#facc15';
       ctx.beginPath();
       ctx.moveTo(-16, -h * 0.78);
@@ -1012,7 +1076,11 @@ export function drawMapleMob(ctx: CanvasRenderingContext2D, mob: Mob, time: numb
     ctx.fill();
     ctx.stroke();
     drawMobEyes(ctx, w * 0.18, -h * 0.54, isHurt, true, false);
-  } else if (mob.data.id === 'lorang' || mob.data.id === 'king_clang') {
+  } else if (
+    mob.data.id === 'lorang' ||
+    mob.data.id === 'clang' ||
+    mob.data.id === 'king_clang'
+  ) {
     const isBoss = mob.data.id === 'king_clang';
     // Classic Florina Beach Crab with giant claws!
     ctx.fillStyle = mob.isFlashing ? '#ffffff' : mob.data.color;
@@ -1030,25 +1098,188 @@ export function drawMapleMob(ctx: CanvasRenderingContext2D, mob: Mob, time: numb
     ctx.fill();
     ctx.stroke();
     drawMobEyes(ctx, 4, -h * 0.48, isHurt, isBoss, isBoss);
-  } else if (mob.data.id === 'ligator') {
-    // Classic Swamp Alligator!
-    ctx.fillStyle = mob.isFlashing ? '#ffffff' : '#15803d';
+  } else if (mob.data.id === 'tortie') {
+    // Classic Florina Beach Turtle!
+    ctx.fillStyle = mob.isFlashing ? '#ffffff' : '#0d9488';
     ctx.beginPath();
-    ctx.roundRect(-w * 0.5, -h * 0.62, w, h * 0.55, 8);
+    ctx.ellipse(-2, -h * 0.46, w * 0.44, h * 0.38, 0, Math.PI, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.ellipse(w * 0.42, -h * 0.36, 9, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    drawMobEyes(ctx, w * 0.42, -h * 0.38, isHurt, false, false);
+  } else if (mob.data.id === 'ligator' || mob.data.id === 'croco' || mob.data.id === 'dyle') {
+    const isBoss = mob.data.id === 'dyle';
+    // Classic Swamp Alligator / Croco / Dyle Boss!
+    ctx.fillStyle = mob.isFlashing ? '#ffffff' : mob.data.color;
+    ctx.beginPath();
+    ctx.roundRect(-w * 0.5, -h * 0.66, w, h * 0.58, 10);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#bef264';
     ctx.fillRect(-w * 0.38, -h * 0.24, w * 0.76, h * 0.16);
-    drawMobEyes(ctx, w * 0.22, -h * 0.56, isHurt, true, false);
+    if (isBoss) {
+      // Dyle's Golden Swamp Crown & Jagged Spines
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.moveTo(-18, -h * 0.68);
+      ctx.lineTo(-10, -h * 0.96);
+      ctx.lineTo(0, -h * 0.78);
+      ctx.lineTo(10, -h * 0.96);
+      ctx.lineTo(18, -h * 0.68);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    drawMobEyes(ctx, w * 0.22, -h * 0.54, isHurt, true, isBoss);
+  } else if (mob.data.id === 'lupin' || mob.data.id === 'zombie_lupin' || mob.data.id === 'faust') {
+    const isBoss = mob.data.id === 'faust';
+    const isZombie = mob.data.id === 'zombie_lupin';
+    // Classic Ellinia Monkey / Zombie Lupin / Faust Boss!
+    ctx.fillStyle = mob.isFlashing ? '#ffffff' : mob.data.color;
+    ctx.beginPath();
+    ctx.ellipse(0, -h * 0.44, w * 0.38, h * 0.38, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Monkey head & face
+    ctx.beginPath();
+    ctx.arc(0, -h * 0.78, w * 0.32, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = isZombie ? '#d9f99d' : '#fde68a';
+    ctx.beginPath();
+    ctx.ellipse(4, -h * 0.74, w * 0.22, h * 0.14, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Curled monkey tail
+    ctx.strokeStyle = mob.data.outlineColor;
+    ctx.lineWidth = isBoss ? 4 : 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.32, -h * 0.26);
+    ctx.quadraticCurveTo(-w * 0.66, -h * 0.68, -w * 0.44, -h * 0.8);
+    ctx.stroke();
+    ctx.strokeStyle = INK;
+    if (isBoss) {
+      // Faust's Dark Crown
+      ctx.fillStyle = '#c084fc';
+      ctx.beginPath();
+      ctx.moveTo(-20, -h * 1.02);
+      ctx.lineTo(-12, -h * 1.24);
+      ctx.lineTo(0, -h * 1.08);
+      ctx.lineTo(12, -h * 1.24);
+      ctx.lineTo(20, -h * 1.02);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    drawMobEyes(ctx, 5, -h * 0.78, isHurt, isBoss || isZombie, isBoss);
+  } else if (mob.data.id === 'jr_wraith' || mob.data.id === 'malady') {
+    const isWitch = mob.data.id === 'malady';
+    const hover = Math.sin(time * 7 + mob.animTime) * 4;
+    ctx.fillStyle = mob.isFlashing ? '#ffffff' : mob.data.color;
+    ctx.beginPath();
+    ctx.ellipse(0, -h * 0.56 + hover, w * 0.42, h * 0.44, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    if (isWitch) {
+      // Pointed Witch Hat
+      ctx.fillStyle = '#3b0764';
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.48, -h * 0.82 + hover);
+      ctx.lineTo(0, -h * 1.28 + hover);
+      ctx.lineTo(w * 0.48, -h * 0.82 + hover);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    drawMobEyes(ctx, 4, -h * 0.6 + hover, isHurt, true, false);
+  } else if (mob.data.id === 'skeleton_soldier') {
+    // Classic Perion Skeleton Soldier!
+    ctx.fillStyle = mob.isFlashing ? '#ffffff' : '#e2e8f0';
+    ctx.beginPath();
+    ctx.roundRect(-w * 0.24, -h * 0.64, w * 0.48, h * 0.58, 6);
+    ctx.fill();
+    ctx.stroke();
+    // Skull
+    ctx.beginPath();
+    ctx.arc(0, -h * 0.82, w * 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Iron helmet
+    ctx.fillStyle = '#64748b';
+    ctx.beginPath();
+    ctx.arc(0, -h * 0.86, w * 0.32, Math.PI, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    drawMobEyes(ctx, 4, -h * 0.8, isHurt, true, false);
+  } else if (mob.data.id === 'drake' || mob.data.id === 'wild_kargo') {
+    const isKargo = mob.data.id === 'wild_kargo';
+    ctx.fillStyle = mob.isFlashing ? '#ffffff' : mob.data.color;
+    ctx.beginPath();
+    ctx.roundRect(-w * 0.48, -h * 0.72, w * 0.94, h * 0.58, 12);
+    ctx.fill();
+    ctx.stroke();
+    // Head + horns
+    ctx.beginPath();
+    ctx.arc(w * 0.3, -h * 0.78, w * 0.24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = isKargo ? '#ef4444' : '#facc15';
+    ctx.beginPath();
+    ctx.moveTo(w * 0.18, -h * 0.94);
+    ctx.lineTo(w * 0.1, -h * 1.18);
+    ctx.lineTo(w * 0.3, -h * 0.98);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    drawMobEyes(ctx, w * 0.34, -h * 0.78, isHurt, true, false);
+  } else if (mob.data.id === 'tauromacis' || mob.data.id === 'taurospear') {
+    const hasSpear = mob.data.id === 'taurospear';
+    // Muscular Sleepywood Sanctuary Minotaur!
+    ctx.fillStyle = mob.isFlashing ? '#ffffff' : mob.data.color;
+    ctx.beginPath();
+    ctx.roundRect(-w * 0.42, -h * 0.82, w * 0.84, h * 0.78, 14);
+    ctx.fill();
+    ctx.stroke();
+    // Curved bull horns
+    ctx.fillStyle = '#fef3c7';
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.28, -h * 0.78);
+    ctx.quadraticCurveTo(-w * 0.58, -h * 1.1, -w * 0.24, -h * 1.08);
+    ctx.lineTo(-w * 0.14, -h * 0.8);
+    ctx.closePath();
+    ctx.moveTo(w * 0.28, -h * 0.78);
+    ctx.quadraticCurveTo(w * 0.58, -h * 1.1, w * 0.24, -h * 1.08);
+    ctx.lineTo(w * 0.14, -h * 0.8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    if (hasSpear) {
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.32, -10);
+      ctx.lineTo(w * 0.58, -h * 1.1);
+      ctx.stroke();
+      ctx.strokeStyle = INK;
+    }
+    drawMobEyes(ctx, 8, -h * 0.62, isHurt, true, false);
   } else if (
     mob.data.id === 'orange_mushroom' ||
+    mob.data.id === 'green_mushroom' ||
     mob.data.id === 'horny_mushroom' ||
     mob.data.id === 'zombie_mushroom' ||
-    mob.data.id === 'mushmom'
+    mob.data.id === 'mushmom' ||
+    mob.data.id === 'zombie_mushmom'
   ) {
     const isBoss = Boolean(mob.data.isBoss);
     const isHorny = mob.data.id === 'horny_mushroom';
-    const isZombie = mob.data.id === 'zombie_mushroom';
+    const isGreen = mob.data.id === 'green_mushroom';
+    const isZombie = mob.data.id === 'zombie_mushroom' || mob.data.id === 'zombie_mushmom';
 
     // Chubby cream stem
     ctx.fillStyle = mob.isFlashing ? '#ffffff' : isZombie ? '#d9f99d' : '#fef3c7';
@@ -1070,6 +1301,14 @@ export function drawMapleMob(ctx: CanvasRenderingContext2D, mob: Mob, time: numb
       capGrad.addColorStop(0, '#a8a29e');
       capGrad.addColorStop(0.55, '#57534e');
       capGrad.addColorStop(1, '#292524');
+    } else if (isGreen) {
+      capGrad.addColorStop(0, '#86efac');
+      capGrad.addColorStop(0.5, '#22c55e');
+      capGrad.addColorStop(1, '#15803d');
+    } else if (isZombie) {
+      capGrad.addColorStop(0, '#bef264');
+      capGrad.addColorStop(0.5, '#65a30d');
+      capGrad.addColorStop(1, '#365314');
     } else {
       capGrad.addColorStop(0, '#fdba74');
       capGrad.addColorStop(0.5, '#f97316');
@@ -1135,11 +1374,13 @@ export function drawMapleMob(ctx: CanvasRenderingContext2D, mob: Mob, time: numb
     ctx.fill();
     drawMobEyes(ctx, w * 0.06, -h * 0.3, isHurt, isHorny, isBoss);
   } else {
-    // Classic Tree Stump
+    // Classic Tree Stump / Dark Stump / Axe Stump / Stumpy Boss!
+    const isStumpy = mob.data.id === 'stumpy';
+    const hasAxe = mob.data.id === 'axe_stump' || isStumpy;
     const grad = ctx.createLinearGradient(-w * 0.45, 0, w * 0.45, 0);
-    grad.addColorStop(0, mob.isFlashing ? '#ffffff' : '#b45309');
-    grad.addColorStop(0.5, mob.isFlashing ? '#ffffff' : '#92400e');
-    grad.addColorStop(1, '#78350f');
+    grad.addColorStop(0, mob.isFlashing ? '#ffffff' : mob.data.color);
+    grad.addColorStop(0.6, mob.isFlashing ? '#ffffff' : mob.data.color);
+    grad.addColorStop(1, mob.data.outlineColor);
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.moveTo(-w * 0.48, 0);
@@ -1153,30 +1394,50 @@ export function drawMapleMob(ctx: CanvasRenderingContext2D, mob: Mob, time: numb
     // Top wood cut ring
     ctx.fillStyle = '#fde68a';
     ctx.beginPath();
-    ctx.ellipse(0, -h * 0.88, w * 0.38, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -h * 0.88, w * 0.38, isStumpy ? 10 : 6, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Bark crack lines
-    ctx.strokeStyle = '#451a03';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(-10, -10);
-    ctx.lineTo(-8, -22);
-    ctx.moveTo(11, -6);
-    ctx.lineTo(9, -18);
-    ctx.stroke();
+    if (hasAxe) {
+      // Embedded Steel Axe on top!
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(-16, -h * 1.14, 5, h * 0.28);
+      ctx.strokeRect(-16, -h * 1.14, 5, h * 0.28);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.moveTo(-11, -h * 1.06);
+      ctx.lineTo(6, -h * 1.16);
+      ctx.lineTo(8, -h * 0.92);
+      ctx.lineTo(-11, -h * 0.96);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    if (isStumpy) {
+      // Stumpy Boss Crown
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.moveTo(-18, -h * 0.94);
+      ctx.lineTo(-10, -h * 1.2);
+      ctx.lineTo(0, -h * 1.04);
+      ctx.lineTo(10, -h * 1.2);
+      ctx.lineTo(18, -h * 0.94);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
 
     // Bouncing leafy twig on top
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2;
     ctx.fillStyle = '#4ade80';
     ctx.beginPath();
-    ctx.ellipse(9, -h * 1.02, 10, 5.5, -0.35, 0, Math.PI * 2);
+    ctx.ellipse(12, -h * 1.0, isStumpy ? 14 : 10, isStumpy ? 7 : 5.5, -0.35, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    drawMobEyes(ctx, 4, -h * 0.48, isHurt, true, false);
+    drawMobEyes(ctx, 4, -h * 0.48, isHurt, true, isStumpy);
   }
 
   ctx.restore(); // undo squash/facing

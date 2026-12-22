@@ -13,8 +13,10 @@
     "shopItems": [
       "red_potion",
       "orange_potion",
+      "white_potion",
       "blue_potion",
       "mana_elixir",
+      "power_elixir",
       "return_scroll",
       "scroll_weapon_100",
       "scroll_weapon_60",
@@ -47,7 +49,9 @@
       "snail_hunt",
       "slime_cleanup",
       "mushroom_menace",
-      "mushmom_bounty"
+      "mushmom_bounty",
+      "faust_bounty",
+      "balrog_bounty"
     ]
   },
   "npc_perion": {
@@ -61,7 +65,7 @@
     "color": "#b45309",
     "hatColor": "#ef4444",
     "greeting": "The highlands of Perion test every adventurer's mettle. Hunt the Wild Boars!",
-    "questIds": ["perion_boar_hunt"]
+    "questIds": ["perion_boar_hunt", "stumpy_bounty"]
   },
   "npc_kerning": {
     "id": "npc_kerning",
@@ -74,7 +78,7 @@
     "color": "#334155",
     "hatColor": "#7e22ce",
     "greeting": "Shadows watch Kerning City. Clear the Octopuses in the swamp if you dare.",
-    "questIds": ["kerning_swamp_clean"]
+    "questIds": ["kerning_swamp_clean", "dyle_bounty"]
   },
   "npc_nautilus": {
     "id": "npc_nautilus",
@@ -90,8 +94,10 @@
     "shopItems": [
       "red_potion",
       "orange_potion",
+      "white_potion",
       "blue_potion",
       "mana_elixir",
+      "power_elixir",
       "return_scroll",
       "scroll_weapon_100",
       "scroll_weapon_60",

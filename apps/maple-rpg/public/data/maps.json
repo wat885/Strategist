@@ -116,16 +116,16 @@
         { "id": "to_hg2", "x": 1690, "y": 760, "targetMapId": "henesys_hunting_ground_2", "targetPortalId": "to_hg1", "label": "Hunting Ground II" }
       ],
       "spawns": [
-        { "mobId": "blue_snail", "x": 420, "y": 755, "footholdId": 2 },
-        { "mobId": "blue_snail", "x": 540, "y": 755, "footholdId": 2 },
+        { "mobId": "snail", "x": 360, "y": 755, "footholdId": 2 },
+        { "mobId": "blue_snail", "x": 500, "y": 755, "footholdId": 2 },
         { "mobId": "green_slime", "x": 960, "y": 705, "footholdId": 4 },
-        { "mobId": "green_slime", "x": 1120, "y": 705, "footholdId": 4 },
+        { "mobId": "pig", "x": 1140, "y": 705, "footholdId": 4 },
         { "mobId": "blue_snail", "x": 1560, "y": 755, "footholdId": 6 },
         { "mobId": "green_slime", "x": 300, "y": 615, "footholdId": 10 },
-        { "mobId": "green_slime", "x": 780, "y": 565, "footholdId": 11 },
+        { "mobId": "pig", "x": 780, "y": 565, "footholdId": 11 },
         { "mobId": "green_slime", "x": 1240, "y": 525, "footholdId": 13 },
         { "mobId": "green_slime", "x": 420, "y": 445, "footholdId": 14 },
-        { "mobId": "green_slime", "x": 980, "y": 385, "footholdId": 15 }
+        { "mobId": "pig", "x": 980, "y": 385, "footholdId": 15 }
       ]
     },
     "henesys_hunting_ground_2": {
@@ -161,14 +161,14 @@
       ],
       "spawns": [
         { "mobId": "orange_mushroom", "x": 420, "y": 765, "footholdId": 2 },
-        { "mobId": "orange_mushroom", "x": 980, "y": 715, "footholdId": 4 },
+        { "mobId": "ribbon_pig", "x": 980, "y": 715, "footholdId": 4 },
         { "mobId": "stump", "x": 1180, "y": 715, "footholdId": 4 },
-        { "mobId": "orange_mushroom", "x": 340, "y": 615, "footholdId": 10 },
-        { "mobId": "stump", "x": 560, "y": 615, "footholdId": 10 },
+        { "mobId": "pig", "x": 340, "y": 615, "footholdId": 10 },
+        { "mobId": "ribbon_pig", "x": 560, "y": 615, "footholdId": 10 },
         { "mobId": "orange_mushroom", "x": 980, "y": 565, "footholdId": 11 },
-        { "mobId": "orange_mushroom", "x": 1240, "y": 565, "footholdId": 11 },
-        { "mobId": "stump", "x": 700, "y": 435, "footholdId": 12 },
-        { "mobId": "orange_mushroom", "x": 1400, "y": 415, "footholdId": 13 }
+        { "mobId": "green_mushroom", "x": 1240, "y": 565, "footholdId": 11 },
+        { "mobId": "dark_stump", "x": 700, "y": 435, "footholdId": 12 },
+        { "mobId": "green_mushroom", "x": 1400, "y": 415, "footholdId": 13 }
       ]
     },
     "ellinia_forest": {
@@ -197,19 +197,20 @@
       ],
       "portals": [
         { "id": "to_hg2", "x": 96, "y": 770, "targetMapId": "henesys_hunting_ground_2", "targetPortalId": "to_ellinia", "label": "Hunting Ground II" },
-        { "id": "to_sanctuary", "x": 1690, "y": 730, "targetMapId": "mushmom_sanctuary", "targetPortalId": "to_ellinia", "label": "Mushmom's Crypt (BOSS)" },
-        { "id": "to_perion", "x": 1460, "y": 390, "targetMapId": "perion_highlands", "targetPortalId": "to_ellinia", "label": "Perion Highlands" },
+        { "id": "to_sanctuary", "x": 1690, "y": 730, "targetMapId": "mushmom_sanctuary", "targetPortalId": "to_ellinia", "label": "Mushmom's Crypt (Lv.60)" },
+        { "id": "to_forest_evil", "x": 1580, "y": 390, "targetMapId": "ellinia_forest_of_evil", "targetPortalId": "to_ellinia", "label": "Forest of Evil (Faust Lv.50)" },
+        { "id": "to_perion", "x": 1300, "y": 390, "targetMapId": "perion_highlands", "targetPortalId": "to_ellinia", "label": "Perion Highlands" },
         { "id": "to_sleepywood_hub", "x": 760, "y": 420, "targetMapId": "sleepywood_town", "targetPortalId": "to_ellinia", "label": "Sleepywood" }
       ],
       "spawns": [
-        { "mobId": "horny_mushroom", "x": 480, "y": 765, "footholdId": 2 },
+        { "mobId": "green_mushroom", "x": 480, "y": 765, "footholdId": 2 },
         { "mobId": "horny_mushroom", "x": 1160, "y": 725, "footholdId": 4 },
-        { "mobId": "stump", "x": 1440, "y": 725, "footholdId": 4 },
-        { "mobId": "orange_mushroom", "x": 340, "y": 605, "footholdId": 10 },
-        { "mobId": "horny_mushroom", "x": 940, "y": 555, "footholdId": 11 },
-        { "mobId": "horny_mushroom", "x": 1200, "y": 555, "footholdId": 11 },
-        { "mobId": "horny_mushroom", "x": 640, "y": 415, "footholdId": 12 },
-        { "mobId": "horny_mushroom", "x": 1360, "y": 385, "footholdId": 13 }
+        { "mobId": "bubbling", "x": 1440, "y": 725, "footholdId": 4 },
+        { "mobId": "green_mushroom", "x": 340, "y": 605, "footholdId": 10 },
+        { "mobId": "lupin", "x": 940, "y": 555, "footholdId": 11 },
+        { "mobId": "curse_eye", "x": 1200, "y": 555, "footholdId": 11 },
+        { "mobId": "lupin", "x": 640, "y": 415, "footholdId": 12 },
+        { "mobId": "zombie_lupin", "x": 1380, "y": 385, "footholdId": 13 }
       ]
     },
     "mushmom_sanctuary": {
@@ -285,17 +286,18 @@
       ],
       "portals": [
         { "id": "to_perion_town", "x": 96, "y": 740, "targetMapId": "perion_town", "targetPortalId": "to_perion_highlands", "label": "Perion Town" },
-        { "id": "to_sleepywood_hub", "x": 800, "y": 420, "targetMapId": "sleepywood_town", "targetPortalId": "to_perion", "label": "Sleepywood" },
+        { "id": "to_rocky_mtn", "x": 960, "y": 420, "targetMapId": "perion_rocky_mountain", "targetPortalId": "to_highlands", "label": "East Rocky Mtn (Stumpy Lv.35)" },
+        { "id": "to_sleepywood_hub", "x": 680, "y": 420, "targetMapId": "sleepywood_town", "targetPortalId": "to_perion", "label": "Sleepywood" },
         { "id": "to_ellinia", "x": 1690, "y": 740, "targetMapId": "ellinia_forest", "targetPortalId": "to_perion", "label": "Ellinia Forest" }
       ],
       "spawns": [
-        { "mobId": "wild_boar", "x": 420, "y": 735, "footholdId": 2 },
+        { "mobId": "dark_stump", "x": 340, "y": 735, "footholdId": 2 },
         { "mobId": "wild_boar", "x": 860, "y": 735, "footholdId": 2 },
         { "mobId": "fire_boar", "x": 1280, "y": 735, "footholdId": 2 },
-        { "mobId": "stump", "x": 480, "y": 585, "footholdId": 10 },
+        { "mobId": "axe_stump", "x": 480, "y": 585, "footholdId": 10 },
         { "mobId": "wild_boar", "x": 1060, "y": 545, "footholdId": 11 },
         { "mobId": "fire_boar", "x": 1340, "y": 545, "footholdId": 11 },
-        { "mobId": "fire_boar", "x": 920, "y": 415, "footholdId": 12 }
+        { "mobId": "iron_hog", "x": 840, "y": 415, "footholdId": 12 }
       ]
     },
     "kerning_city": {
@@ -341,15 +343,16 @@
       ],
       "portals": [
         { "id": "to_kerning_city", "x": 96, "y": 720, "targetMapId": "kerning_city", "targetPortalId": "to_kerning_swamp", "label": "Kerning City" },
+        { "id": "to_croko_swamp", "x": 580, "y": 570, "targetMapId": "kerning_croko_swamp", "targetPortalId": "to_swamp", "label": "Dangerous Croko (Dyle Lv.65)" },
         { "id": "to_perion", "x": 1650, "y": 720, "targetMapId": "perion_town", "targetPortalId": "to_kerning_swamp", "label": "Perion Town" },
         { "id": "to_sleepywood_hub", "x": 1240, "y": 550, "targetMapId": "sleepywood_town", "targetPortalId": "to_kerning_swamp", "label": "Sleepywood" }
       ],
       "spawns": [
         { "mobId": "octopus", "x": 440, "y": 715, "footholdId": 2 },
         { "mobId": "ligator", "x": 860, "y": 715, "footholdId": 2 },
-        { "mobId": "ligator", "x": 1260, "y": 715, "footholdId": 2 },
-        { "mobId": "octopus", "x": 540, "y": 565, "footholdId": 10 },
-        { "mobId": "octopus", "x": 1020, "y": 545, "footholdId": 11 }
+        { "mobId": "jr_wraith", "x": 1260, "y": 715, "footholdId": 2 },
+        { "mobId": "bubbling", "x": 380, "y": 565, "footholdId": 10 },
+        { "mobId": "ligator", "x": 1020, "y": 545, "footholdId": 11 }
       ]
     },
     "nautilus_harbor": {
@@ -400,9 +403,9 @@
       "spawns": [
         { "mobId": "lorang", "x": 420, "y": 695, "footholdId": 2 },
         { "mobId": "king_clang", "x": 1020, "y": 695, "footholdId": 2 },
-        { "mobId": "lorang", "x": 1380, "y": 695, "footholdId": 2 },
-        { "mobId": "lorang", "x": 560, "y": 545, "footholdId": 10 },
-        { "mobId": "lorang", "x": 1220, "y": 535, "footholdId": 11 }
+        { "mobId": "clang", "x": 1380, "y": 695, "footholdId": 2 },
+        { "mobId": "tortie", "x": 560, "y": 545, "footholdId": 10 },
+        { "mobId": "clang", "x": 1220, "y": 535, "footholdId": 11 }
       ]
     },
     "sleepywood_town": {
@@ -453,20 +456,163 @@
       ],
       "portals": [
         { "id": "to_sleepywood_town", "x": 96, "y": 720, "targetMapId": "sleepywood_town", "targetPortalId": "to_ant_tunnel", "label": "Sleepywood Hub" },
-        { "id": "to_balrog", "x": 1650, "y": 720, "targetMapId": "cursed_sanctuary", "targetPortalId": "to_sleepywood", "label": "Cursed Sanctuary (Jr. Balrog)" }
+        { "id": "to_ant_deep", "x": 1650, "y": 720, "targetMapId": "sleepywood_ant_tunnel_deep", "targetPortalId": "to_ant_tunnel", "label": "Ant Tunnel Park (Zombie Mushmom Lv.65)" }
       ],
       "spawns": [
         { "mobId": "zombie_mushroom", "x": 440, "y": 715, "footholdId": 2 },
         { "mobId": "king_slime", "x": 1120, "y": 715, "footholdId": 2 },
         { "mobId": "evil_eye", "x": 380, "y": 565, "footholdId": 10 },
         { "mobId": "zombie_mushroom", "x": 1020, "y": 535, "footholdId": 11 },
-        { "mobId": "evil_eye", "x": 1280, "y": 535, "footholdId": 11 },
+        { "mobId": "curse_eye", "x": 1280, "y": 535, "footholdId": 11 },
         { "mobId": "evil_eye", "x": 820, "y": 395, "footholdId": 12 }
+      ]
+    },
+    "sleepywood_ant_tunnel_deep": {
+      "id": "sleepywood_ant_tunnel_deep",
+      "name": "Ant Tunnel Park (Zombie Mushmom Lv.65)",
+      "theme": "sleepywood_dungeon",
+      "nearestTownId": "sleepywood_town",
+      "bounds": { "width": 1680, "height": 840 },
+      "defaultSpawn": { "x": 150, "y": 690 },
+      "footholds": [
+        { "id": 1, "x1": 24, "y1": 0, "x2": 24, "y2": 700, "prev": 0, "next": 2, "canDropThrough": false },
+        { "id": 2, "x1": 24, "y1": 700, "x2": 1656, "y2": 700, "prev": 1, "next": 3, "canDropThrough": false },
+        { "id": 3, "x1": 1656, "y1": 700, "x2": 1656, "y2": 0, "prev": 2, "next": 0, "canDropThrough": false },
+        { "id": 10, "x1": 220, "y1": 540, "x2": 720, "y2": 540, "prev": 0, "next": 0, "canDropThrough": true },
+        { "id": 11, "x1": 920, "y1": 520, "x2": 1440, "y2": 520, "prev": 0, "next": 0, "canDropThrough": true }
+      ],
+      "ladders": [
+        { "id": "atd_r1", "x": 420, "topY": 536, "bottomY": 696, "type": "rope" },
+        { "id": "atd_r2", "x": 1140, "topY": 516, "bottomY": 696, "type": "rope" }
+      ],
+      "portals": [
+        { "id": "to_ant_tunnel", "x": 96, "y": 700, "targetMapId": "sleepywood_ant_tunnel", "targetPortalId": "to_ant_deep", "label": "Ant Tunnel" },
+        { "id": "to_drake_cave", "x": 1570, "y": 700, "targetMapId": "sleepywood_drake_cave", "targetPortalId": "to_ant_deep", "label": "Sanctuary Entrance (Lv.50-75)" }
+      ],
+      "spawns": [
+        { "mobId": "zombie_mushmom", "x": 960, "y": 695, "footholdId": 2 },
+        { "mobId": "cold_eye", "x": 460, "y": 535, "footholdId": 10 },
+        { "mobId": "curse_eye", "x": 1180, "y": 515, "footholdId": 11 },
+        { "mobId": "cold_eye", "x": 1340, "y": 515, "footholdId": 11 }
+      ]
+    },
+    "sleepywood_drake_cave": {
+      "id": "sleepywood_drake_cave",
+      "name": "Sanctuary Entrance (Drake & Tauromacis)",
+      "theme": "cursed_sanctuary",
+      "nearestTownId": "sleepywood_town",
+      "bounds": { "width": 1760, "height": 860 },
+      "defaultSpawn": { "x": 150, "y": 710 },
+      "footholds": [
+        { "id": 1, "x1": 24, "y1": 0, "x2": 24, "y2": 720, "prev": 0, "next": 2, "canDropThrough": false },
+        { "id": 2, "x1": 24, "y1": 720, "x2": 1736, "y2": 720, "prev": 1, "next": 3, "canDropThrough": false },
+        { "id": 3, "x1": 1736, "y1": 720, "x2": 1736, "y2": 0, "prev": 2, "next": 0, "canDropThrough": false },
+        { "id": 10, "x1": 240, "y1": 560, "x2": 780, "y2": 560, "prev": 0, "next": 0, "canDropThrough": true },
+        { "id": 11, "x1": 940, "y1": 540, "x2": 1500, "y2": 540, "prev": 0, "next": 0, "canDropThrough": true }
+      ],
+      "ladders": [
+        { "id": "dc_r1", "x": 480, "topY": 556, "bottomY": 716, "type": "rope" },
+        { "id": "dc_r2", "x": 1220, "topY": 536, "bottomY": 716, "type": "rope" }
+      ],
+      "portals": [
+        { "id": "to_ant_deep", "x": 96, "y": 720, "targetMapId": "sleepywood_ant_tunnel_deep", "targetPortalId": "to_drake_cave", "label": "Ant Tunnel Park" },
+        { "id": "to_balrog", "x": 1650, "y": 720, "targetMapId": "cursed_sanctuary", "targetPortalId": "to_drake_cave", "label": "Cursed Sanctuary (Jr. Balrog Lv.80)" }
+      ],
+      "spawns": [
+        { "mobId": "drake", "x": 460, "y": 715, "footholdId": 2 },
+        { "mobId": "tauromacis", "x": 960, "y": 715, "footholdId": 2 },
+        { "mobId": "taurospear", "x": 1360, "y": 715, "footholdId": 2 },
+        { "mobId": "wild_kargo", "x": 520, "y": 555, "footholdId": 10 },
+        { "mobId": "tauromacis", "x": 1180, "y": 535, "footholdId": 11 }
+      ]
+    },
+    "perion_rocky_mountain": {
+      "id": "perion_rocky_mountain",
+      "name": "East Rocky Mountain V (Stumpy Lv.35)",
+      "theme": "perion_canyon",
+      "nearestTownId": "perion_town",
+      "bounds": { "width": 1560, "height": 840 },
+      "defaultSpawn": { "x": 150, "y": 690 },
+      "footholds": [
+        { "id": 1, "x1": 24, "y1": 0, "x2": 24, "y2": 700, "prev": 0, "next": 2, "canDropThrough": false },
+        { "id": 2, "x1": 24, "y1": 700, "x2": 1536, "y2": 700, "prev": 1, "next": 3, "canDropThrough": false },
+        { "id": 3, "x1": 1536, "y1": 700, "x2": 1536, "y2": 0, "prev": 2, "next": 0, "canDropThrough": false },
+        { "id": 10, "x1": 240, "y1": 540, "x2": 680, "y2": 540, "prev": 0, "next": 0, "canDropThrough": true },
+        { "id": 11, "x1": 880, "y1": 520, "x2": 1340, "y2": 520, "prev": 0, "next": 0, "canDropThrough": true }
+      ],
+      "ladders": [
+        { "id": "prm_l1", "x": 420, "topY": 536, "bottomY": 696, "type": "ladder" },
+        { "id": "prm_l2", "x": 1100, "topY": 516, "bottomY": 696, "type": "ladder" }
+      ],
+      "portals": [
+        { "id": "to_highlands", "x": 96, "y": 700, "targetMapId": "perion_highlands", "targetPortalId": "to_rocky_mtn", "label": "Perion Highlands" }
+      ],
+      "spawns": [
+        { "mobId": "stumpy", "x": 880, "y": 695, "footholdId": 2 },
+        { "mobId": "axe_stump", "x": 420, "y": 535, "footholdId": 10 },
+        { "mobId": "iron_hog", "x": 1060, "y": 515, "footholdId": 11 },
+        { "mobId": "skeleton_soldier", "x": 1240, "y": 515, "footholdId": 11 }
+      ]
+    },
+    "ellinia_forest_of_evil": {
+      "id": "ellinia_forest_of_evil",
+      "name": "Forest of Evil (Faust Lv.50)",
+      "theme": "ellinia_forest",
+      "nearestTownId": "henesys_town",
+      "bounds": { "width": 1560, "height": 840 },
+      "defaultSpawn": { "x": 150, "y": 690 },
+      "footholds": [
+        { "id": 1, "x1": 24, "y1": 0, "x2": 24, "y2": 700, "prev": 0, "next": 2, "canDropThrough": false },
+        { "id": 2, "x1": 24, "y1": 700, "x2": 1536, "y2": 700, "prev": 1, "next": 3, "canDropThrough": false },
+        { "id": 3, "x1": 1536, "y1": 700, "x2": 1536, "y2": 0, "prev": 2, "next": 0, "canDropThrough": false },
+        { "id": 10, "x1": 240, "y1": 540, "x2": 700, "y2": 540, "prev": 0, "next": 0, "canDropThrough": true },
+        { "id": 11, "x1": 860, "y1": 520, "x2": 1340, "y2": 520, "prev": 0, "next": 0, "canDropThrough": true }
+      ],
+      "ladders": [
+        { "id": "efe_r1", "x": 440, "topY": 536, "bottomY": 696, "type": "rope" },
+        { "id": "efe_r2", "x": 1120, "topY": 516, "bottomY": 696, "type": "rope" }
+      ],
+      "portals": [
+        { "id": "to_ellinia", "x": 96, "y": 700, "targetMapId": "ellinia_forest", "targetPortalId": "to_forest_evil", "label": "Ellinia Forest" }
+      ],
+      "spawns": [
+        { "mobId": "faust", "x": 900, "y": 695, "footholdId": 2 },
+        { "mobId": "lupin", "x": 420, "y": 535, "footholdId": 10 },
+        { "mobId": "zombie_lupin", "x": 1040, "y": 515, "footholdId": 11 },
+        { "mobId": "malady", "x": 1240, "y": 515, "footholdId": 11 }
+      ]
+    },
+    "kerning_croko_swamp": {
+      "id": "kerning_croko_swamp",
+      "name": "Dangerous Croko I (Dyle Lv.65)",
+      "theme": "kerning_swamp",
+      "nearestTownId": "kerning_city",
+      "bounds": { "width": 1560, "height": 840 },
+      "defaultSpawn": { "x": 150, "y": 690 },
+      "footholds": [
+        { "id": 1, "x1": 24, "y1": 0, "x2": 24, "y2": 700, "prev": 0, "next": 2, "canDropThrough": false },
+        { "id": 2, "x1": 24, "y1": 700, "x2": 1536, "y2": 700, "prev": 1, "next": 3, "canDropThrough": false },
+        { "id": 3, "x1": 1536, "y1": 700, "x2": 1536, "y2": 0, "prev": 2, "next": 0, "canDropThrough": false },
+        { "id": 10, "x1": 240, "y1": 540, "x2": 700, "y2": 540, "prev": 0, "next": 0, "canDropThrough": true },
+        { "id": 11, "x1": 880, "y1": 520, "x2": 1340, "y2": 520, "prev": 0, "next": 0, "canDropThrough": true }
+      ],
+      "ladders": [
+        { "id": "kcs_r1", "x": 440, "topY": 536, "bottomY": 696, "type": "rope" },
+        { "id": "kcs_r2", "x": 1100, "topY": 516, "bottomY": 696, "type": "rope" }
+      ],
+      "portals": [
+        { "id": "to_swamp", "x": 96, "y": 700, "targetMapId": "kerning_swamp", "targetPortalId": "to_croko_swamp", "label": "Kerning Swamp" }
+      ],
+      "spawns": [
+        { "mobId": "dyle", "x": 900, "y": 695, "footholdId": 2 },
+        { "mobId": "ligator", "x": 420, "y": 535, "footholdId": 10 },
+        { "mobId": "croco", "x": 1060, "y": 515, "footholdId": 11 },
+        { "mobId": "croco", "x": 1240, "y": 515, "footholdId": 11 }
       ]
     },
     "cursed_sanctuary": {
       "id": "cursed_sanctuary",
-      "name": "Cursed Sanctuary (Final Boss: Jr. Balrog)",
+      "name": "Cursed Sanctuary (Final Boss: Jr. Balrog Lv.80)",
       "theme": "cursed_sanctuary",
       "nearestTownId": "sleepywood_town",
       "bounds": { "width": 1440, "height": 820 },
@@ -484,12 +630,12 @@
         { "id": "cs_rope_r", "x": 1080, "topY": 516, "bottomY": 666, "type": "rope" }
       ],
       "portals": [
-        { "id": "to_sleepywood", "x": 96, "y": 670, "targetMapId": "sleepywood_ant_tunnel", "targetPortalId": "to_balrog", "label": "Sleepywood Ant Tunnel" }
+        { "id": "to_drake_cave", "x": 96, "y": 670, "targetMapId": "sleepywood_drake_cave", "targetPortalId": "to_balrog", "label": "Sanctuary Entrance" }
       ],
       "spawns": [
         { "mobId": "jr_balrog", "x": 880, "y": 665, "footholdId": 2 },
-        { "mobId": "evil_eye", "x": 360, "y": 515, "footholdId": 10 },
-        { "mobId": "evil_eye", "x": 1080, "y": 515, "footholdId": 11 }
+        { "mobId": "tauromacis", "x": 360, "y": 515, "footholdId": 10 },
+        { "mobId": "taurospear", "x": 1080, "y": 515, "footholdId": 11 }
       ]
     }
   }

@@ -540,6 +540,100 @@
     "stats": { "def": 16, "str": 6, "luk": 6, "maxHp": 90, "maxMp": 40 },
     "color": "#f97316"
   },
+  "white_potion": {
+    "id": "white_potion",
+    "name": "White Potion",
+    "type": "consumable",
+    "price": 260,
+    "description": "Restores 450 HP.",
+    "hpRestore": 450,
+    "mpRestore": 0,
+    "color": "#f8fafc"
+  },
+  "power_elixir": {
+    "id": "power_elixir",
+    "name": "Power Elixir",
+    "type": "consumable",
+    "price": 950,
+    "description": "Restores 1,500 HP & 800 MP instantly.",
+    "hpRestore": 1500,
+    "mpRestore": 800,
+    "color": "#a855f7"
+  },
+  "pig_ribbon": {
+    "id": "pig_ribbon",
+    "name": "Pig's Ribbon",
+    "type": "etc",
+    "price": 32,
+    "description": "A cute red ribbon dropped by Pigs & Ribbon Pigs.",
+    "color": "#fb7185"
+  },
+  "lupin_banana": {
+    "id": "lupin_banana",
+    "name": "Lupin's Banana",
+    "type": "etc",
+    "price": 76,
+    "description": "A suspiciously fresh banana from Ellinia Lupins.",
+    "color": "#fde047"
+  },
+  "drake_skull": {
+    "id": "drake_skull",
+    "name": "Drake's Skull",
+    "type": "etc",
+    "price": 140,
+    "description": "A hardened reptilian skull from Sleepywood Drakes.",
+    "color": "#86efac"
+  },
+  "tauro_horn": {
+    "id": "tauro_horn",
+    "name": "Tauromacis Horn",
+    "type": "etc",
+    "price": 240,
+    "description": "A massive curved horn from Sanctuary Minotaurs.",
+    "color": "#f97316"
+  },
+  "stumpy_axe": {
+    "id": "stumpy_axe",
+    "name": "Stumpy's Giant Axe (Lv.35)",
+    "type": "equip",
+    "slot": "weapon",
+    "weaponVisual": "sword",
+    "price": 3200,
+    "description": "Heavy timber-cleaving axe dropped by Boss Stumpy.",
+    "stats": { "watk": 74, "str": 16, "dex": 6, "maxHp": 120 },
+    "color": "#b45309"
+  },
+  "faust_crown": {
+    "id": "faust_crown",
+    "name": "Faust's Dark Crown (Lv.50)",
+    "type": "equip",
+    "slot": "hat",
+    "price": 5400,
+    "description": "Cursed forest crown worn by Boss Faust.",
+    "stats": { "def": 24, "int": 14, "luk": 10, "str": 8, "dex": 8, "maxHp": 180, "maxMp": 120 },
+    "color": "#9333ea"
+  },
+  "dyle_scale_armor": {
+    "id": "dyle_scale_armor",
+    "name": "Dyle Scale Mail (Lv.65)",
+    "type": "equip",
+    "slot": "armor",
+    "price": 8200,
+    "description": "Impenetrable swamp-scale armor forged from Boss Dyle.",
+    "stats": { "def": 42, "str": 14, "dex": 14, "int": 14, "luk": 14, "maxHp": 320, "maxMp": 140 },
+    "color": "#047857"
+  },
+  "balrog_crimson_blade": {
+    "id": "balrog_crimson_blade",
+    "name": "Crimson Balrog Blade (Lv.80)",
+    "type": "equip",
+    "slot": "weapon",
+    "weaponVisual": "sword",
+    "price": 18000,
+    "description": "Infernal relic blade dropped by Jr. Balrog in Cursed Sanctuary.",
+    "stats": { "watk": 108, "str": 22, "dex": 16, "int": 16, "luk": 16, "maxHp": 400 },
+    "color": "#dc2626"
+  },
   "meso": {
     "id": "meso",
     "name": "Meso",

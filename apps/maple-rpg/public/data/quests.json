@@ -126,16 +126,87 @@
     "title": "Kerning Swamp Patrol",
     "description": "Octopuses have overrun Kerning Swamp. Defeat 6 Octopuses and gather 4 Octopus Legs.",
     "npcId": "npc_kerning",
-    "minLevel": 3,
+    "minLevel": 10,
     "objectives": [
       { "type": "kill", "targetId": "octopus", "required": 6, "label": "Octopuses Defeated" },
       { "type": "collect", "targetId": "octopus_leg", "required": 4, "label": "Octopus Legs" }
     ],
     "rewards": {
-      "exp": 240,
-      "mesos": 480,
+      "exp": 480,
+      "mesos": 850,
       "items": [
         { "itemId": "scroll_armor_60", "quantity": 2 }
+      ]
+    }
+  },
+  "stumpy_bounty": {
+    "id": "stumpy_bounty",
+    "title": "Bounty: Stumpy of Perion (Lv.35)",
+    "description": "The giant tree boss Stumpy rules East Rocky Mountain V. Defeat Stumpy to earn Perion's respect!",
+    "npcId": "npc_perion",
+    "minLevel": 30,
+    "objectives": [
+      { "type": "kill", "targetId": "stumpy", "required": 1, "label": "Stumpy Defeated" }
+    ],
+    "rewards": {
+      "exp": 2600,
+      "mesos": 3500,
+      "items": [
+        { "itemId": "white_potion", "quantity": 10 },
+        { "itemId": "scroll_weapon_60", "quantity": 2 }
+      ]
+    }
+  },
+  "faust_bounty": {
+    "id": "faust_bounty",
+    "title": "Bounty: Faust in Forest of Evil (Lv.50)",
+    "description": "Dark monkey king Faust corrupts the Forest of Evil beyond Ellinia. Defeat Faust!",
+    "npcId": "npc_chief",
+    "minLevel": 45,
+    "objectives": [
+      { "type": "kill", "targetId": "faust", "required": 1, "label": "Faust Defeated" }
+    ],
+    "rewards": {
+      "exp": 5200,
+      "mesos": 6800,
+      "items": [
+        { "itemId": "power_elixir", "quantity": 5 }
+      ]
+    }
+  },
+  "dyle_bounty": {
+    "id": "dyle_bounty",
+    "title": "Bounty: Dyle of Croko Swamp (Lv.65)",
+    "description": "The monstrous swamp gator Dyle lurks in Dangerous Croko I. Bring down the beast!",
+    "npcId": "npc_kerning",
+    "minLevel": 58,
+    "objectives": [
+      { "type": "kill", "targetId": "dyle", "required": 1, "label": "Dyle Defeated" }
+    ],
+    "rewards": {
+      "exp": 9500,
+      "mesos": 12000,
+      "items": [
+        { "itemId": "power_elixir", "quantity": 8 },
+        { "itemId": "scroll_weapon_100", "quantity": 1 }
+      ]
+    }
+  },
+  "balrog_bounty": {
+    "id": "balrog_bounty",
+    "title": "Final Trial: Jr. Balrog (Lv.80)",
+    "description": "Deep inside Sleepywood's Cursed Sanctuary awaits Jr. Balrog (Lv.80). Slay Victoria Island's ultimate demon!",
+    "npcId": "npc_chief",
+    "minLevel": 70,
+    "objectives": [
+      { "type": "kill", "targetId": "jr_balrog", "required": 1, "label": "Jr. Balrog Defeated" }
+    ],
+    "rewards": {
+      "exp": 22000,
+      "mesos": 35000,
+      "items": [
+        { "itemId": "balrog_crimson_blade", "quantity": 1 },
+        { "itemId": "power_elixir", "quantity": 15 }
       ]
     }
   }

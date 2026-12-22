@@ -161,8 +161,15 @@ export class TouchControls {
       talkBtn.textContent = nearChest ? 'Open!' : nearNpc ? 'Talk!' : nearPortal ? 'Warp ↑' : 'Talk/↑';
     }
 
-    const hpPotCount = player.getItemCount('red_potion') + player.getItemCount('orange_potion');
-    const mpPotCount = player.getItemCount('blue_potion') + player.getItemCount('mana_elixir');
+    const hpPotCount =
+      player.getItemCount('red_potion') +
+      player.getItemCount('orange_potion') +
+      player.getItemCount('white_potion') +
+      player.getItemCount('power_elixir');
+    const mpPotCount =
+      player.getItemCount('blue_potion') +
+      player.getItemCount('mana_elixir') +
+      player.getItemCount('power_elixir');
     const hpBtn = this.el.querySelector('[data-key="Digit1"]');
     const mpBtn = this.el.querySelector('[data-key="Digit2"]');
     if (hpBtn) hpBtn.textContent = `HP (${hpPotCount})`;

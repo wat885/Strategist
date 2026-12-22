@@ -16,11 +16,15 @@ export interface CheatWindowCallbacks {
 }
 
 const BOSS_SPAWNS = [
-  { id: 'mano', label: 'Mano (Lv.10)' },
-  { id: 'mushmom', label: 'Mushmom (Lv.14)' },
-  { id: 'king_clang', label: 'King Clang (Lv.18)' },
-  { id: 'king_slime', label: 'King Slime (Lv.12)' },
-  { id: 'jr_balrog', label: 'Jr. Balrog (Lv.24)' },
+  { id: 'mano', label: 'Mano (Lv.20)' },
+  { id: 'king_slime', label: 'King Slime (Lv.30)' },
+  { id: 'stumpy', label: 'Stumpy (Lv.35)' },
+  { id: 'faust', label: 'Faust (Lv.50)' },
+  { id: 'king_clang', label: 'King Clang (Lv.55)' },
+  { id: 'mushmom', label: 'Mushmom (Lv.60)' },
+  { id: 'dyle', label: 'Dyle (Lv.65)' },
+  { id: 'zombie_mushmom', label: 'Z.Mushmom (Lv.65)' },
+  { id: 'jr_balrog', label: 'Jr. Balrog (Lv.80)' },
 ];
 
 export class CheatWindow {
@@ -147,17 +151,17 @@ export class CheatWindow {
       case 'lv1':
         this.addLevels(1);
         break;
-      case 'lv5':
-        this.addLevels(5);
-        break;
-      case 'setlv6':
-        this.setTargetLevel(6);
-        break;
-      case 'setlv12':
-        this.setTargetLevel(12);
+      case 'lv10':
+        this.addLevels(10);
         break;
       case 'setlv30':
         this.setTargetLevel(30);
+        break;
+      case 'setlv70':
+        this.setTargetLevel(70);
+        break;
+      case 'setlv120':
+        this.setTargetLevel(120);
         break;
       case 'ap20':
         this.player.ap += 20;
@@ -203,14 +207,13 @@ export class CheatWindow {
         this.callbacks.onToast('+1,000,000 Mesos!');
         break;
       case 'pots':
-        this.player.addItem('red_potion', 50);
-        this.player.addItem('blue_potion', 50);
-        this.player.addItem('orange_potion', 20);
-        this.player.addItem('mana_elixir', 20);
-        this.player.addItem('return_scroll', 5);
+        this.player.addItem('white_potion', 50);
+        this.player.addItem('power_elixir', 30);
+        this.player.addItem('mana_elixir', 50);
+        this.player.addItem('return_scroll', 10);
         this.audio.play('pickup');
         this.callbacks.onMutated();
-        this.callbacks.onToast('+50 Pots, +20 Elixirs, +5 Scrolls!');
+        this.callbacks.onToast('+50 White Pots, +30 Power Elixirs, +10 Scrolls!');
         break;
       case 'maple_weapon': {
         const wepId = CLASS_MAPLE_WEAPON[this.player.classId] ?? 'maple_sword';
@@ -314,10 +317,10 @@ export class CheatWindow {
           <div class="gm-title">⬆️ Level, Job & Skills</div>
           <div class="gm-grid">
             <button class="gm-btn" data-cheat="lv1">+1 Lv</button>
-            <button class="gm-btn" data-cheat="lv5">+5 Lv</button>
-            <button class="gm-btn accent" data-cheat="setlv6">Lv.6 (3rd)</button>
-            <button class="gm-btn accent" data-cheat="setlv12">Lv.12 (4th)</button>
-            <button class="gm-btn accent" data-cheat="setlv30">Lv.30</button>
+            <button class="gm-btn" data-cheat="lv10">+10 Lv</button>
+            <button class="gm-btn accent" data-cheat="setlv30">Lv.30 (2nd)</button>
+            <button class="gm-btn accent" data-cheat="setlv70">Lv.70 (3rd)</button>
+            <button class="gm-btn accent" data-cheat="setlv120">Lv.120 (4th)</button>
             <button class="gm-btn" data-cheat="ap20">+20 AP</button>
             <button class="gm-btn" data-cheat="sp10">+10 SP</button>
             <button class="gm-btn green" data-cheat="maxskills">Max Skills</button>

@@ -94,8 +94,12 @@ export class SkillWindow {
       <div class="stat-body">
         ${
           adv
-            ? `<button class="sell-all-btn" data-action="advance_job">★ เปลี่ยนอาชีพขั้น ${adv.nextTier} → ${adv.nextJobName}! (+5 AP / +5 SP)</button>`
-            : ''
+            ? `<button class="sell-all-btn" data-action="advance_job">★ เปลี่ยนอาชีพขั้น ${adv.nextTier} → ${adv.nextJobName}! (+${adv.nextTier === 4 ? 15 : 10} AP / +${adv.nextTier === 4 ? 15 : 10} SP)</button>`
+            : this.player.jobTier === 2
+              ? `<div class="item-sub" style="text-align:center;">3rd Job Advancement unlocks at Lv.70</div>`
+              : this.player.jobTier === 3
+                ? `<div class="item-sub" style="text-align:center;">4th Job Advancement unlocks at Lv.120</div>`
+                : ''
         }
         <div class="ap-banner">
           <span>SKILL POINT (SP)</span>

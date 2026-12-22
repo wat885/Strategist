@@ -205,8 +205,15 @@ export class HUDRenderer {
     const basicSkill = db.skills[cls.basicSkillId];
     const classSkills = cls.skillIds.map((id) => db.skills[id]);
 
-    const hpPotCount = player.getItemCount('red_potion') + player.getItemCount('orange_potion');
-    const mpPotCount = player.getItemCount('blue_potion') + player.getItemCount('mana_elixir');
+    const hpPotCount =
+      player.getItemCount('red_potion') +
+      player.getItemCount('orange_potion') +
+      player.getItemCount('white_potion') +
+      player.getItemCount('power_elixir');
+    const mpPotCount =
+      player.getItemCount('blue_potion') +
+      player.getItemCount('mana_elixir') +
+      player.getItemCount('power_elixir');
 
     let sx = 382;
     const step = 56;

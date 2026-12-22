@@ -363,10 +363,10 @@ export class Player {
 
   public canAdvanceJob(db: GameDatabase): { nextTier: 3 | 4; nextJobName: string } | null {
     const cls = this.getClassData(db);
-    if (this.jobTier === 2 && this.level >= 6) {
+    if (this.jobTier === 2 && this.level >= 70) {
       return { nextTier: 3, nextJobName: cls.jobTierNames?.[1] ?? `${cls.name} III` };
     }
-    if (this.jobTier === 3 && this.level >= 12) {
+    if (this.jobTier === 3 && this.level >= 120) {
       return { nextTier: 4, nextJobName: cls.jobTierNames?.[2] ?? `${cls.name} IV` };
     }
     return null;
@@ -377,10 +377,11 @@ export class Player {
     if (!next) return null;
     this.jobTier = next.nextTier;
     this.job = next.nextJobName;
-    this.ap += 5;
-    this.sp += 5;
-    this.baseMaxHp += 65;
-    this.baseMaxMp += 45;
+    const isFourth = next.nextTier === 4;
+    this.ap += isFourth ? 15 : 10;
+    this.sp += isFourth ? 15 : 10;
+    this.baseMaxHp += isFourth ? 420 : 220;
+    this.baseMaxMp += isFourth ? 240 : 120;
     this.recalcDerivedStats(db);
     this.hp = this.maxHp;
     this.mp = this.maxMp;
@@ -389,7 +390,7 @@ export class Player {
   }
 
   /**
-   * Classic Pre-Big Bang Class-Specific Damage Range:
+   * Classic Pre-Big Bang Class-Specific Damage Range (scaled cleanly for Lv.1 -> Lv.120):
    * Scales on the class's Primary Stat (STR for Warrior, DEX for Archer, INT for Mage, LUK for Thief)
    */
   public getDamageRange(db: GameDatabase): { min: number; max: number } {
@@ -397,11 +398,15 @@ export class Player {
     const primary = this.getEffectiveStat(cls.primaryStat, db);
     const secondary = this.getEffectiveStat(cls.secondaryStat, db);
     const watk = this.getWeaponAttack(db);
+    const levelBoost = 1 + Math.max(0, this.level - 1) * 0.032;
 
-    const max = Math.max(2, Math.round(((primary * 4.0 + secondary) / 100) * watk));
+    const max = Math.max(2, Math.round(((primary * 4.0 + secondary) / 100) * watk * levelBoost));
     const min = Math.max(
       1,
-      Math.min(max, Math.round(((primary * 4.0 * 0.9 * this.mastery + secondary) / 100) * watk))
+      Math.min(
+        max,
+        Math.round(((primary * 4.0 * 0.9 * this.mastery + secondary) / 100) * watk * levelBoost)
+      )
     );
     return { min, max };
   }
@@ -547,8 +552,8 @@ export class Player {
   public useQuickPotion(kind: 'hp' | 'mp', db: GameDatabase): { hpHealed: number; mpHealed: number; itemName: string } | null {
     const order =
       kind === 'hp'
-        ? ['red_potion', 'orange_potion']
-        : ['blue_potion', 'mana_elixir'];
+        ? ['red_potion', 'orange_potion', 'white_potion', 'power_elixir']
+        : ['blue_potion', 'mana_elixir', 'power_elixir'];
     for (const id of order) {
       if (this.getItemCount(id) > 0) {
         return this.usePotion(id, db);

@@ -5,7 +5,7 @@ import type { Player } from '../entities/Player';
 import type { AudioSystem } from './AudioSystem';
 
 export function getExpRequiredForLevel(level: number): number {
-  return Math.round(15 + level * level * 9 + level * 8);
+  return Math.round(15 + level * level * 4.5 + level * 12);
 }
 
 export class ProgressionSystem {
