@@ -1,5 +1,6 @@
 import type { GameDatabase, NpcData } from '../engine/types';
 import type { Mob } from '../entities/Mob';
+import { PET_CATALOG, type Pet } from '../entities/Pet';
 import type { Player } from '../entities/Player';
 import type { QuestSystem } from '../systems/QuestSystem';
 
@@ -1225,4 +1226,168 @@ export function drawNameplate(
   ctx.fill();
   ctx.fillStyle = color;
   ctx.fillText(text, x, y + 11.2);
+}
+
+export function drawMaplePet(ctx: CanvasRenderingContext2D, pet: Pet, time: number): void {
+  if (!pet.enabled) return;
+
+  const info = PET_CATALOG[pet.petType];
+  const hop = Math.abs(Math.sin(pet.animTime * 7.5)) * 4;
+  const isBlinking = Math.sin(time * 1.1 + 2.3) > 0.975;
+
+  ctx.save();
+  ctx.translate(pet.x, pet.y);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  // Soft shadow
+  ctx.fillStyle = 'rgba(20, 24, 38, 0.24)';
+  ctx.beginPath();
+  ctx.ellipse(0, 1, 12, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.translate(0, -hop);
+  ctx.scale(pet.facing, 1);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.9;
+
+  if (pet.petType === 'kitty') {
+    // Wagging cat tail
+    const tailWave = Math.sin(time * 9) * 3;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(-9, -8);
+    ctx.quadraticCurveTo(-17, -14 + tailWave, -15, -21 + tailWave);
+    ctx.stroke();
+    ctx.strokeStyle = info.color;
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+
+    // Plump cat body + ears
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.9;
+    ctx.fillStyle = info.color;
+    ctx.beginPath();
+    ctx.ellipse(0, -11, 11.5, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Pointy cat ears
+    ctx.beginPath();
+    ctx.moveTo(-8, -18);
+    ctx.lineTo(-10, -26);
+    ctx.lineTo(-2, -21);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(2, -21);
+    ctx.lineTo(10, -26);
+    ctx.lineTo(8, -18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Cream belly & red collar bell
+    ctx.fillStyle = info.accent;
+    ctx.beginPath();
+    ctx.ellipse(2, -7, 6.5, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(4, -10, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (pet.petType === 'yeti') {
+    // Fluffy Junior Yeti
+    ctx.fillStyle = info.color;
+    ctx.beginPath();
+    ctx.roundRect(-12, -24, 24, 22, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cute blue horns
+    ctx.fillStyle = info.accent;
+    ctx.beginPath();
+    ctx.moveTo(-8, -22);
+    ctx.lineTo(-11, -29);
+    ctx.lineTo(-4, -24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(8, -22);
+    ctx.lineTo(11, -29);
+    ctx.lineTo(4, -24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    // Ribbon Slime
+    ctx.fillStyle = info.color;
+    ctx.beginPath();
+    ctx.ellipse(0, -10, 12, 9.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cute red ribbon on top
+    ctx.fillStyle = info.accent;
+    ctx.beginPath();
+    ctx.moveTo(0, -19);
+    ctx.lineTo(-7, -24);
+    ctx.lineTo(-6, -17);
+    ctx.closePath();
+    ctx.moveTo(0, -19);
+    ctx.lineTo(7, -24);
+    ctx.lineTo(6, -17);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Cute pet eyes
+  if (isBlinking) {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(0, -14);
+    ctx.lineTo(3, -14);
+    ctx.moveTo(5.5, -14);
+    ctx.lineTo(8.5, -14);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(1.5, -14, 1.8, 0, Math.PI * 2);
+    ctx.arc(7, -14, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(1, -14.7, 0.7, 0, Math.PI * 2);
+    ctx.arc(6.5, -14.7, 0.7, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+
+  // Speech bubble when pet auto-loots or feeds a potion!
+  if (pet.speechTimer > 0 && pet.speechText) {
+    ctx.font = 'bold 9.5px "Segoe UI", sans-serif';
+    const bw = ctx.measureText(pet.speechText).width + 12;
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(-bw / 2, -46 - hop, bw, 16, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#0f172a';
+    ctx.textAlign = 'center';
+    ctx.fillText(pet.speechText, 0, -35 - hop);
+  }
+
+  // Classic Maple green pet nameplate
+  drawNameplate(ctx, info.name, '#86efac', 0, 5);
+  ctx.restore();
 }

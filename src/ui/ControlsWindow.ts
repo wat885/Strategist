@@ -87,7 +87,7 @@ export class ControlsWindow {
         <div class="key-group">
           <div class="key-group-title">หน้าต่าง & ระบบ (Menus & System)</div>
           <div class="key-row"><span class="key-caps"><kbd>S</kbd> / <kbd>K</kbd></span><span>Stats (AP) / Skills (SP)</span></div>
-          <div class="key-row"><span class="key-caps"><kbd>I</kbd> / <kbd>Q</kbd></span><span>กระเป๋า & สวมใส่ / เควส</span></div>
+          <div class="key-row"><span class="key-caps"><kbd>I</kbd> / <kbd>Q</kbd> / <kbd>P</kbd></span><span>กระเป๋า / เควส / ตั้งค่าสัตว์เลี้ยง (Auto-Loot & Pot)</span></div>
           <div class="key-row"><span class="key-caps"><kbd>H</kbd> / <kbd>M</kbd> / <kbd>Esc</kbd></span><span>คู่มือปุ่ม / ปิดเสียง / ปิดหน้าต่างทั้งหมด</span></div>
         </div>
       </div>

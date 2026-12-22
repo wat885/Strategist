@@ -4,6 +4,7 @@ import type { FloatingTextItem } from '../entities/FloatingText';
 import type { LootDrop } from '../entities/LootDrop';
 import type { Mob } from '../entities/Mob';
 import type { Particle } from '../entities/ParticleSystem';
+import type { Pet } from '../entities/Pet';
 import type { Player } from '../entities/Player';
 import type { Projectile } from '../entities/Projectile';
 import type { FootholdMap } from '../physics/FootholdMap';
@@ -16,7 +17,7 @@ import {
   drawMaplePortals,
 } from './EnvironmentArt';
 import { getItemIconCanvas } from './ItemIconRenderer';
-import { drawMapleMob, drawMapleNpc, drawMaplePlayer } from './SpriteArt';
+import { drawMapleMob, drawMapleNpc, drawMaplePet, drawMaplePlayer } from './SpriteArt';
 import { drawMapleFloatingTexts, drawMapleProjectiles, drawMapleSkillVfx } from './VfxArt';
 
 export class WorldRenderer {
@@ -27,6 +28,7 @@ export class WorldRenderer {
     camera: Camera,
     map: FootholdMap,
     player: Player,
+    pet: Pet,
     mobs: Mob[],
     npcs: NpcData[],
     lootDrops: LootDrop[],
@@ -79,7 +81,8 @@ export class WorldRenderer {
       }
     }
 
-    // 9. Chibi Layered Player Rig (with invuln blink) + Iconic Skill VFX
+    // 9. Pet Companion & Chibi Layered Player Rig
+    drawMaplePet(ctx, pet, this.time);
     if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 16) % 2 === 0) {
       ctx.save();
       ctx.globalAlpha = 0.45;

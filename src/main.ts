@@ -5,6 +5,7 @@ import { GameLoop } from './engine/GameLoop';
 import { InputManager } from './engine/InputManager';
 import { FloatingTextManager } from './entities/FloatingText';
 import { ParticleSystem } from './entities/ParticleSystem';
+import { Pet } from './entities/Pet';
 import { Player } from './entities/Player';
 import { PlayerFSM } from './entities/PlayerFSM';
 import { ProjectileManager } from './entities/Projectile';
@@ -20,6 +21,7 @@ import { CharacterCreateScreen } from './ui/CharacterCreateScreen';
 import { ControlsWindow } from './ui/ControlsWindow';
 import { HUDRenderer } from './ui/HUDRenderer';
 import { InventoryWindow } from './ui/InventoryWindow';
+import { PetWindow } from './ui/PetWindow';
 import { QuestWindow } from './ui/QuestWindow';
 import { ShopWindow } from './ui/ShopWindow';
 import { SkillWindow } from './ui/SkillWindow';
@@ -34,8 +36,10 @@ async function bootstrap(): Promise<void> {
   const shopContainer = document.getElementById('shop-window') as HTMLElement;
   const questContainer = document.getElementById('quest-window') as HTMLElement;
   const controlsContainer = document.getElementById('controls-window') as HTMLElement;
+  const petContainer = document.getElementById('pet-window') as HTMLElement;
   const charCreateContainer = document.getElementById('char-create-overlay') as HTMLElement;
   const toastEl = document.getElementById('toast-banner') as HTMLElement;
+  const petBtn = document.getElementById('btn-pet') as HTMLButtonElement;
   const keysBtn = document.getElementById('btn-keys') as HTMLButtonElement;
   const newCharBtn = document.getElementById('btn-new-char') as HTMLButtonElement;
   const saveBtn = document.getElementById('btn-save') as HTMLButtonElement;
@@ -69,6 +73,7 @@ async function bootstrap(): Promise<void> {
   const initialMap = db.maps.maps[db.maps.initialMapId];
   const player = new Player(initialMap.defaultSpawn.x, initialMap.defaultSpawn.y);
   player.applyClassSetup('MapleHero', 'fighter', '#6b4226', db);
+  const pet = new Pet(initialMap.defaultSpawn.x, initialMap.defaultSpawn.y);
 
   const fsm = new PlayerFSM();
   const progression = new ProgressionSystem(audio, particles);
@@ -100,7 +105,7 @@ async function bootstrap(): Promise<void> {
     questWindow.refresh();
     controlsWindow.refresh();
     if (autoSave) {
-      saveSystem.save(mapManager.currentMapData.id, player, quests);
+      saveSystem.save(mapManager.currentMapData.id, player, quests, pet);
     }
   };
 
@@ -135,11 +140,15 @@ async function bootstrap(): Promise<void> {
     () => refreshAllWindows(true)
   );
   const controlsWindow = new ControlsWindow(controlsContainer, player, db);
+  const petWindow = new PetWindow(petContainer, pet, () => {
+    saveSystem.save(mapManager.currentMapData.id, player, quests, pet);
+  });
 
   // Restore saved progress if present
-  const loadedMapId = saveSystem.load(player, quests, db);
+  const loadedMapId = saveSystem.load(player, quests, db, pet);
   const startMapId = loadedMapId ?? db.maps.initialMapId;
   mapManager.loadMap(startMapId, player);
+  pet.snapToPlayer(player);
   camera.snapTo(
     player.body.x,
     player.body.y,
@@ -157,6 +166,7 @@ async function bootstrap(): Promise<void> {
       particles.clear();
       floatingText.clear();
       mapManager.loadMap(db.maps.initialMapId, player);
+      pet.snapToPlayer(player);
       camera.snapTo(
         player.body.x,
         player.body.y,
@@ -177,12 +187,13 @@ async function bootstrap(): Promise<void> {
     loadedMapId ? `Lv.${player.level} ${player.name} (${player.job})` : ''
   );
 
+  petBtn.addEventListener('click', () => petWindow.toggle());
   keysBtn.addEventListener('click', () => controlsWindow.toggle());
   newCharBtn.addEventListener('click', () => {
     charCreate.open(true, `Lv.${player.level} ${player.name} (${player.job})`);
   });
   saveBtn.addEventListener('click', () => {
-    if (saveSystem.save(mapManager.currentMapData.id, player, quests)) {
+    if (saveSystem.save(mapManager.currentMapData.id, player, quests, pet)) {
       showToast('Game Saved!');
     }
   });
@@ -252,6 +263,7 @@ async function bootstrap(): Promise<void> {
       if (input.wasPressed('KeyK')) skillWindow.toggle();
       if (input.wasPressed('KeyQ')) questWindow.toggle();
       if (input.wasPressed('KeyH')) controlsWindow.toggle();
+      if (input.wasPressed('KeyP')) petWindow.toggle();
       if (input.wasPressed('Escape')) {
         statWindow.close();
         invWindow.close();
@@ -259,6 +271,7 @@ async function bootstrap(): Promise<void> {
         shopWindow.close();
         questWindow.close();
         controlsWindow.close();
+        petWindow.close();
       }
       if (input.isDown('KeyZ') && lootHoldCooldown <= 0) {
         if (mapManager.tryPickupLoot(player)) {
@@ -312,7 +325,8 @@ async function bootstrap(): Promise<void> {
           projectiles.clear();
           shopWindow.close();
           mapManager.loadMap(portal.targetMapId, player, portal.targetPortalId);
-          saveSystem.save(mapManager.currentMapData.id, player, quests);
+          pet.snapToPlayer(player);
+          saveSystem.save(mapManager.currentMapData.id, player, quests, pet);
           camera.snapTo(
             player.body.x,
             player.body.y,
@@ -353,7 +367,8 @@ async function bootstrap(): Promise<void> {
           particles.clear();
           projectiles.clear();
           mapManager.loadMap('henesys_town', player);
-          saveSystem.save(mapManager.currentMapData.id, player, quests);
+          pet.snapToPlayer(player);
+          saveSystem.save(mapManager.currentMapData.id, player, quests, pet);
           camera.snapTo(
             player.body.x,
             player.body.y,
@@ -363,8 +378,14 @@ async function bootstrap(): Promise<void> {
         },
       });
 
-      // Update Projectiles, Monsters & Loot
+      // Update Projectiles, Pet Companion (Auto-Loot + Auto HP/MP), Monsters & Loot
       combat.updateProjectiles(player, projectiles, mapManager, floatingText, combatHooks, dt);
+      pet.update(player, mapManager.lootDrops, db, floatingText, dt, {
+        onAutoPotion: () => {
+          audio.play('potion');
+          refreshAllWindows();
+        },
+      });
       mapManager.update(player, floatingText, dt, () => {
         invWindow.refresh();
         questWindow.refresh();
@@ -392,6 +413,7 @@ async function bootstrap(): Promise<void> {
         camera,
         mapManager.footholdMap,
         player,
+        pet,
         mapManager.mobs,
         mapManager.npcs,
         mapManager.lootDrops,

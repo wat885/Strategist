@@ -81,6 +81,16 @@ body {
   filter: brightness(1.08);
 }
 
+.bar-btn.pet {
+  border-color: #22c55e;
+  background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+  color: #052e16;
+}
+
+.bar-btn.pet:hover {
+  filter: brightness(1.08);
+}
+
 .bar-btn.danger {
   border-color: #991b1b;
   color: #fca5a5;
@@ -168,6 +178,14 @@ body {
   width: 430px;
   max-height: 515px;
   z-index: 35;
+}
+
+.classic-window.pos-pet {
+  top: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 320px;
+  z-index: 32;
 }
 
 .key-group {
