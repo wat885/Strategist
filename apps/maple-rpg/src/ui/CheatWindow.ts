@@ -2,7 +2,7 @@ import type { GameDatabase } from '../engine/types';
 import type { FloatingTextManager } from '../entities/FloatingText';
 import type { ParticleSystem } from '../entities/ParticleSystem';
 import type { Player } from '../entities/Player';
-import { CLASS_MAPLE_WEAPON, type ChestTier } from '../entities/TreasureChest';
+import { CLASS_DRAGON_WEAPON, CLASS_MAPLE_WEAPON, type ChestTier } from '../entities/TreasureChest';
 import type { AudioSystem } from '../systems/AudioSystem';
 import type { CombatHooks, CombatSystem } from '../systems/CombatSystem';
 import type { MapManager } from '../systems/MapManager';
@@ -230,6 +230,23 @@ export class CheatWindow {
         }
         break;
       }
+      case 'dragon_gear': {
+        const wepId = CLASS_DRAGON_WEAPON[this.player.classId] ?? 'dragon_claymore';
+        for (const id of [wepId, 'dragon_armor', 'zakum_helmet', 'stormcaster_gloves', 'balrog_wings_cape', 'facestompers']) {
+          if (this.db.items[id]) {
+            this.player.addItem(id, 1);
+            this.player.equipItem(id, this.db);
+          }
+        }
+        this.player.addItem('onyx_apple', 10);
+        this.player.addItem('ginger_ale', 30);
+        this.player.addItem('chaos_scroll_60', 5);
+        this.player.addItem('scroll_gloves_att_60', 5);
+        this.audio.play('level_up');
+        this.callbacks.onMutated();
+        this.callbacks.onToast('Equipped Full Lv.110 Dragon + Zakum Set & Onyx Apples!');
+        break;
+      }
       case 'chest_wooden':
       case 'chest_silver':
       case 'chest_golden': {
@@ -339,6 +356,7 @@ export class CheatWindow {
             <button class="gm-btn gold" data-cheat="meso1m">+1M Mesos</button>
             <button class="gm-btn" data-cheat="pots">+50 Pots & Scrolls</button>
             <button class="gm-btn accent" data-cheat="maple_weapon">Maple Weapon</button>
+            <button class="gm-btn gold" data-cheat="dragon_gear">🐉 Dragon+Zakum Set</button>
             <button class="gm-btn" data-cheat="chest_wooden">📦 Wooden Chest</button>
             <button class="gm-btn" data-cheat="chest_silver">💠 Silver Chest</button>
             <button class="gm-btn gold" data-cheat="chest_golden">👑 Boss Chest</button>

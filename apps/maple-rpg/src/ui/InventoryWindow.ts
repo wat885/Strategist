@@ -151,8 +151,9 @@ export class InventoryWindow {
     const iconUrl = getItemIconDataUrl(item);
     const enh = this.player.equipEnhancements[slot] ?? 0;
     const enhBadge = enh > 0 ? `<span class="enh-badge">+${enh}</span>` : '';
+    const rarity = item.rarity ?? this.inferRarity(item);
     return `
-      <button class="equip-slot" data-action="unequip" data-slot="${slot}" title="Click to unequip ${item.name}">
+      <button class="equip-slot rarity-${rarity}" data-action="unequip" data-slot="${slot}" title="Click to unequip ${item.name}">
         <span class="equip-slot-label">${label} ${enhBadge}</span>
         <img class="equip-icon" src="${iconUrl}" alt="${item.name}" />
         <span class="equip-slot-name">${item.name}</span>
@@ -160,9 +161,43 @@ export class InventoryWindow {
     `;
   }
 
+  private inferRarity(item: ItemData): 'common' | 'rare' | 'epic' | 'legendary' {
+    if (item.rarity) return item.rarity;
+    const p = item.price ?? 0;
+    if (p >= 12000) return 'legendary';
+    if (p >= 3500) return 'epic';
+    if (p >= 700) return 'rare';
+    return 'common';
+  }
+
+  private renderStatDiff(item: ItemData): string {
+    if (item.type !== 'equip' || !item.slot || !item.stats) return '';
+    const eqId = this.player.equipment[item.slot];
+    const eq = eqId ? this.db.items[eqId] : null;
+    const diffs: string[] = [];
+    const check = (key: 'watk' | 'def' | 'str' | 'dex' | 'int' | 'luk' | 'maxHp', label: string) => {
+      const a = item.stats?.[key] ?? 0;
+      const b = eq?.stats?.[key] ?? 0;
+      const d = a - b;
+      if (d > 0) diffs.push(`<span class="diff-up">+${d} ${label} ▲</span>`);
+      else if (d < 0) diffs.push(`<span class="diff-down">${d} ${label} ▼</span>`);
+    };
+    check('watk', 'ATK');
+    check('def', 'DEF');
+    check('str', 'STR');
+    check('dex', 'DEX');
+    check('int', 'INT');
+    check('luk', 'LUK');
+    if (diffs.length === 0) return '';
+    return `<div class="item-diff">${diffs.slice(0, 4).join(' ')}</div>`;
+  }
+
   private renderItemRow(item: ItemData, qty: number): string {
     const statLine = this.formatStats(item);
+    const diffLine = this.renderStatDiff(item);
     const iconUrl = getItemIconDataUrl(item);
+    const rarity = this.inferRarity(item);
+    const reqTag = item.reqLevel ? `<span class="req-lv">Lv.${item.reqLevel}</span>` : '';
     const actionBtn =
       item.type === 'equip'
         ? `<button class="mini-btn" data-action="equip" data-item="${item.id}">Equip</button>`
@@ -171,11 +206,12 @@ export class InventoryWindow {
           : `<span class="etc-price">${Math.max(1, Math.floor((item.price ?? 10) * 0.5))}m</span>`;
 
     return `
-      <div class="item-row">
-        <span class="item-icon-box"><img src="${iconUrl}" alt="${item.name}" /></span>
+      <div class="item-row rarity-${rarity}">
+        <span class="item-icon-box rarity-${rarity}"><img src="${iconUrl}" alt="${item.name}" /></span>
         <div class="item-meta">
-          <div class="item-name">${item.name} <span class="item-qty">x${qty}</span></div>
+          <div class="item-name">${item.name} ${reqTag} <span class="item-qty">x${qty}</span></div>
           <div class="item-desc">${statLine}</div>
+          ${diffLine}
         </div>
         ${actionBtn}
       </div>
@@ -184,7 +220,7 @@ export class InventoryWindow {
 
   private formatStats(item: ItemData): string {
     if (item.type === 'consumable') {
-      if (item.scrollSlot || item.isReturnScroll) {
+      if (item.scrollSlot || item.isChaosScroll || item.isReturnScroll || item.buffAtk || item.buffSpeed || item.hpPctRestore) {
         return item.description ?? '';
       }
       const parts: string[] = [];
@@ -198,6 +234,7 @@ export class InventoryWindow {
       if (item.stats.def) parts.push(`DEF +${item.stats.def}`);
       if (item.stats.str) parts.push(`STR +${item.stats.str}`);
       if (item.stats.dex) parts.push(`DEX +${item.stats.dex}`);
+      if (item.stats.int) parts.push(`INT +${item.stats.int}`);
       if (item.stats.luk) parts.push(`LUK +${item.stats.luk}`);
       if (item.stats.maxHp) parts.push(`HP +${item.stats.maxHp}`);
       if (item.stats.maxMp) parts.push(`MP +${item.stats.maxMp}`);

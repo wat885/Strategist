@@ -214,18 +214,30 @@ export interface ItemStats {
   maxMp?: number;
 }
 
+export type ItemRarity = 'common' | 'rare' | 'epic' | 'legendary';
+
 export interface ItemData {
   id: string;
   name: string;
   type: 'consumable' | 'equip' | 'etc' | 'meso';
+  rarity?: ItemRarity;
+  reqLevel?: number;
   slot?: EquipSlot;
   weaponVisual?: WeaponVisual;
   price?: number;
   description?: string;
   hpRestore?: number;
   mpRestore?: number;
-  scrollSlot?: 'weapon' | 'armor' | 'gloves';
+  hpPctRestore?: number;
+  mpPctRestore?: number;
+  buffAtk?: number;
+  buffSpeed?: number;
+  buffCrit?: number;
+  buffDurationSec?: number;
+  scrollSlot?: EquipSlot;
   scrollChance?: number;
+  scrollPower?: number;
+  isChaosScroll?: boolean;
   isReturnScroll?: boolean;
   stats?: ItemStats;
   color: string;

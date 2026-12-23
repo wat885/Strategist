@@ -159,18 +159,19 @@ async function bootstrap(): Promise<void> {
       return;
     }
 
-    // Classic Weapon / Armor Upgrade Scroll!
-    if (item.scrollSlot) {
+    // Classic Weapon / Armor / Gloves / Cape / Shoes / Chaos Upgrade Scroll!
+    if (item.scrollSlot || item.isChaosScroll) {
       const res = player.applyScroll(itemId, db);
       if (!res) {
-        showToast('Cannot scroll (no gear equipped or already +7)');
+        showToast('Cannot scroll (no matching gear equipped or already +10)');
         return;
       }
       if (res.success) {
         audio.play('level_up');
         particles.spawnLevelUp(player.body.x, player.body.y);
-        floatingText.spawn(player.body.x, player.body.y - 72, `SCROLL SUCCESS! ${res.itemName} (+${res.newLevel})`, 'level_up', 1.6);
-        showToast(`Scroll Success! ${res.itemName} is now +${res.newLevel}!`);
+        const tag = item.isChaosScroll ? `CHAOS (${res.delta >= 0 ? `+${res.delta}` : res.delta})` : `SCROLL SUCCESS!`;
+        floatingText.spawn(player.body.x, player.body.y - 72, `${tag} ${res.itemName} (+${res.newLevel})`, 'level_up', 1.6);
+        showToast(`${tag} ${res.itemName} is now +${res.newLevel}!`);
       } else {
         audio.play('hit');
         floatingText.spawn(player.body.x, player.body.y - 68, 'Scroll Failed...', 'player_hit', 1.2);
@@ -180,10 +181,15 @@ async function bootstrap(): Promise<void> {
       return;
     }
 
-    // Potions
+    // Potions & Buff Consumables
     const healed = player.usePotion(itemId, db);
     if (!healed) return;
-    audio.play('potion');
+    audio.play(healed.buffName ? 'buff' : 'potion');
+    if (healed.buffName) {
+      particles.spawnBuffAura(player.body.x, player.body.y, item.color);
+      floatingText.spawn(player.body.x, player.body.y - 66, `${healed.buffName}!`, 'level_up', 1.4);
+      showToast(`Active Buff: ${healed.buffName}!`);
+    }
     if (healed.hpHealed > 0) {
       floatingText.spawn(player.body.x, player.body.y - 54, `+${healed.hpHealed} HP`, 'heal_hp');
     }

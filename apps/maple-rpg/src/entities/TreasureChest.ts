@@ -24,6 +24,21 @@ export const CLASS_MAPLE_WEAPON: Record<string, string> = {
   gunslinger: 'maple_cannon',
 };
 
+export const CLASS_DRAGON_WEAPON: Record<string, string> = {
+  fighter: 'dragon_claymore',
+  page: 'dragon_claymore',
+  spearman: 'dragon_faltizan',
+  hunter: 'dragon_shiner_bow',
+  crossbowman: 'dragon_shiner_cross',
+  fp_wizard: 'dragon_wand',
+  il_wizard: 'dragon_wand',
+  cleric: 'dragon_wand',
+  bandit: 'dragon_kanzir',
+  assassin: 'dragon_purple_sleve',
+  brawler: 'dragon_slash_claw',
+  gunslinger: 'dragon_revolver',
+};
+
 export class TreasureChest {
   public readonly x: number;
   public readonly y: number;

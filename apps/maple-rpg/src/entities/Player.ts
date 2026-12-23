@@ -283,10 +283,12 @@ export class Player {
     if (stat === 'watk') {
       if (this.equipment.weapon) total += this.equipEnhancements.weapon * 4;
       if (this.equipment.gloves) total += this.equipEnhancements.gloves * 3;
+      if (this.equipment.cape) total += this.equipEnhancements.cape * 2;
+      if (this.equipment.shoes) total += this.equipEnhancements.shoes * 1;
     } else if (stat === cls.primaryStat && this.equipment.weapon) {
       total += this.equipEnhancements.weapon * 2;
     } else if (stat === 'def') {
-      total += (this.equipEnhancements.armor + this.equipEnhancements.hat) * 3;
+      total += (this.equipEnhancements.armor + this.equipEnhancements.hat + this.equipEnhancements.cape + this.equipEnhancements.shoes) * 3;
     }
     return total;
   }
@@ -294,26 +296,40 @@ export class Player {
   public applyScroll(
     scrollId: string,
     db: GameDatabase
-  ): { success: boolean; slot: EquipSlot; newLevel: number; itemName: string } | null {
+  ): { success: boolean; slot: EquipSlot; newLevel: number; delta: number; itemName: string } | null {
     const scroll = db.items[scrollId];
-    if (!scroll || !scroll.scrollSlot || !scroll.scrollChance) return null;
+    if (!scroll || !scroll.scrollChance) return null;
     if (this.getItemCount(scrollId) <= 0) return null;
 
-    const slot: EquipSlot = scroll.scrollSlot;
+    let slot: EquipSlot | undefined = scroll.scrollSlot;
+    if (scroll.isChaosScroll) {
+      const equippedSlots = ALL_EQUIP_SLOTS.filter((s) => Boolean(this.equipment[s]));
+      if (equippedSlots.length === 0) return null;
+      slot = equippedSlots[Math.floor(Math.random() * equippedSlots.length)];
+    }
+    if (!slot) return null;
     const equippedId = this.equipment[slot];
     if (!equippedId) return null;
-    if (this.equipEnhancements[slot] >= 7) return null;
+    if (!scroll.isChaosScroll && this.equipEnhancements[slot] >= 10) return null;
 
     this.removeItem(scrollId, 1);
     const success = Math.random() <= scroll.scrollChance;
+    let delta = 0;
     if (success) {
-      this.equipEnhancements[slot] += 1;
+      if (scroll.isChaosScroll) {
+        delta = Math.floor(Math.random() * 5) - 1; // -1 to +3!
+        this.equipEnhancements[slot] = Math.max(0, Math.min(10, this.equipEnhancements[slot] + delta));
+      } else {
+        delta = scroll.scrollPower ?? 1;
+        this.equipEnhancements[slot] = Math.min(10, this.equipEnhancements[slot] + delta);
+      }
       this.recalcDerivedStats(db);
     }
     return {
       success,
       slot,
       newLevel: this.equipEnhancements[slot],
+      delta,
       itemName: db.items[equippedId]?.name ?? slot,
     };
   }
@@ -577,14 +593,40 @@ export class Player {
     return true;
   }
 
-  public usePotion(itemId: string, db: GameDatabase): { hpHealed: number; mpHealed: number; itemName: string } | null {
+  public usePotion(
+    itemId: string,
+    db: GameDatabase
+  ): { hpHealed: number; mpHealed: number; buffName?: string; itemName: string } | null {
     if (!this.isAlive) return null;
     const count = this.getItemCount(itemId);
     const item = db.items[itemId];
     if (count <= 0 || !item || item.type !== 'consumable') return null;
 
-    const hpRestore = item.hpRestore ?? 0;
-    const mpRestore = item.mpRestore ?? 0;
+    // Buff Potions (Warrior Elixir, Speed Pill, Onyx Apple!)
+    if (item.buffAtk || item.buffSpeed || item.buffCrit) {
+      this.removeItem(itemId, 1);
+      const dur = item.buffDurationSec ?? 60;
+      this.buffs.set(`pot_${item.id}`, {
+        skillId: `pot_${item.id}`,
+        name: item.name,
+        remainingSec: dur,
+        durationSec: dur,
+        defBonus: 0,
+        damageReduction: 0,
+        atkBonus: item.buffAtk ?? 0,
+        speedBonus: item.buffSpeed ?? 0,
+        critBonus: item.buffCrit ?? 0,
+        expBonus: 0,
+        damageBonus: 0,
+        color: item.color,
+      });
+      return { hpHealed: 0, mpHealed: 0, buffName: item.name, itemName: item.name };
+    }
+
+    const hpRestore =
+      (item.hpRestore ?? 0) + (item.hpPctRestore ? Math.round(this.maxHp * item.hpPctRestore) : 0);
+    const mpRestore =
+      (item.mpRestore ?? 0) + (item.mpPctRestore ? Math.round(this.maxMp * item.mpPctRestore) : 0);
 
     if (hpRestore > 0 && this.hp >= this.maxHp && mpRestore === 0) return null;
     if (mpRestore > 0 && this.mp >= this.maxMp && hpRestore === 0) return null;
@@ -605,8 +647,8 @@ export class Player {
   public useQuickPotion(kind: 'hp' | 'mp', db: GameDatabase): { hpHealed: number; mpHealed: number; itemName: string } | null {
     const order =
       kind === 'hp'
-        ? ['red_potion', 'orange_potion', 'white_potion', 'power_elixir']
-        : ['blue_potion', 'mana_elixir', 'power_elixir'];
+        ? ['red_potion', 'orange_potion', 'white_potion', 'reindeer_milk', 'melting_cheese', 'ginger_ale', 'power_elixir']
+        : ['blue_potion', 'mana_elixir', 'ginger_ale', 'power_elixir'];
     for (const id of order) {
       if (this.getItemCount(id) > 0) {
         return this.usePotion(id, db);
