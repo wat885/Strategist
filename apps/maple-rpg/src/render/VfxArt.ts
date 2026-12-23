@@ -209,6 +209,26 @@ export function drawMapleSkillVfx(
   ctx.save();
   ctx.globalAlpha = Math.max(0, 1 - progress * 0.82);
 
+  // Kinetic Starburst Impact Ring for 4th-Job Ultimates (hotkey 'G' / 'ult_*')
+  if ((atk.skill.hotkey === 'G' || atk.skill.id.startsWith('ult_')) && progress < 0.42) {
+    const burst = progress / 0.42;
+    ctx.save();
+    ctx.globalAlpha = (1 - burst) * 0.85;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4 * (1 - burst);
+    const rays = 12;
+    for (let i = 0; i < rays; i++) {
+      const a = (i * Math.PI * 2) / rays + burst * 0.25;
+      const rIn = 18 + burst * 28;
+      const rOut = 58 + burst * 120;
+      ctx.beginPath();
+      ctx.moveTo(x + Math.cos(a) * rIn, y - 30 + Math.sin(a) * rIn);
+      ctx.lineTo(x + Math.cos(a) * rOut, y - 30 + Math.sin(a) * rOut);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   if (atk.skill.id === 'ult_brandish' || atk.skill.id === 'ult_dragon_strike' || atk.skill.id === 'dragon_roar') {
     // Colossal Golden/Crimson Ultimate Shockwave!
     const rX = hb.width * 0.5 * (0.55 + progress * 0.45);

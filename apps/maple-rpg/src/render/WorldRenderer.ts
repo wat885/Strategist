@@ -21,8 +21,19 @@ import { getItemIconCanvas } from './ItemIconRenderer';
 import { drawMapleChest, drawMapleMob, drawMapleNpc, drawMaplePet, drawMaplePlayer } from './SpriteArt';
 import { drawMapleFloatingTexts, drawMapleProjectiles, drawMapleSkillVfx } from './VfxArt';
 
+interface PlayerAfterimage {
+  x: number;
+  y: number;
+  facing: 1 | -1;
+  color: string;
+  age: number;
+  duration: number;
+}
+
 export class WorldRenderer {
   private time = 0;
+  private afterimages: PlayerAfterimage[] = [];
+  private afterimageSpawnCooldown = 0;
 
   public render(
     ctx: CanvasRenderingContext2D,
@@ -86,8 +97,51 @@ export class WorldRenderer {
       }
     }
 
-    // 9. Pet Companion, Shadow Partner Clone & Chibi Layered Player Rig
+    // 9. Pet Companion, Motion Afterimages, Shadow Partner Clone & Chibi Layered Player Rig
     drawMaplePet(ctx, pet, this.time);
+
+    // Update & spawn translucent afterimage trails during Dash / Flash Jump / Teleport / High-speed bursts
+    this.afterimageSpawnCooldown = Math.max(0, this.afterimageSpawnCooldown - dt);
+    const atkKind = player.activeAttack?.skill.kind;
+    const isMobilityBurst =
+      player.isAlive &&
+      (atkKind === 'dash' ||
+        atkKind === 'flash_jump' ||
+        atkKind === 'teleport' ||
+        Math.abs(player.body.vx) > 295);
+    if (isMobilityBurst && this.afterimageSpawnCooldown <= 0) {
+      this.afterimages.push({
+        x: player.body.x,
+        y: player.body.y,
+        facing: player.body.facing,
+        color: player.activeAttack?.skill.vfxColor ?? '#38bdf8',
+        age: 0,
+        duration: 0.24,
+      });
+      if (this.afterimages.length > 6) this.afterimages.shift();
+      this.afterimageSpawnCooldown = 0.045;
+    }
+    for (let i = this.afterimages.length - 1; i >= 0; i--) {
+      const ghost = this.afterimages[i];
+      ghost.age += dt;
+      if (ghost.age >= ghost.duration) {
+        this.afterimages.splice(i, 1);
+        continue;
+      }
+      const alpha = (1 - ghost.age / ghost.duration) * 0.36;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(ghost.x, ghost.y);
+      ctx.scale(ghost.facing, 1);
+      // Translucent Chibi motion silhouette
+      ctx.fillStyle = ghost.color;
+      ctx.beginPath();
+      ctx.arc(0, -44, 15, 0, Math.PI * 2);
+      ctx.roundRect(-11, -30, 22, 22, 7);
+      ctx.fill();
+      ctx.restore();
+    }
+
     if (player.isAlive && player.buffs.has('shadow_partner')) {
       ctx.save();
       ctx.globalAlpha = 0.42;
@@ -116,6 +170,20 @@ export class WorldRenderer {
     drawMapleFloatingTexts(ctx, floatingTexts);
 
     ctx.restore();
+
+    // 12. Screen-space Impact Flash on 4th-Job Ultimates!
+    if (
+      player.activeAttack &&
+      (player.activeAttack.skill.hotkey === 'G' || player.activeAttack.skill.id.startsWith('ult_')) &&
+      player.activeAttack.elapsedMs < 140
+    ) {
+      const flashAlpha = (1 - player.activeAttack.elapsedMs / 140) * 0.28;
+      ctx.save();
+      ctx.fillStyle = player.activeAttack.skill.vfxColor;
+      ctx.globalAlpha = flashAlpha;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
   }
 
   private drawLootDrop(ctx: CanvasRenderingContext2D, drop: LootDrop): void {

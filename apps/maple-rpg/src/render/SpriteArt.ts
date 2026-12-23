@@ -401,27 +401,122 @@ export function drawMaplePlayer(
       ctx.fill();
       ctx.stroke();
     } else {
+      const wVisual = weaponItem?.weaponVisual ?? 'sword';
       let armAngle = isWalk ? Math.sin(walkCycle) * 0.45 : isJump ? -0.9 : -0.15;
       let weaponAngle = -0.35;
+      let thrustX = 0;
+      let thrustY = 0;
+
       if (isAttack) {
-        if (swingPhase < 0.25) {
-          // Wind-up back
-          armAngle = -1.6;
-          weaponAngle = -1.1;
-        } else if (swingPhase < 0.65) {
-          // Crisp forward slash
-          const t = (swingPhase - 0.25) / 0.4;
-          armAngle = -1.6 + t * 2.75;
-          weaponAngle = -1.1 + t * 2.55;
+        if (wVisual === 'bow' || wVisual === 'crossbow') {
+          // Horizontal draw & release with crisp recoil
+          if (swingPhase < 0.35) {
+            const t = swingPhase / 0.35;
+            armAngle = -1.45;
+            weaponAngle = -1.52;
+            thrustX = -2 * t;
+          } else if (swingPhase < 0.65) {
+            const t = (swingPhase - 0.35) / 0.3;
+            armAngle = -1.55 - Math.sin(t * Math.PI) * 0.18;
+            weaponAngle = -1.62;
+            thrustX = -4 * (1 - t);
+          } else {
+            armAngle = -1.25;
+            weaponAngle = -1.35;
+          }
+        } else if (wVisual === 'staff') {
+          // Raise magic staff high overhead to channel spells!
+          const lift = Math.sin(Math.min(1, swingPhase * 1.4) * Math.PI * 0.5);
+          armAngle = -0.4 - lift * 2.05;
+          weaponAngle = -0.5 - lift * 1.85;
+          thrustY = -4 * lift;
+        } else if (wVisual === 'dagger' || wVisual === 'claw') {
+          // Ultra-fast forward stab / wrist-flick throwing pose
+          if (swingPhase < 0.2) {
+            armAngle = -0.9;
+            weaponAngle = -0.8;
+            thrustX = -3;
+          } else if (swingPhase < 0.55) {
+            const t = (swingPhase - 0.2) / 0.35;
+            armAngle = -0.9 + t * 2.15;
+            weaponAngle = -0.8 + t * 2.35;
+            thrustX = 8 * Math.sin(t * Math.PI);
+          } else {
+            armAngle = 0.85;
+            weaponAngle = 1.05;
+          }
+        } else if (wVisual === 'knuckle') {
+          // Forward lunging brawler punch / uppercut!
+          if (swingPhase < 0.22) {
+            armAngle = 0.65;
+            weaponAngle = 0.65;
+            thrustX = -4;
+          } else if (swingPhase < 0.62) {
+            const t = (swingPhase - 0.22) / 0.4;
+            armAngle = -1.55 - t * 0.35;
+            weaponAngle = -1.55;
+            thrustX = 11 * Math.sin(t * Math.PI);
+            thrustY = -3 * t;
+          } else {
+            armAngle = -1.2;
+            weaponAngle = -1.2;
+          }
+        } else if (wVisual === 'gun') {
+          // Leveled aim + sharp upward recoil kick!
+          if (swingPhase < 0.25) {
+            armAngle = -1.55;
+            weaponAngle = -1.55;
+          } else if (swingPhase < 0.6) {
+            const t = (swingPhase - 0.25) / 0.35;
+            const kick = Math.sin(t * Math.PI);
+            armAngle = -1.55 - kick * 0.52;
+            weaponAngle = -1.55 - kick * 0.65;
+            thrustX = -4 * kick;
+          } else {
+            armAngle = -1.45;
+            weaponAngle = -1.45;
+          }
         } else {
-          // Follow-through hold
-          armAngle = 1.15;
-          weaponAngle = 1.45;
+          // Classic Sword / Spear 3-phase wind-up -> slash -> follow-through
+          if (swingPhase < 0.25) {
+            armAngle = -1.6;
+            weaponAngle = -1.1;
+          } else if (swingPhase < 0.65) {
+            const t = (swingPhase - 0.25) / 0.4;
+            armAngle = -1.6 + t * 2.75;
+            weaponAngle = -1.1 + t * 2.55;
+          } else {
+            armAngle = 1.15;
+            weaponAngle = 1.45;
+          }
         }
       }
 
+      // Metallic curved weapon swing blur arc for melee slashes!
+      if (
+        isAttack &&
+        (wVisual === 'sword' || wVisual === 'spear' || wVisual === 'dagger') &&
+        swingPhase >= 0.22 &&
+        swingPhase <= 0.68
+      ) {
+        const arcAlpha = Math.sin(((swingPhase - 0.22) / 0.46) * Math.PI) * 0.72;
+        ctx.save();
+        ctx.globalAlpha = arcAlpha;
+        ctx.strokeStyle = weaponItem?.color ?? '#fef08a';
+        ctx.lineWidth = wVisual === 'dagger' ? 5 : 9;
+        ctx.beginPath();
+        ctx.arc(4, -22 + bodyY, wVisual === 'spear' ? 38 : wVisual === 'dagger' ? 22 : 30, -1.65, 0.75);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(4, -22 + bodyY, wVisual === 'spear' ? 40 : wVisual === 'dagger' ? 24 : 32, -1.5, 0.6);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       ctx.save();
-      ctx.translate(-3, -24 + bodyY);
+      ctx.translate(-3 + thrustX, -24 + bodyY + thrustY);
       ctx.rotate(armAngle);
 
       // Sleeve + Hand
@@ -451,7 +546,36 @@ export function drawMaplePlayer(
         ctx.save();
         ctx.translate(1, 8);
         ctx.rotate(weaponAngle - armAngle + 0.15);
-        drawEquippedWeapon(ctx, weaponItem.id, weaponItem.color, weaponItem.weaponVisual ?? 'sword');
+        drawEquippedWeapon(ctx, weaponItem.id, weaponItem.color, wVisual);
+
+        // Weapon-specific cast sparks (Staff orb / Gun muzzle flash / Knuckle shock!)
+        if (isAttack) {
+          if (wVisual === 'staff' && swingPhase > 0.15 && swingPhase < 0.85) {
+            const pulse = 7 + Math.sin(time * 28) * 3;
+            const orb = ctx.createRadialGradient(0, -26, 2, 0, -26, pulse + 8);
+            orb.addColorStop(0, '#ffffff');
+            orb.addColorStop(0.5, player.activeAttack?.skill.vfxColor ?? '#38bdf8');
+            orb.addColorStop(1, 'rgba(56, 189, 248, 0)');
+            ctx.fillStyle = orb;
+            ctx.beginPath();
+            ctx.arc(0, -26, pulse + 8, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (wVisual === 'gun' && swingPhase >= 0.24 && swingPhase <= 0.48) {
+            ctx.fillStyle = '#fef08a';
+            ctx.strokeStyle = '#f97316';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, -18, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          } else if (wVisual === 'knuckle' && swingPhase >= 0.26 && swingPhase <= 0.58) {
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.arc(0, -8, 10 + (swingPhase - 0.26) * 24, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
         ctx.restore();
       }
       ctx.restore();

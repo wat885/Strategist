@@ -352,7 +352,7 @@ export function drawMapleMapProps(
       ctx.stroke();
     }
   } else if (theme === 'perion_canyon') {
-    // Perion Highland Warrior Teepees!
+    // Perion Highland Warrior Teepees & Carved Totem Poles!
     for (const tx of [300, 880]) {
       ctx.fillStyle = '#fef3c7';
       ctx.strokeStyle = INK;
@@ -371,6 +371,9 @@ export function drawMapleMapProps(
       ctx.lineTo(tx + 16, 600);
       ctx.closePath();
       ctx.fill();
+    }
+    for (const px of [180, 620, 1140]) {
+      drawPerionTotem(ctx, px, 600);
     }
   } else if (theme === 'kerning_urban') {
     // Kerning City urban buildings & neon signs
@@ -418,6 +421,66 @@ export function drawMapleMapProps(
         ctx.fill();
         ctx.stroke();
       }
+    }
+  } else if (theme === 'orbis_sky') {
+    if (mapId === 'orbis_airship') {
+      // Orbis Airship wooden deck railing & billowing sky sail mast!
+      drawWoodenFence(ctx, 180, 660, 260);
+      drawWoodenFence(ctx, 980, 660, 280);
+      // Giant Airship Mast & Billowing Sail
+      const mx = 750;
+      const sway = Math.sin(time * 2.2) * 8;
+      ctx.fillStyle = '#78350f';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.5;
+      ctx.fillRect(mx - 10, 340, 20, 320);
+      ctx.strokeRect(mx - 10, 340, 20, 320);
+      // Crossbeam
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(mx - 120, 385, 240, 12);
+      ctx.strokeRect(mx - 120, 385, 240, 12);
+      // Billowing Cream Sail
+      ctx.fillStyle = '#fefce8';
+      ctx.beginPath();
+      ctx.moveTo(mx - 105, 397);
+      ctx.lineTo(mx + 105, 397);
+      ctx.quadraticCurveTo(mx + 125 + sway, 485, mx + 95, 565);
+      ctx.quadraticCurveTo(mx, 548, mx - 95, 565);
+      ctx.quadraticCurveTo(mx - 85 + sway * 0.5, 485, mx - 105, 397);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Golden Sky Emblem on sail
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(mx + sway * 0.35, 478, 28, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      // Orbis Cloud Park: Fluted Ivory Marble Columns & Sky Lamps!
+      for (const cx of [240, 620, 1020, 1320]) {
+        drawOrbisMarbleColumn(ctx, cx, 660, cx === 620 || cx === 1020 ? 155 : 125);
+      }
+      drawStreetLamp(ctx, 410, 660, time);
+      drawStreetLamp(ctx, 840, 660, time);
+    }
+  } else if (theme === 'el_nath_snow') {
+    // El Nath Ice Valley: Snow-capped Pine Trees & Glowing Ice Crystals!
+    for (const px of [220, 560, 1040, 1480]) {
+      drawSnowPineTree(ctx, px, 720, px === 560 ? 1.15 : 0.92);
+    }
+    for (const cx of [380, 820, 1260, 1580]) {
+      drawIceCrystalCluster(ctx, cx, 720, time);
+    }
+  } else if (theme === 'dead_mine' || theme === 'zakum_altar') {
+    const floorY = theme === 'zakum_altar' ? 690 : 720;
+    const pillars = theme === 'zakum_altar' ? [220, 520, 1120, 1380] : [260, 680, 1140, 1500];
+    for (const px of pillars) {
+      drawAztecVolcanicPillar(ctx, px, floorY, time);
+    }
+    const braziers = theme === 'zakum_altar' ? [360, 620, 1020, 1260] : [420, 920, 1340];
+    for (const bx of braziers) {
+      drawStoneBrazier(ctx, bx, floorY, time);
     }
   }
 
@@ -667,30 +730,244 @@ function drawStoneBrazier(ctx: CanvasRenderingContext2D, x: number, y: number, t
   ctx.restore();
 }
 
+function drawPerionTotem(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  ctx.save();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.2;
+  ctx.fillStyle = '#92400e';
+  ctx.beginPath();
+  ctx.roundRect(x - 13, y - 92, 26, 92, 4);
+  ctx.fill();
+  ctx.stroke();
+  // Carved wing arms
+  ctx.fillStyle = '#b45309';
+  ctx.fillRect(x - 32, y - 74, 64, 12);
+  ctx.strokeRect(x - 32, y - 74, 64, 12);
+  // Painted tribal eyes
+  ctx.fillStyle = '#fef08a';
+  ctx.fillRect(x - 8, y - 82, 5, 5);
+  ctx.fillRect(x + 3, y - 82, 5, 5);
+  ctx.fillStyle = '#ef4444';
+  ctx.fillRect(x - 7, y - 52, 14, 7);
+  ctx.restore();
+}
+
+function drawOrbisMarbleColumn(ctx: CanvasRenderingContext2D, x: number, y: number, h: number): void {
+  ctx.save();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.2;
+  // Base plinth
+  ctx.fillStyle = '#e2e8f0';
+  ctx.fillRect(x - 22, y - 14, 44, 14);
+  ctx.strokeRect(x - 22, y - 14, 44, 14);
+  // Fluted ivory shaft
+  const shaftGrad = ctx.createLinearGradient(x - 15, y - h, x + 15, y - h);
+  shaftGrad.addColorStop(0, '#f8fafc');
+  shaftGrad.addColorStop(0.55, '#e2e8f0');
+  shaftGrad.addColorStop(1, '#cbd5e1');
+  ctx.fillStyle = shaftGrad;
+  ctx.fillRect(x - 15, y - h + 14, 30, h - 28);
+  ctx.strokeRect(x - 15, y - h + 14, 30, h - 28);
+  // Vertical flutes
+  ctx.strokeStyle = 'rgba(100, 116, 139, 0.45)';
+  ctx.lineWidth = 1.4;
+  for (const fx of [-6, 0, 6]) {
+    ctx.beginPath();
+    ctx.moveTo(x + fx, y - h + 18);
+    ctx.lineTo(x + fx, y - 18);
+    ctx.stroke();
+  }
+  // Golden Greek capital
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.2;
+  ctx.fillStyle = '#fde047';
+  ctx.beginPath();
+  ctx.roundRect(x - 24, y - h, 48, 16, 4);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawSnowPineTree(ctx: CanvasRenderingContext2D, x: number, y: number, scale: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.2;
+  // Trunk
+  ctx.fillStyle = '#78350f';
+  ctx.fillRect(-9, -30, 18, 30);
+  ctx.strokeRect(-9, -30, 18, 30);
+  // 3 snow-dusted evergreen tiers
+  const tiers = [
+    { ty: -24, w: 54, h: 48 },
+    { ty: -56, w: 44, h: 44 },
+    { ty: -86, w: 32, h: 40 },
+  ];
+  for (const t of tiers) {
+    ctx.fillStyle = '#0f766e';
+    ctx.beginPath();
+    ctx.moveTo(-t.w, t.ty);
+    ctx.lineTo(0, t.ty - t.h);
+    ctx.lineTo(t.w, t.ty);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Fluffy snow cap on top half of tier
+    ctx.fillStyle = '#f0f9ff';
+    ctx.beginPath();
+    ctx.moveTo(-t.w * 0.56, t.ty - t.h * 0.42);
+    ctx.lineTo(0, t.ty - t.h);
+    ctx.lineTo(t.w * 0.56, t.ty - t.h * 0.42);
+    ctx.quadraticCurveTo(0, t.ty - t.h * 0.25, -t.w * 0.56, t.ty - t.h * 0.42);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawIceCrystalCluster(ctx: CanvasRenderingContext2D, x: number, y: number, time: number): void {
+  const pulse = 0.72 + Math.sin(time * 3.5 + x * 0.02) * 0.28;
+  ctx.save();
+  // Soft cyan glow
+  const glow = ctx.createRadialGradient(x, y - 22, 4, x, y - 22, 38);
+  glow.addColorStop(0, `rgba(56, 189, 248, ${0.42 * pulse})`);
+  glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(x, y - 22, 38, 0, Math.PI * 2);
+  ctx.fill();
+
+  const shards = [
+    { dx: -12, h: 32, w: 9, lean: -6 },
+    { dx: 0, h: 46, w: 11, lean: 0 },
+    { dx: 13, h: 28, w: 8, lean: 7 },
+  ];
+  ctx.strokeStyle = '#0369a1';
+  ctx.lineWidth = 2;
+  for (const s of shards) {
+    ctx.fillStyle = 'rgba(186, 230, 253, 0.88)';
+    ctx.beginPath();
+    ctx.moveTo(x + s.dx - s.w, y);
+    ctx.lineTo(x + s.dx + s.lean, y - s.h);
+    ctx.lineTo(x + s.dx + s.w, y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawAztecVolcanicPillar(ctx: CanvasRenderingContext2D, x: number, y: number, time: number): void {
+  const pulse = 0.65 + Math.sin(time * 4.5 + x * 0.03) * 0.35;
+  ctx.save();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.4;
+  ctx.fillStyle = '#44403c';
+  ctx.fillRect(x - 20, y - 135, 40, 135);
+  ctx.strokeRect(x - 20, y - 135, 40, 135);
+  // Stepped Aztec crown
+  ctx.fillStyle = '#57534e';
+  ctx.fillRect(x - 28, y - 148, 56, 15);
+  ctx.strokeRect(x - 28, y - 148, 56, 15);
+  // Glowing molten runes
+  ctx.strokeStyle = `rgba(251, 146, 60, ${0.9 * pulse})`;
+  ctx.lineWidth = 2.5;
+  for (const ry of [y - 110, y - 75, y - 40]) {
+    ctx.beginPath();
+    ctx.moveTo(x, ry - 9);
+    ctx.lineTo(x + 9, ry);
+    ctx.lineTo(x, ry + 9);
+    ctx.lineTo(x - 9, ry);
+    ctx.closePath();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 export function drawMapleFootholds(ctx: CanvasRenderingContext2D, map: FootholdMap): void {
   const theme = map.mapData.theme;
+  const mapId = map.mapData.id;
   const isCrypt = theme === 'mushmom_sanctuary' || theme === 'cursed_sanctuary' || theme === 'sleepywood_dungeon';
   const isForest = theme === 'ellinia_forest' || theme === 'kerning_swamp';
   const isDesert = theme === 'perion_canyon' || theme === 'florina_beach';
+  const isOrbis = theme === 'orbis_sky';
+  const isAirship = mapId === 'orbis_airship';
+  const isSnow = theme === 'el_nath_snow';
+  const isVolcanic = theme === 'dead_mine' || theme === 'zakum_altar';
 
-  const dirtTop = isCrypt ? '#475569' : isDesert ? '#c27834' : isForest ? '#5c402c' : '#a15b24';
-  const dirtBot = isCrypt ? '#1e293b' : isDesert ? '#7c2d12' : isForest ? '#362317' : '#6b3610';
-  const grassMain =
-    theme === 'cursed_sanctuary'
-      ? '#dc2626'
-      : theme === 'perion_canyon'
-        ? '#d97706'
-        : theme === 'florina_beach'
-          ? '#fde047'
-          : theme === 'kerning_urban'
-            ? '#64748b'
-            : isCrypt
-              ? '#a855f7'
+  const dirtTop = isAirship
+    ? '#b45309'
+    : isOrbis
+      ? '#e2e8f0'
+      : isSnow
+        ? '#475569'
+        : isVolcanic
+          ? theme === 'zakum_altar'
+            ? '#44403c'
+            : '#334155'
+          : isCrypt
+            ? '#475569'
+            : isDesert
+              ? '#c27834'
               : isForest
-                ? '#10b981'
-                : '#34c759';
-  const grassLight =
-    theme === 'florina_beach' ? '#fef9c3' : isCrypt ? '#e9d5ff' : isForest ? '#6ee7b7' : '#a3e635';
+                ? '#5c402c'
+                : '#a15b24';
+  const dirtBot = isAirship
+    ? '#78350f'
+    : isOrbis
+      ? '#94a3b8'
+      : isSnow
+        ? '#1e3a5f'
+        : isVolcanic
+          ? '#0f172a'
+          : isCrypt
+            ? '#1e293b'
+            : isDesert
+              ? '#7c2d12'
+              : isForest
+                ? '#362317'
+                : '#6b3610';
+  const grassMain = isAirship
+    ? '#d97706'
+    : isOrbis
+      ? '#f8fafc'
+      : isSnow
+        ? '#f0f9ff'
+        : theme === 'zakum_altar'
+          ? '#d97706'
+          : theme === 'dead_mine'
+            ? '#ea580c'
+            : theme === 'cursed_sanctuary'
+              ? '#dc2626'
+              : theme === 'perion_canyon'
+                ? '#d97706'
+                : theme === 'florina_beach'
+                  ? '#fde047'
+                  : theme === 'kerning_urban'
+                    ? '#64748b'
+                    : isCrypt
+                      ? '#a855f7'
+                      : isForest
+                        ? '#10b981'
+                        : '#34c759';
+  const grassLight = isAirship
+    ? '#fde68a'
+    : isOrbis
+      ? '#fde047'
+      : isSnow
+        ? '#bae6fd'
+        : theme === 'zakum_altar'
+          ? '#fef08a'
+          : theme === 'dead_mine'
+            ? '#fdba74'
+            : theme === 'florina_beach'
+              ? '#fef9c3'
+              : isCrypt
+                ? '#e9d5ff'
+                : isForest
+                  ? '#6ee7b7'
+                  : '#a3e635';
 
   ctx.save();
   ctx.lineJoin = 'round';
@@ -703,9 +980,9 @@ export function drawMapleFootholds(ctx: CanvasRenderingContext2D, map: FootholdM
     const dy = fh.y2 - fh.y1;
     const len = Math.hypot(dx, dy);
 
-    // 1. Soil / Wooden Plank Body
+    // 1. Soil / Marble / Snow Rock / Volcanic / Wooden Plank Body
     const bodyGrad = ctx.createLinearGradient(0, fh.y1, 0, fh.y1 + thickness);
-    if (isPlatform && !isCrypt) {
+    if (isPlatform && !isCrypt && !isOrbis && !isSnow && !isVolcanic) {
       bodyGrad.addColorStop(0, '#c27834');
       bodyGrad.addColorStop(1, '#7c4314');
     } else {
@@ -725,8 +1002,39 @@ export function drawMapleFootholds(ctx: CanvasRenderingContext2D, map: FootholdM
     ctx.lineWidth = 2.2;
     ctx.stroke();
 
-    // Soil pebbles or plank vertical seams
-    if (isPlatform && !isCrypt) {
+    // Regional surface texture details
+    if (isOrbis && !isAirship) {
+      // Ivory marble block seams
+      ctx.strokeStyle = 'rgba(100, 116, 139, 0.38)';
+      ctx.lineWidth = 1.5;
+      const blocks = Math.max(2, Math.floor(len / 64));
+      for (let i = 1; i < blocks; i++) {
+        const t = i / blocks;
+        const px = fh.x1 + dx * t;
+        const py = fh.y1 + dy * t;
+        ctx.beginPath();
+        ctx.moveTo(px, py + 10);
+        ctx.lineTo(px, py + thickness);
+        ctx.stroke();
+      }
+    } else if (isVolcanic) {
+      // Glowing magma fissures / Aztec carved diamonds
+      ctx.strokeStyle = theme === 'zakum_altar' ? 'rgba(251, 191, 36, 0.45)' : 'rgba(249, 115, 22, 0.55)';
+      ctx.lineWidth = 2;
+      const count = Math.floor(len / 70);
+      for (let i = 0; i < count; i++) {
+        const t = (i + 0.5) / Math.max(1, count);
+        const px = fh.x1 + dx * t;
+        const py = fh.y1 + dy * t + (isPlatform ? 14 : 36 + (i % 2) * 20);
+        ctx.beginPath();
+        ctx.moveTo(px - 8, py);
+        ctx.lineTo(px, py - 5);
+        ctx.lineTo(px + 8, py);
+        ctx.lineTo(px, py + 5);
+        ctx.closePath();
+        ctx.stroke();
+      }
+    } else if ((isPlatform && !isCrypt && !isSnow) || isAirship) {
       ctx.strokeStyle = '#5c2e0a';
       ctx.lineWidth = 1.5;
       const planks = Math.max(2, Math.floor(len / 56));
@@ -740,8 +1048,8 @@ export function drawMapleFootholds(ctx: CanvasRenderingContext2D, map: FootholdM
         ctx.stroke();
       }
     } else {
-      // Deterministic pebbles inside soil
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+      // Deterministic pebbles / frost rocks inside soil
+      ctx.fillStyle = isSnow ? 'rgba(186, 230, 253, 0.2)' : 'rgba(0, 0, 0, 0.16)';
       const count = Math.floor(len / 52);
       for (let i = 0; i < count; i++) {
         const t = (i + 0.5) / Math.max(1, count);
@@ -753,7 +1061,28 @@ export function drawMapleFootholds(ctx: CanvasRenderingContext2D, map: FootholdM
       }
     }
 
-    // 2. Scalloped Overhanging Maple Grass Carpet
+    // Hanging icicles underneath El Nath floating platforms!
+    if (isSnow && isPlatform) {
+      ctx.fillStyle = '#bae6fd';
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 1.4;
+      const icicles = Math.floor(len / 44);
+      for (let i = 0; i < icicles; i++) {
+        const t = (i + 0.4) / Math.max(1, icicles);
+        const ix = fh.x1 + dx * t;
+        const iy = fh.y1 + dy * t + thickness;
+        const ih = 10 + ((i + fh.id) % 3) * 5;
+        ctx.beginPath();
+        ctx.moveTo(ix - 4, iy);
+        ctx.lineTo(ix, iy + ih);
+        ctx.lineTo(ix + 4, iy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    // 2. Scalloped Overhanging Maple Grass / Snow / Cloud / Magma Rim
     ctx.fillStyle = grassMain;
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2;
@@ -779,7 +1108,7 @@ export function drawMapleFootholds(ctx: CanvasRenderingContext2D, map: FootholdM
     ctx.fill();
     ctx.stroke();
 
-    // 3. Bright Lime Top Rim Highlight
+    // 3. Bright Top Rim Highlight
     ctx.strokeStyle = grassLight;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
@@ -787,8 +1116,8 @@ export function drawMapleFootholds(ctx: CanvasRenderingContext2D, map: FootholdM
     ctx.lineTo(fh.x2 - 2, fh.y2 + 2.5);
     ctx.stroke();
 
-    // 4. Tiny Wildflowers & Grass Tufts on top edge
-    if (!isCrypt) {
+    // 4. Tiny Wildflowers & Grass Tufts on top edge (skip snow/volcanic/crypt/airship)
+    if (!isCrypt && !isSnow && !isVolcanic && !isAirship && !isOrbis) {
       const tuftCount = Math.floor(len / 75);
       for (let i = 0; i < tuftCount; i++) {
         const t = (i + 0.4) / Math.max(1, tuftCount);
