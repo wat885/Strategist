@@ -1,4 +1,6 @@
+import type { AuraStyle, WingStyle } from '../engine/types';
 import { PET_CATALOG, type Pet, type PetType } from '../entities/Pet';
+import type { Player } from '../entities/Player';
 
 const HP_THRESHOLDS = [
   { label: 'OFF', value: 0 },
@@ -14,15 +16,32 @@ const MP_THRESHOLDS = [
   { label: '60%', value: 0.6 },
 ];
 
+const WING_OPTIONS: { id: WingStyle; label: string }[] = [
+  { id: 'none', label: 'None' },
+  { id: 'angel', label: '👼 Angel' },
+  { id: 'demon', label: '🦇 Demon' },
+  { id: 'fairy', label: '🧚 Fairy' },
+];
+
+const AURA_OPTIONS: { id: AuraStyle; label: string }[] = [
+  { id: 'none', label: 'None' },
+  { id: 'gold', label: '✨ Gold' },
+  { id: 'flame', label: '🔥 Flame' },
+  { id: 'frost', label: '❄️ Frost' },
+  { id: 'void', label: '🌀 Void' },
+];
+
 export class PetWindow {
   private readonly el: HTMLElement;
   private readonly pet: Pet;
+  private readonly player: Player;
   private readonly onChanged: () => void;
   private visible = false;
 
-  constructor(container: HTMLElement, pet: Pet, onChanged: () => void) {
+  constructor(container: HTMLElement, pet: Pet, player: Player, onChanged: () => void) {
     this.el = container;
     this.pet = pet;
+    this.player = player;
     this.onChanged = onChanged;
     this.el.addEventListener('click', this.onClick);
     this.render();
@@ -92,6 +111,24 @@ export class PetWindow {
       this.pet.autoMpPct = Number(target.dataset.val ?? 0);
       this.render();
       this.onChanged();
+      return;
+    }
+    if (action === 'wing_style') {
+      const w = target.dataset.val as WingStyle | undefined;
+      if (w) {
+        this.player.wingStyle = w;
+        this.render();
+        this.onChanged();
+      }
+      return;
+    }
+    if (action === 'aura_style') {
+      const a = target.dataset.val as AuraStyle | undefined;
+      if (a) {
+        this.player.auraStyle = a;
+        this.render();
+        this.onChanged();
+      }
     }
   };
 
@@ -100,7 +137,7 @@ export class PetWindow {
 
     this.el.innerHTML = `
       <div class="stat-header">
-        <span>PET COMPANION — สัตว์เลี้ยง (P)</span>
+        <span>PET & STYLE — สัตว์เลี้ยงและแฟชั่น (P)</span>
         <button class="stat-close" data-action="close" title="Close">×</button>
       </div>
       <div class="stat-body">
@@ -120,8 +157,8 @@ export class PetWindow {
         </div>
 
         <div class="stat-section">
-          <div class="stat-label">เลือกสัตว์เลี้ยง (Pet Skin)</div>
-          <div class="tab-bar">
+          <div class="stat-label">เลือกสัตว์เลี้ยง (6 Pet Skins)</div>
+          <div class="tab-bar" style="flex-wrap:wrap;">
             ${petTypes
               .map(
                 ([key, info]) => `
@@ -131,6 +168,32 @@ export class PetWindow {
                 `
               )
               .join('')}
+          </div>
+        </div>
+
+        <div class="stat-section">
+          <div class="stat-label">แฟชั่นปีก (Style Wings)</div>
+          <div class="tab-bar">
+            ${WING_OPTIONS.map(
+              (opt) => `
+                <button class="tab-btn ${this.player.wingStyle === opt.id ? 'active' : ''}" data-action="wing_style" data-val="${opt.id}">
+                  ${opt.label}
+                </button>
+              `
+            ).join('')}
+          </div>
+        </div>
+
+        <div class="stat-section">
+          <div class="stat-label">ออร่าตัวละคร (Style Aura)</div>
+          <div class="tab-bar" style="flex-wrap:wrap;">
+            ${AURA_OPTIONS.map(
+              (opt) => `
+                <button class="tab-btn ${this.player.auraStyle === opt.id ? 'active' : ''}" data-action="aura_style" data-val="${opt.id}">
+                  ${opt.label}
+                </button>
+              `
+            ).join('')}
           </div>
         </div>
 

@@ -52,7 +52,11 @@ export type MapTheme =
   | 'kerning_swamp'
   | 'perion_canyon'
   | 'nautilus_port'
-  | 'florina_beach';
+  | 'florina_beach'
+  | 'orbis_sky'
+  | 'el_nath_snow'
+  | 'dead_mine'
+  | 'zakum_altar';
 
 export interface MapData {
   id: string;
@@ -185,7 +189,9 @@ export interface SkillData {
   passiveMpLeech?: number;
 }
 
-export type EquipSlot = 'weapon' | 'armor' | 'hat';
+export type EquipSlot = 'weapon' | 'armor' | 'hat' | 'gloves' | 'cape' | 'shoes';
+export type AuraStyle = 'none' | 'gold' | 'flame' | 'frost' | 'void';
+export type WingStyle = 'none' | 'angel' | 'demon' | 'fairy';
 export type WeaponVisual =
   | 'sword'
   | 'spear'
@@ -218,7 +224,7 @@ export interface ItemData {
   description?: string;
   hpRestore?: number;
   mpRestore?: number;
-  scrollSlot?: 'weapon' | 'armor';
+  scrollSlot?: 'weapon' | 'armor' | 'gloves';
   scrollChance?: number;
   isReturnScroll?: boolean;
   stats?: ItemStats;
@@ -251,7 +257,7 @@ export interface ClassData {
     hp: number;
     mp: number;
   };
-  starterEquipment: Record<EquipSlot, string>;
+  starterEquipment: Partial<Record<EquipSlot, string>>;
   basicSkillId: string;
   skillIds: [string, string, string, string]; // mapped to Shift, A, D, F
   passiveSkillId?: string; // 2nd Job archetype passive skill

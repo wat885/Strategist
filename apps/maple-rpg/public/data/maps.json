@@ -199,6 +199,7 @@
         { "id": "to_hg2", "x": 96, "y": 770, "targetMapId": "henesys_hunting_ground_2", "targetPortalId": "to_ellinia", "label": "Hunting Ground II" },
         { "id": "to_sanctuary", "x": 1690, "y": 730, "targetMapId": "mushmom_sanctuary", "targetPortalId": "to_ellinia", "label": "Mushmom's Crypt (Lv.60)" },
         { "id": "to_forest_evil", "x": 1580, "y": 390, "targetMapId": "ellinia_forest_of_evil", "targetPortalId": "to_ellinia", "label": "Forest of Evil (Faust Lv.50)" },
+        { "id": "to_orbis_airship", "x": 1440, "y": 390, "targetMapId": "orbis_airship", "targetPortalId": "to_ellinia", "label": "Board Airship -> Orbis!" },
         { "id": "to_perion", "x": 1300, "y": 390, "targetMapId": "perion_highlands", "targetPortalId": "to_ellinia", "label": "Perion Highlands" },
         { "id": "to_sleepywood_hub", "x": 760, "y": 420, "targetMapId": "sleepywood_town", "targetPortalId": "to_ellinia", "label": "Sleepywood" }
       ],
@@ -636,6 +637,149 @@
         { "mobId": "jr_balrog", "x": 880, "y": 665, "footholdId": 2 },
         { "mobId": "tauromacis", "x": 360, "y": 515, "footholdId": 10 },
         { "mobId": "taurospear", "x": 1080, "y": 515, "footholdId": 11 }
+      ]
+    },
+    "orbis_airship": {
+      "id": "orbis_airship",
+      "name": "Orbis Airship (Crimson Balrog Lv.100!)",
+      "theme": "orbis_sky",
+      "nearestTownId": "orbis_town",
+      "bounds": { "width": 1520, "height": 820 },
+      "defaultSpawn": { "x": 160, "y": 650 },
+      "footholds": [
+        { "id": 1, "x1": 24, "y1": 0, "x2": 24, "y2": 660, "prev": 0, "next": 2, "canDropThrough": false },
+        { "id": 2, "x1": 24, "y1": 660, "x2": 1496, "y2": 660, "prev": 1, "next": 3, "canDropThrough": false },
+        { "id": 3, "x1": 1496, "y1": 660, "x2": 1496, "y2": 0, "prev": 2, "next": 0, "canDropThrough": false },
+        { "id": 10, "x1": 260, "y1": 510, "x2": 640, "y2": 510, "prev": 0, "next": 0, "canDropThrough": true },
+        { "id": 11, "x1": 860, "y1": 510, "x2": 1240, "y2": 510, "prev": 0, "next": 0, "canDropThrough": true }
+      ],
+      "ladders": [
+        { "id": "air_l1", "x": 420, "topY": 506, "bottomY": 656, "type": "rope" },
+        { "id": "air_l2", "x": 1080, "topY": 506, "bottomY": 656, "type": "rope" }
+      ],
+      "portals": [
+        { "id": "to_ellinia", "x": 96, "y": 660, "targetMapId": "ellinia_forest", "targetPortalId": "to_orbis_airship", "label": "Disembark: Ellinia" },
+        { "id": "to_orbis", "x": 1410, "y": 660, "targetMapId": "orbis_town", "targetPortalId": "to_airship", "label": "Arrive: Orbis Sky City" }
+      ],
+      "spawns": [
+        { "mobId": "crimson_balrog", "x": 820, "y": 655, "footholdId": 2 },
+        { "mobId": "star_pixie", "x": 440, "y": 505, "footholdId": 10 },
+        { "mobId": "lunar_pixie", "x": 1060, "y": 505, "footholdId": 11 }
+      ]
+    },
+    "orbis_town": {
+      "id": "orbis_town",
+      "name": "Orbis Cloud Park (Ossyria Sky Hub)",
+      "theme": "orbis_sky",
+      "nearestTownId": "orbis_town",
+      "bounds": { "width": 1520, "height": 820 },
+      "defaultSpawn": { "x": 420, "y": 650 },
+      "npcIds": ["npc_orbis"],
+      "footholds": [
+        { "id": 1, "x1": 24, "y1": 0, "x2": 24, "y2": 660, "prev": 0, "next": 2, "canDropThrough": false },
+        { "id": 2, "x1": 24, "y1": 660, "x2": 1496, "y2": 660, "prev": 1, "next": 3, "canDropThrough": false },
+        { "id": 3, "x1": 1496, "y1": 660, "x2": 1496, "y2": 0, "prev": 2, "next": 0, "canDropThrough": false },
+        { "id": 10, "x1": 320, "y1": 500, "x2": 1160, "y2": 500, "prev": 0, "next": 0, "canDropThrough": true }
+      ],
+      "ladders": [
+        { "id": "orb_l1", "x": 540, "topY": 496, "bottomY": 656, "type": "ladder" },
+        { "id": "orb_l2", "x": 980, "topY": 496, "bottomY": 656, "type": "ladder" }
+      ],
+      "portals": [
+        { "id": "to_airship", "x": 96, "y": 660, "targetMapId": "orbis_airship", "targetPortalId": "to_orbis", "label": "Orbis Airship (Victoria)" },
+        { "id": "to_el_nath", "x": 1410, "y": 660, "targetMapId": "el_nath_snowfield", "targetPortalId": "to_orbis", "label": "Descend: El Nath Snowfield" }
+      ],
+      "spawns": [
+        { "mobId": "star_pixie", "x": 860, "y": 495, "footholdId": 10 },
+        { "mobId": "lunar_pixie", "x": 1040, "y": 495, "footholdId": 10 }
+      ]
+    },
+    "el_nath_snowfield": {
+      "id": "el_nath_snowfield",
+      "name": "El Nath Ice Valley (Lv.85-95)",
+      "theme": "el_nath_snow",
+      "nearestTownId": "orbis_town",
+      "bounds": { "width": 1760, "height": 860 },
+      "defaultSpawn": { "x": 150, "y": 710 },
+      "footholds": [
+        { "id": 1, "x1": 24, "y1": 0, "x2": 24, "y2": 720, "prev": 0, "next": 2, "canDropThrough": false },
+        { "id": 2, "x1": 24, "y1": 720, "x2": 1736, "y2": 720, "prev": 1, "next": 3, "canDropThrough": false },
+        { "id": 3, "x1": 1736, "y1": 720, "x2": 1736, "y2": 0, "prev": 2, "next": 0, "canDropThrough": false },
+        { "id": 10, "x1": 240, "y1": 560, "x2": 780, "y2": 560, "prev": 0, "next": 0, "canDropThrough": true },
+        { "id": 11, "x1": 940, "y1": 540, "x2": 1500, "y2": 540, "prev": 0, "next": 0, "canDropThrough": true }
+      ],
+      "ladders": [
+        { "id": "en_r1", "x": 460, "topY": 556, "bottomY": 716, "type": "rope" },
+        { "id": "en_r2", "x": 1220, "topY": 536, "bottomY": 716, "type": "rope" }
+      ],
+      "portals": [
+        { "id": "to_orbis", "x": 96, "y": 720, "targetMapId": "orbis_town", "targetPortalId": "to_el_nath", "label": "Orbis Cloud Park" },
+        { "id": "to_dead_mine", "x": 1650, "y": 720, "targetMapId": "el_nath_dead_mine", "targetPortalId": "to_snowfield", "label": "Dead Mine (Lv.100-110)" }
+      ],
+      "spawns": [
+        { "mobId": "jr_yeti", "x": 460, "y": 715, "footholdId": 2 },
+        { "mobId": "yeti", "x": 980, "y": 715, "footholdId": 2 },
+        { "mobId": "white_fang", "x": 1380, "y": 715, "footholdId": 2 },
+        { "mobId": "jr_yeti", "x": 520, "y": 555, "footholdId": 10 },
+        { "mobId": "yeti", "x": 1180, "y": 535, "footholdId": 11 }
+      ]
+    },
+    "el_nath_dead_mine": {
+      "id": "el_nath_dead_mine",
+      "name": "El Nath Dead Mine (Lv.100-110)",
+      "theme": "dead_mine",
+      "nearestTownId": "orbis_town",
+      "bounds": { "width": 1720, "height": 860 },
+      "defaultSpawn": { "x": 150, "y": 710 },
+      "footholds": [
+        { "id": 1, "x1": 24, "y1": 0, "x2": 24, "y2": 720, "prev": 0, "next": 2, "canDropThrough": false },
+        { "id": 2, "x1": 24, "y1": 720, "x2": 1696, "y2": 720, "prev": 1, "next": 3, "canDropThrough": false },
+        { "id": 3, "x1": 1696, "y1": 720, "x2": 1696, "y2": 0, "prev": 2, "next": 0, "canDropThrough": false },
+        { "id": 10, "x1": 240, "y1": 560, "x2": 760, "y2": 560, "prev": 0, "next": 0, "canDropThrough": true },
+        { "id": 11, "x1": 940, "y1": 540, "x2": 1460, "y2": 540, "prev": 0, "next": 0, "canDropThrough": true }
+      ],
+      "ladders": [
+        { "id": "dm_l1", "x": 460, "topY": 556, "bottomY": 716, "type": "ladder" },
+        { "id": "dm_l2", "x": 1180, "topY": 536, "bottomY": 716, "type": "ladder" }
+      ],
+      "portals": [
+        { "id": "to_snowfield", "x": 96, "y": 720, "targetMapId": "el_nath_snowfield", "targetPortalId": "to_dead_mine", "label": "El Nath Ice Valley" },
+        { "id": "to_zakum", "x": 1610, "y": 720, "targetMapId": "zakum_altar", "targetPortalId": "to_dead_mine", "label": "RAID: Zakum's Altar (Lv.120!)" }
+      ],
+      "spawns": [
+        { "mobId": "coolie_zombie", "x": 460, "y": 715, "footholdId": 2 },
+        { "mobId": "cerebes", "x": 980, "y": 715, "footholdId": 2 },
+        { "mobId": "cerebes", "x": 1340, "y": 715, "footholdId": 2 },
+        { "mobId": "coolie_zombie", "x": 520, "y": 555, "footholdId": 10 },
+        { "mobId": "cerebes", "x": 1180, "y": 535, "footholdId": 11 }
+      ]
+    },
+    "zakum_altar": {
+      "id": "zakum_altar",
+      "name": "Zakum's Altar (8-Arm Raid Boss Lv.120)",
+      "theme": "zakum_altar",
+      "nearestTownId": "orbis_town",
+      "bounds": { "width": 1520, "height": 840 },
+      "defaultSpawn": { "x": 160, "y": 680 },
+      "footholds": [
+        { "id": 1, "x1": 24, "y1": 0, "x2": 24, "y2": 690, "prev": 0, "next": 2, "canDropThrough": false },
+        { "id": 2, "x1": 24, "y1": 690, "x2": 1496, "y2": 690, "prev": 1, "next": 3, "canDropThrough": false },
+        { "id": 3, "x1": 1496, "y1": 690, "x2": 1496, "y2": 0, "prev": 2, "next": 0, "canDropThrough": false },
+        { "id": 10, "x1": 180, "y1": 540, "x2": 520, "y2": 540, "prev": 0, "next": 0, "canDropThrough": true },
+        { "id": 11, "x1": 1000, "y1": 540, "x2": 1340, "y2": 540, "prev": 0, "next": 0, "canDropThrough": true },
+        { "id": 12, "x1": 560, "y1": 410, "x2": 960, "y2": 410, "prev": 0, "next": 0, "canDropThrough": true }
+      ],
+      "ladders": [
+        { "id": "zk_l1", "x": 340, "topY": 536, "bottomY": 686, "type": "rope" },
+        { "id": "zk_l2", "x": 1180, "topY": 536, "bottomY": 686, "type": "rope" }
+      ],
+      "portals": [
+        { "id": "to_dead_mine", "x": 96, "y": 690, "targetMapId": "el_nath_dead_mine", "targetPortalId": "to_zakum", "label": "Retreat: Dead Mine" }
+      ],
+      "spawns": [
+        { "mobId": "zakum", "x": 820, "y": 685, "footholdId": 2 },
+        { "mobId": "zakum_arm", "x": 660, "y": 685, "footholdId": 2 },
+        { "mobId": "zakum_arm", "x": 980, "y": 685, "footholdId": 2 }
       ]
     }
   }

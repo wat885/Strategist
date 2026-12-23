@@ -54,6 +54,25 @@ export function drawMapleBackdrop(
     sky.addColorStop(0, '#1e293b');
     sky.addColorStop(0.55, '#334155');
     sky.addColorStop(1, '#14532d');
+  } else if (theme === 'orbis_sky') {
+    sky.addColorStop(0, '#0284c7');
+    sky.addColorStop(0.45, '#7dd3fc');
+    sky.addColorStop(0.85, '#e0f2fe');
+    sky.addColorStop(1, '#f8fafc');
+  } else if (theme === 'el_nath_snow') {
+    sky.addColorStop(0, '#1e3a8a');
+    sky.addColorStop(0.5, '#60a5fa');
+    sky.addColorStop(0.85, '#dbeafe');
+    sky.addColorStop(1, '#f8fafc');
+  } else if (theme === 'dead_mine') {
+    sky.addColorStop(0, '#1c1917');
+    sky.addColorStop(0.55, '#44403c');
+    sky.addColorStop(1, '#7c2d12');
+  } else if (theme === 'zakum_altar') {
+    sky.addColorStop(0, '#1a0605');
+    sky.addColorStop(0.45, '#7c2d12');
+    sky.addColorStop(0.82, '#ea580c');
+    sky.addColorStop(1, '#facc15');
   } else {
     sky.addColorStop(0, '#2596ff');
     sky.addColorStop(0.52, '#7dd3fc');

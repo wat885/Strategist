@@ -25,6 +25,8 @@ const BOSS_SPAWNS = [
   { id: 'dyle', label: 'Dyle (Lv.65)' },
   { id: 'zombie_mushmom', label: 'Z.Mushmom (Lv.65)' },
   { id: 'jr_balrog', label: 'Jr. Balrog (Lv.80)' },
+  { id: 'crimson_balrog', label: 'Crimson Balrog (Lv.100)' },
+  { id: 'zakum', label: 'Zakum (Lv.120)' },
 ];
 
 export class CheatWindow {

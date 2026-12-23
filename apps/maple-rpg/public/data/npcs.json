@@ -21,6 +21,10 @@
       "scroll_weapon_100",
       "scroll_weapon_60",
       "scroll_armor_60",
+      "scroll_gloves_att_60",
+      "work_gloves",
+      "pink_adventurer_cape",
+      "snowshoes",
       "iron_gladius",
       "steel_claymore",
       "dragon_halberd",
@@ -51,7 +55,9 @@
       "mushroom_menace",
       "mushmom_bounty",
       "faust_bounty",
-      "balrog_bounty"
+      "balrog_bounty",
+      "crimson_balrog_raid",
+      "zakum_expedition"
     ]
   },
   "npc_perion": {
@@ -102,8 +108,39 @@
       "scroll_weapon_100",
       "scroll_weapon_60",
       "scroll_armor_60",
+      "scroll_gloves_att_60",
+      "work_gloves",
+      "pink_adventurer_cape",
+      "snowshoes",
       "maple_knuckle",
       "maple_cannon"
+    ]
+  },
+  "npc_orbis": {
+    "id": "npc_orbis",
+    "name": "Lisa",
+    "title": "Orbis Sky Outfitter",
+    "role": "shop",
+    "mapId": "orbis_town",
+    "x": 360,
+    "y": 660,
+    "color": "#38bdf8",
+    "hatColor": "#f472b6",
+    "greeting": "Welcome to Orbis! Grab Gloves for ATT 60%, Capes, Boots, and Power Elixirs before challenging Zakum!",
+    "shopItems": [
+      "white_potion",
+      "power_elixir",
+      "mana_elixir",
+      "return_scroll",
+      "scroll_gloves_att_60",
+      "scroll_weapon_100",
+      "scroll_weapon_60",
+      "scroll_armor_60",
+      "work_gloves",
+      "stormcaster_gloves",
+      "pink_adventurer_cape",
+      "snowshoes",
+      "facestompers"
     ]
   }
 }

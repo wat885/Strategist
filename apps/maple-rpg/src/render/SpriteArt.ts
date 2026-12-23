@@ -128,10 +128,75 @@ export function drawMaplePlayer(
   } else {
     const bodyY = -walkBob - breathe;
 
-    // 1. Fluttering Adventurer Cape (behind body)
+    // 0. Style Aura Ring (behind player)
+    if (player.auraStyle !== 'none') {
+      const auraColor =
+        player.auraStyle === 'gold'
+          ? 'rgba(250, 204, 21, 0.45)'
+          : player.auraStyle === 'flame'
+            ? 'rgba(249, 115, 22, 0.48)'
+            : player.auraStyle === 'frost'
+              ? 'rgba(56, 189, 248, 0.48)'
+              : 'rgba(168, 85, 247, 0.5)';
+      const pulse = 1 + Math.sin(time * 6) * 0.08;
+      ctx.save();
+      const ag = ctx.createRadialGradient(0, -24 + bodyY, 4, 0, -24 + bodyY, 34 * pulse);
+      ag.addColorStop(0, auraColor);
+      ag.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = ag;
+      ctx.beginPath();
+      ctx.arc(0, -24 + bodyY, 34 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 0b. Style Wings (Angel / Demon / Fairy behind body!)
+    if (!isClimb && player.wingStyle !== 'none') {
+      const flap = Math.sin(time * 7) * 5;
+      ctx.save();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.8;
+      if (player.wingStyle === 'angel') {
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.moveTo(-6, -26 + bodyY);
+        ctx.quadraticCurveTo(-28, -42 + bodyY + flap, -24, -18 + bodyY);
+        ctx.quadraticCurveTo(-18, -14 + bodyY, -6, -18 + bodyY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (player.wingStyle === 'demon') {
+        ctx.fillStyle = '#7f1d1d';
+        ctx.beginPath();
+        ctx.moveTo(-6, -26 + bodyY);
+        ctx.lineTo(-28, -44 + bodyY + flap);
+        ctx.lineTo(-22, -16 + bodyY);
+        ctx.lineTo(-14, -22 + bodyY);
+        ctx.lineTo(-6, -16 + bodyY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (player.wingStyle === 'fairy') {
+        ctx.fillStyle = 'rgba(125, 211, 252, 0.78)';
+        ctx.beginPath();
+        ctx.ellipse(-16, -28 + bodyY + flap * 0.6, 12, 7, -0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(244, 114, 182, 0.72)';
+        ctx.beginPath();
+        ctx.ellipse(-13, -18 + bodyY - flap * 0.4, 9, 5, 0.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 1. Fluttering Adventurer Cape (reflects equipped Cape slot color!)
     if (!isClimb) {
       const capeWave = Math.sin(time * 8 + (isWalk ? 2 : 0)) * (isWalk || isJump ? 5 : 2);
-      ctx.fillStyle = player.equipment.armor === 'knight_plate' ? '#fbbf24' : '#ef4444';
+      const equippedCape = player.equipment.cape ? db.items[player.equipment.cape] : null;
+      ctx.fillStyle =
+        equippedCape?.color ?? (player.equipment.armor === 'knight_plate' ? '#fbbf24' : '#ef4444');
       ctx.strokeStyle = INK;
       ctx.lineWidth = 1.8;
       ctx.beginPath();
@@ -886,11 +951,12 @@ export function drawMapleMob(ctx: CanvasRenderingContext2D, mob: Mob, time: numb
     ctx.beginPath();
     ctx.arc(w * 0.18, -h * 0.56, 4.2, 0, Math.PI * 2);
     ctx.fill();
-  } else if (mob.data.id === 'jr_balrog') {
-    // Iconic Winged Demon Final Boss: Jr. Balrog!
+  } else if (mob.data.id === 'jr_balrog' || mob.data.id === 'crimson_balrog') {
+    const isCrimson = mob.data.id === 'crimson_balrog';
+    // Iconic Winged Demon Boss: Jr. Balrog & Crimson Balrog!
     const wingFlap = Math.sin(time * 9) * 10;
     // Bat wings
-    ctx.fillStyle = '#7f1d1d';
+    ctx.fillStyle = isCrimson ? '#450a0a' : '#7f1d1d';
     ctx.beginPath();
     ctx.moveTo(-16, -h * 0.55);
     ctx.lineTo(-w * 0.72, -h * 0.95 + wingFlap);
@@ -1196,6 +1262,126 @@ export function drawMapleMob(ctx: CanvasRenderingContext2D, mob: Mob, time: numb
       ctx.stroke();
     }
     drawMobEyes(ctx, 4, -h * 0.6 + hover, isHurt, true, false);
+  } else if (mob.data.id === 'zakum') {
+    // ICONIC 8-ARMED RAID BOSS: ZAKUM!
+    const armWave = Math.sin(time * 4.5);
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 4; i++) {
+        const ay = -h * (0.28 + i * 0.18);
+        const reach = w * (0.58 + (i % 2) * 0.14);
+        const swing = Math.sin(time * 5 + i * 1.4 + side) * 10;
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.moveTo(side * w * 0.25, ay);
+        ctx.quadraticCurveTo(side * reach * 0.7, ay - 14 + swing, side * reach, ay - 6 + swing * 1.3);
+        ctx.stroke();
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 9;
+        ctx.stroke();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(side * reach, ay - 6 + swing * 1.3, 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3.2;
+    const zg = ctx.createLinearGradient(-w * 0.36, -h, w * 0.36, 0);
+    zg.addColorStop(0, mob.isFlashing ? '#ffffff' : '#f59e0b');
+    zg.addColorStop(0.5, mob.isFlashing ? '#ffffff' : '#b45309');
+    zg.addColorStop(1, '#451a03');
+    ctx.fillStyle = zg;
+    ctx.beginPath();
+    ctx.roundRect(-w * 0.36, -h * 0.94, w * 0.72, h * 0.92, 18);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(-18, -h * 0.62 + armWave * 1.5, 9, 0, Math.PI * 2);
+    ctx.arc(18, -h * 0.62 + armWave * 1.5, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.arc(-18, -h * 0.62, 4, 0, Math.PI * 2);
+    ctx.arc(18, -h * 0.62, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath();
+    ctx.roundRect(-24, -h * 0.36, 48, 16, 6);
+    ctx.fill();
+    ctx.stroke();
+  } else if (mob.data.id === 'zakum_arm') {
+    const sw = Math.sin(time * 6) * 6;
+    ctx.fillStyle = mob.isFlashing ? '#ffffff' : '#b45309';
+    ctx.beginPath();
+    ctx.roundRect(-w * 0.34, -h * 0.92 + sw, w * 0.68, h * 0.86, 14);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(0, -h * 0.52 + sw, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  } else if (mob.data.id === 'star_pixie' || mob.data.id === 'lunar_pixie') {
+    const hover = Math.sin(time * 6 + mob.animTime) * 5;
+    ctx.fillStyle = mob.isFlashing ? '#ffffff' : mob.data.color;
+    ctx.beginPath();
+    ctx.arc(0, -h * 0.56 + hover, w * 0.42, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fef9c3';
+    ctx.beginPath();
+    ctx.arc(0, -h * 1.04 + hover, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    drawMobEyes(ctx, 4, -h * 0.56 + hover, isHurt, false, false);
+  } else if (mob.data.id === 'jr_yeti' || mob.data.id === 'yeti') {
+    const isBig = mob.data.id === 'yeti';
+    ctx.fillStyle = mob.isFlashing ? '#ffffff' : mob.data.color;
+    ctx.beginPath();
+    ctx.roundRect(-w * 0.46, -h * 0.92, w * 0.92, h * 0.88, 18);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.28, -h * 0.88);
+    ctx.lineTo(-w * 0.38, -h * 1.14);
+    ctx.lineTo(-w * 0.12, -h * 0.9);
+    ctx.closePath();
+    ctx.moveTo(w * 0.28, -h * 0.88);
+    ctx.lineTo(w * 0.38, -h * 1.14);
+    ctx.lineTo(w * 0.12, -h * 0.9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    drawMobEyes(ctx, 6, -h * 0.64, isHurt, isBig, isBig);
+  } else if (mob.data.id === 'white_fang' || mob.data.id === 'cerebes') {
+    ctx.fillStyle = mob.isFlashing ? '#ffffff' : mob.data.color;
+    ctx.beginPath();
+    ctx.roundRect(-w * 0.48, -h * 0.72, w * 0.94, h * 0.56, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(w * 0.32, -h * 0.76, w * 0.24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    drawMobEyes(ctx, w * 0.36, -h * 0.78, isHurt, true, false);
+  } else if (mob.data.id === 'coolie_zombie') {
+    ctx.fillStyle = mob.isFlashing ? '#ffffff' : '#84cc16';
+    ctx.beginPath();
+    ctx.roundRect(-w * 0.34, -h * 0.72, w * 0.68, h * 0.68, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#d97706';
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.52, -h * 0.7);
+    ctx.lineTo(0, -h * 1.12);
+    ctx.lineTo(w * 0.52, -h * 0.7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    drawMobEyes(ctx, 5, -h * 0.52, isHurt, true, false);
   } else if (mob.data.id === 'skeleton_soldier') {
     // Classic Perion Skeleton Soldier!
     ctx.fillStyle = mob.isFlashing ? '#ffffff' : '#e2e8f0';
@@ -1810,6 +1996,70 @@ export function drawMaplePet(ctx: CanvasRenderingContext2D, pet: Pet, time: numb
     ctx.lineTo(11, -29);
     ctx.lineTo(4, -24);
     ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (pet.petType === 'husky') {
+    ctx.fillStyle = info.color;
+    ctx.beginPath();
+    ctx.roundRect(-12, -22, 24, 20, 9);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = info.accent;
+    ctx.beginPath();
+    ctx.ellipse(3, -10, 7, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = info.color;
+    ctx.beginPath();
+    ctx.moveTo(-8, -20);
+    ctx.lineTo(-10, -29);
+    ctx.lineTo(-2, -22);
+    ctx.closePath();
+    ctx.moveTo(8, -20);
+    ctx.lineTo(10, -29);
+    ctx.lineTo(2, -22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (pet.petType === 'balrog') {
+    ctx.fillStyle = '#7f1d1d';
+    ctx.beginPath();
+    ctx.moveTo(-10, -14);
+    ctx.lineTo(-20, -24);
+    ctx.lineTo(-12, -8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = info.color;
+    ctx.beginPath();
+    ctx.roundRect(-11, -22, 22, 20, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.moveTo(-7, -21);
+    ctx.lineTo(-11, -29);
+    ctx.lineTo(-3, -22);
+    ctx.closePath();
+    ctx.moveTo(7, -21);
+    ctx.lineTo(11, -29);
+    ctx.lineTo(3, -22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (pet.petType === 'pinkbean') {
+    ctx.fillStyle = info.color;
+    ctx.beginPath();
+    ctx.ellipse(0, -12, 13, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = info.accent;
+    ctx.beginPath();
+    ctx.ellipse(2, -7, 7, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f43f5e';
+    ctx.beginPath();
+    ctx.arc(-6, -22, 3, 0, Math.PI * 2);
+    ctx.arc(6, -22, 3, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   } else {

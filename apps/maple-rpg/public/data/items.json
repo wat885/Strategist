@@ -78,6 +78,118 @@
     "scrollChance": 0.6,
     "color": "#a855f7"
   },
+  "scroll_gloves_att_60": {
+    "id": "scroll_gloves_att_60",
+    "name": "Gloves for ATT 60%",
+    "type": "consumable",
+    "price": 650,
+    "description": "Iconic 60% scroll! Enhances equipped Gloves (+1, +3 Weapon ATK!).",
+    "scrollSlot": "gloves",
+    "scrollChance": 0.6,
+    "color": "#ef4444"
+  },
+  "work_gloves": {
+    "id": "work_gloves",
+    "name": "Brown Work Gloves",
+    "type": "equip",
+    "slot": "gloves",
+    "price": 850,
+    "description": "Classic work gloves beloved for Gloves for ATT scrolling!",
+    "stats": { "watk": 4, "def": 5 },
+    "color": "#b45309"
+  },
+  "stormcaster_gloves": {
+    "id": "stormcaster_gloves",
+    "name": "Stormcaster Gloves",
+    "type": "equip",
+    "slot": "gloves",
+    "price": 4800,
+    "description": "High-end leather gloves infused with storm energy (+10 ATK).",
+    "stats": { "watk": 10, "def": 12, "str": 4, "dex": 4, "luk": 4 },
+    "color": "#38bdf8"
+  },
+  "pink_adventurer_cape": {
+    "id": "pink_adventurer_cape",
+    "name": "Pink Adventurer Cape",
+    "type": "equip",
+    "slot": "cape",
+    "price": 3600,
+    "description": "Iconic pink cape granting +6 Weapon ATK and +12 DEF!",
+    "stats": { "watk": 6, "def": 12, "maxHp": 80 },
+    "color": "#f472b6"
+  },
+  "balrog_wings_cape": {
+    "id": "balrog_wings_cape",
+    "name": "Crimson Balrog Cape",
+    "type": "equip",
+    "slot": "cape",
+    "price": 9500,
+    "description": "Demonic crimson cape dropped by Crimson Balrog (+12 ATK, +10 All Stats).",
+    "stats": { "watk": 12, "def": 20, "str": 10, "dex": 10, "int": 10, "luk": 10, "maxHp": 180 },
+    "color": "#dc2626"
+  },
+  "snowshoes": {
+    "id": "snowshoes",
+    "name": "El Nath Snowshoes",
+    "type": "equip",
+    "slot": "shoes",
+    "price": 1800,
+    "description": "Warm fur-lined snowshoes crafted for icy El Nath.",
+    "stats": { "def": 14, "str": 4, "dex": 4, "maxHp": 90 },
+    "color": "#38bdf8"
+  },
+  "facestompers": {
+    "id": "facestompers",
+    "name": "Facestompers",
+    "type": "equip",
+    "slot": "shoes",
+    "price": 6800,
+    "description": "Legendary combat boots granting +8 Weapon ATK and +18 DEF!",
+    "stats": { "watk": 8, "def": 18, "str": 6, "dex": 6, "luk": 6, "maxHp": 140 },
+    "color": "#a855f7"
+  },
+  "zakum_helmet": {
+    "id": "zakum_helmet",
+    "name": "Zakum Helmet",
+    "type": "equip",
+    "slot": "hat",
+    "price": 50000,
+    "description": "THE legendary Boss Raid helm! +15 ALL STATS, +35 DEF, +300 HP/MP!",
+    "stats": { "def": 35, "watk": 8, "str": 15, "dex": 15, "int": 15, "luk": 15, "maxHp": 300, "maxMp": 300 },
+    "color": "#f59e0b"
+  },
+  "pixie_star": {
+    "id": "pixie_star",
+    "name": "Star Pixie's Starpiece",
+    "type": "etc",
+    "price": 180,
+    "description": "A shimmering star fragment from Orbis Cloud Park.",
+    "color": "#fde047"
+  },
+  "yeti_horn": {
+    "id": "yeti_horn",
+    "name": "Yeti's Horn",
+    "type": "etc",
+    "price": 260,
+    "description": "A frost-covered horn dropped in El Nath Ice Valley.",
+    "color": "#bae6fd"
+  },
+  "zombie_tooth": {
+    "id": "zombie_tooth",
+    "name": "Coolie Zombie's Gold Tooth",
+    "type": "etc",
+    "price": 340,
+    "description": "A golden tooth from El Nath's Dead Mine.",
+    "color": "#facc15"
+  },
+  "zakum_badge": {
+    "id": "zakum_badge",
+    "name": "Eye of Fire (Zakum Relic)",
+    "type": "etc",
+    "price": 2500,
+    "description": "A blazing relic claimed from Zakum's Altar.",
+    "color": "#ef4444"
+  },
   "snail_shell": {
     "id": "snail_shell",
     "name": "Blue Snail Shell",

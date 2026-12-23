@@ -47,6 +47,13 @@ const WORLD_NODES: MapNode[] = [
   // Southeast: Nautilus & Florina Beach (King Clang)
   { id: 'nautilus_harbor', label: 'Nautilus', x: 478, y: 296, tag: 'Port', isTown: true },
   { id: 'florina_beach', label: 'Florina Beach', x: 564, y: 238, tag: 'BOSS Lv.55', isBoss: true },
+
+  // Ossyria Sky & Snow Continent (Top-Right Airship Route!)
+  { id: 'orbis_airship', label: 'Airship', x: 520, y: 42, tag: 'BOSS Lv.100', isBoss: true },
+  { id: 'orbis_town', label: 'Orbis', x: 590, y: 42, tag: 'Sky Hub', isTown: true },
+  { id: 'el_nath_snowfield', label: 'El Nath', x: 592, y: 92, tag: 'Lv.85-95' },
+  { id: 'el_nath_dead_mine', label: 'Dead Mine', x: 596, y: 140, tag: 'Lv.100-110' },
+  { id: 'zakum_altar', label: 'Zakum Altar', x: 594, y: 188, tag: 'RAID Lv.120', isBoss: true },
 ];
 
 const EDGES: [string, string][] = [
@@ -75,6 +82,11 @@ const EDGES: [string, string][] = [
   ['sleepywood_ant_tunnel', 'sleepywood_ant_tunnel_deep'],
   ['sleepywood_ant_tunnel_deep', 'sleepywood_drake_cave'],
   ['sleepywood_drake_cave', 'cursed_sanctuary'],
+  ['ellinia_forest', 'orbis_airship'],
+  ['orbis_airship', 'orbis_town'],
+  ['orbis_town', 'el_nath_snowfield'],
+  ['el_nath_snowfield', 'el_nath_dead_mine'],
+  ['el_nath_dead_mine', 'zakum_altar'],
 ];
 
 export class WorldMapWindow {

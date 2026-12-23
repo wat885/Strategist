@@ -209,5 +209,41 @@
         { "itemId": "power_elixir", "quantity": 15 }
       ]
     }
+  },
+  "crimson_balrog_raid": {
+    "id": "crimson_balrog_raid",
+    "title": "Sky Ambush: Crimson Balrog (Lv.100)",
+    "description": "Board the Orbis Airship from Ellinia and defeat the dreaded Crimson Balrog attacking mid-flight!",
+    "npcId": "npc_chief",
+    "minLevel": 80,
+    "objectives": [
+      { "type": "kill", "targetId": "crimson_balrog", "required": 1, "label": "Crimson Balrog Defeated" }
+    ],
+    "rewards": {
+      "exp": 45000,
+      "mesos": 60000,
+      "items": [
+        { "itemId": "balrog_wings_cape", "quantity": 1 },
+        { "itemId": "scroll_gloves_att_60", "quantity": 2 }
+      ]
+    }
+  },
+  "zakum_expedition": {
+    "id": "zakum_expedition",
+    "title": "Expedition: Zakum's Altar (Lv.120)",
+    "description": "Travel through Orbis, El Nath, and Dead Mine to slay the 8-armed raid boss Zakum and claim the Zakum Helmet!",
+    "npcId": "npc_chief",
+    "minLevel": 100,
+    "objectives": [
+      { "type": "kill", "targetId": "zakum", "required": 1, "label": "Zakum Defeated" }
+    ],
+    "rewards": {
+      "exp": 120000,
+      "mesos": 150000,
+      "items": [
+        { "itemId": "zakum_helmet", "quantity": 1 },
+        { "itemId": "power_elixir", "quantity": 20 }
+      ]
+    }
   }
 }

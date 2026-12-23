@@ -3,7 +3,7 @@ import type { FloatingTextManager } from './FloatingText';
 import type { LootDrop } from './LootDrop';
 import type { Player } from './Player';
 
-export type PetType = 'kitty' | 'yeti' | 'slime';
+export type PetType = 'kitty' | 'yeti' | 'slime' | 'husky' | 'balrog' | 'pinkbean';
 
 export interface PetSaveData {
   enabled: boolean;
@@ -17,6 +17,9 @@ export const PET_CATALOG: Record<PetType, { name: string; thai: string; color: s
   kitty: { name: 'Brown Kitty', thai: 'แมวน้ำตาล', color: '#d97706', accent: '#fef3c7' },
   yeti: { name: 'Jr. Yeti', thai: 'เยติจิ๋ว', color: '#e0f2fe', accent: '#38bdf8' },
   slime: { name: 'Ribbon Slime', thai: 'สไลม์โบว์แดง', color: '#4ade80', accent: '#ef4444' },
+  husky: { name: 'Snow Husky', thai: 'ฮัสกี้', color: '#94a3b8', accent: '#f8fafc' },
+  balrog: { name: 'Mini Balrog', thai: 'มินิบัลร็อก', color: '#dc2626', accent: '#facc15' },
+  pinkbean: { name: 'Pink Bean', thai: 'พิงก์บีน', color: '#f472b6', accent: '#fef08a' },
 };
 
 export class Pet {

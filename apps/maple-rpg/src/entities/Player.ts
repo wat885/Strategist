@@ -1,4 +1,5 @@
 import type {
+  AuraStyle,
   ClassData,
   EquipSlot,
   GameDatabase,
@@ -7,7 +8,10 @@ import type {
   Rect,
   SkillData,
   StatKey,
+  WingStyle,
 } from '../engine/types';
+
+export const ALL_EQUIP_SLOTS: EquipSlot[] = ['weapon', 'armor', 'hat', 'gloves', 'cape', 'shoes'];
 import { PhysicsBody } from '../physics/PhysicsBody';
 
 export const STAND_HEIGHT = 54;
@@ -55,8 +59,10 @@ export interface PlayerSaveData {
   ap: number;
   sp: number;
   mesos: number;
-  equipment: Record<EquipSlot, string | null>;
-  equipEnhancements?: Record<EquipSlot, number>;
+  equipment: Partial<Record<EquipSlot, string | null>>;
+  equipEnhancements?: Partial<Record<EquipSlot, number>>;
+  auraStyle?: AuraStyle;
+  wingStyle?: WingStyle;
   inventory: [string, number][];
   skillLevels: [string, number][];
 }
@@ -98,14 +104,24 @@ export class Player {
     weapon: 'wooden_sword',
     armor: 'adventurer_tunic',
     hat: 'red_headband',
+    gloves: null,
+    cape: null,
+    shoes: null,
   };
 
-  // Classic MapleStory Scroll Enhancement levels (+0 to +7)
+  // Classic Scroll Enhancement levels (+0 to +7)
   public equipEnhancements: Record<EquipSlot, number> = {
     weapon: 0,
     armor: 0,
     hat: 0,
+    gloves: 0,
+    cape: 0,
+    shoes: 0,
   };
+
+  // Style Shop Cosmetics
+  public auraStyle: AuraStyle = 'none';
+  public wingStyle: WingStyle = 'none';
 
   public readonly inventory = new Map<string, number>([
     ['red_potion', 6],
@@ -175,11 +191,14 @@ export class Player {
     this.mesos = 100;
 
     this.equipment = {
-      weapon: cls.starterEquipment.weapon,
-      armor: cls.starterEquipment.armor,
-      hat: cls.starterEquipment.hat,
+      weapon: cls.starterEquipment.weapon ?? null,
+      armor: cls.starterEquipment.armor ?? null,
+      hat: cls.starterEquipment.hat ?? null,
+      gloves: cls.starterEquipment.gloves ?? null,
+      cape: cls.starterEquipment.cape ?? null,
+      shoes: cls.starterEquipment.shoes ?? null,
     };
-    this.equipEnhancements = { weapon: 0, armor: 0, hat: 0 };
+    this.equipEnhancements = { weapon: 0, armor: 0, hat: 0, gloves: 0, cape: 0, shoes: 0 };
 
     this.inventory.clear();
     this.inventory.set('red_potion', 6);
@@ -232,15 +251,15 @@ export class Player {
   public recalcDerivedStats(db: GameDatabase, fillIfFirst = false): void {
     let bonusHp = 0;
     let bonusMp = 0;
-    for (const slot of ['weapon', 'armor', 'hat'] as EquipSlot[]) {
+    for (const slot of ALL_EQUIP_SLOTS) {
       const id = this.equipment[slot];
       if (!id) continue;
       const item = db.items[id];
       bonusHp += item?.stats?.maxHp ?? 0;
       bonusMp += item?.stats?.maxMp ?? 0;
     }
-    // Enhancement HP bonus on armor/hat (+20 HP per +1)
-    bonusHp += (this.equipEnhancements.armor + this.equipEnhancements.hat) * 20;
+    // Enhancement HP bonus on armor/hat/cape/shoes (+20 HP per +1)
+    bonusHp += (this.equipEnhancements.armor + this.equipEnhancements.hat + this.equipEnhancements.cape + this.equipEnhancements.shoes) * 20;
     this.maxHp = this.baseMaxHp + bonusHp;
     this.maxMp = this.baseMaxMp + bonusMp;
     if (fillIfFirst) {
@@ -254,15 +273,16 @@ export class Player {
 
   public getEquipStatBonus(stat: 'watk' | 'def' | StatKey | 'maxHp' | 'maxMp', db: GameDatabase): number {
     let total = 0;
-    for (const slot of ['weapon', 'armor', 'hat'] as EquipSlot[]) {
+    for (const slot of ALL_EQUIP_SLOTS) {
       const id = this.equipment[slot];
       if (!id) continue;
       const item = db.items[id];
       total += item?.stats?.[stat] ?? 0;
     }
     const cls = this.getClassData(db);
-    if (stat === 'watk' && this.equipment.weapon) {
-      total += this.equipEnhancements.weapon * 4;
+    if (stat === 'watk') {
+      if (this.equipment.weapon) total += this.equipEnhancements.weapon * 4;
+      if (this.equipment.gloves) total += this.equipEnhancements.gloves * 3;
     } else if (stat === cls.primaryStat && this.equipment.weapon) {
       total += this.equipEnhancements.weapon * 2;
     } else if (stat === 'def') {
@@ -670,6 +690,8 @@ export class Player {
       mesos: this.mesos,
       equipment: { ...this.equipment },
       equipEnhancements: { ...this.equipEnhancements },
+      auraStyle: this.auraStyle,
+      wingStyle: this.wingStyle,
       inventory: Array.from(this.inventory.entries()),
       skillLevels: Array.from(this.skillLevels.entries()),
     };
@@ -699,12 +721,20 @@ export class Player {
       weapon: data.equipment.weapon ?? null,
       armor: data.equipment.armor ?? null,
       hat: data.equipment.hat ?? null,
+      gloves: data.equipment.gloves ?? null,
+      cape: data.equipment.cape ?? null,
+      shoes: data.equipment.shoes ?? null,
     };
     this.equipEnhancements = {
       weapon: data.equipEnhancements?.weapon ?? 0,
       armor: data.equipEnhancements?.armor ?? 0,
       hat: data.equipEnhancements?.hat ?? 0,
+      gloves: data.equipEnhancements?.gloves ?? 0,
+      cape: data.equipEnhancements?.cape ?? 0,
+      shoes: data.equipEnhancements?.shoes ?? 0,
     };
+    this.auraStyle = data.auraStyle ?? 'none';
+    this.wingStyle = data.wingStyle ?? 'none';
     this.inventory.clear();
     for (const [id, qty] of data.inventory) {
       if (qty > 0 && db.items[id]) {

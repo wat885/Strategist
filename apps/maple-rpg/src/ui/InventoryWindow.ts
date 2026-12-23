@@ -110,6 +110,9 @@ export class InventoryWindow {
           ${this.renderEquipSlot('Weapon', 'weapon')}
           ${this.renderEquipSlot('Armor', 'armor')}
           ${this.renderEquipSlot('Hat', 'hat')}
+          ${this.renderEquipSlot('Gloves', 'gloves')}
+          ${this.renderEquipSlot('Cape', 'cape')}
+          ${this.renderEquipSlot('Shoes', 'shoes')}
         </div>
 
         <div class="tab-bar">

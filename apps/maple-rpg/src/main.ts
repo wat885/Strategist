@@ -223,7 +223,7 @@ async function bootstrap(): Promise<void> {
     () => refreshAllWindows(true)
   );
   const controlsWindow = new ControlsWindow(controlsContainer, player, db);
-  const petWindow = new PetWindow(petContainer, pet, () => {
+  const petWindow = new PetWindow(petContainer, pet, player, () => {
     saveSystem.save(mapManager.currentMapData.id, player, quests, pet);
   });
   const worldMapWindow = new WorldMapWindow(worldMapContainer, db, player, warpToMap);
