@@ -12,6 +12,7 @@ import { ProjectileManager } from './entities/Projectile';
 import { DebugRenderer } from './render/DebugRenderer';
 import { WorldRenderer } from './render/WorldRenderer';
 import { AudioSystem } from './systems/AudioSystem';
+import { AutoBattleSystem } from './systems/AutoBattleSystem';
 import { CombatSystem } from './systems/CombatSystem';
 import { MapManager } from './systems/MapManager';
 import { ProgressionSystem } from './systems/ProgressionSystem';
@@ -48,6 +49,7 @@ async function bootstrap(): Promise<void> {
   const toastEl = document.getElementById('toast-banner') as HTMLElement;
   const mapBtn = document.getElementById('btn-map') as HTMLButtonElement;
   const petBtn = document.getElementById('btn-pet') as HTMLButtonElement;
+  const autoBtn = document.getElementById('btn-auto') as HTMLButtonElement;
   const keysBtn = document.getElementById('btn-keys') as HTMLButtonElement;
   const cheatsBtn = document.getElementById('btn-cheats') as HTMLButtonElement;
   const touchBtn = document.getElementById('btn-touch') as HTMLButtonElement;
@@ -334,8 +336,17 @@ async function bootstrap(): Promise<void> {
     }
   );
 
+  const autoBattle = new AutoBattleSystem();
+  const toggleAutoBattle = (): void => {
+    const on = autoBattle.toggle(input);
+    autoBtn.classList.toggle('active', on);
+    autoBtn.textContent = on ? '🤖 AUTO: ON (T)' : '🤖 AUTO (T)';
+    showToast(on ? '🤖 Auto-Farm ON!' : 'Auto-Farm OFF');
+  };
+
   mapBtn.addEventListener('click', () => worldMapWindow.toggle(mapManager.currentMapData.id));
   petBtn.addEventListener('click', () => petWindow.toggle());
+  autoBtn.addEventListener('click', toggleAutoBattle);
   keysBtn.addEventListener('click', () => controlsWindow.toggle());
   cheatsBtn.addEventListener('click', () => cheatWindow.toggle());
   const touchControls = new TouchControls(touchContainer, mobileHudEl, input, {
@@ -346,10 +357,14 @@ async function bootstrap(): Promise<void> {
     onMap: () => worldMapWindow.toggle(mapManager.currentMapData.id),
     onPet: () => petWindow.toggle(),
     onChars: () => {
+      autoBattle.setEnabled(false, input);
+      autoBtn.classList.remove('active');
+      autoBtn.textContent = '🤖 AUTO (T)';
       saveSystem.save(mapManager.currentMapData.id, player, quests, pet);
       charCreate.open(saveSystem.listSlots(), saveSystem.activeSlot);
     },
     onCheats: () => cheatWindow.toggle(),
+    onToggleAuto: toggleAutoBattle,
     onToggleMute: () => {
       const muted = audio.toggleMute();
       showToast(muted ? 'Audio Muted' : 'Audio Enabled');
@@ -435,6 +450,7 @@ async function bootstrap(): Promise<void> {
       if (input.wasPressed('KeyQ')) questWindow.toggle();
       if (input.wasPressed('KeyH')) controlsWindow.toggle();
       if (input.wasPressed('KeyP')) petWindow.toggle();
+      if (input.wasPressed('KeyT')) toggleAutoBattle();
       if (input.wasPressed('KeyW')) worldMapWindow.toggle(mapManager.currentMapData.id);
       if (input.wasPressed('F9')) cheatWindow.toggle();
       if (input.wasPressed('Escape')) {
@@ -527,6 +543,11 @@ async function bootstrap(): Promise<void> {
         return;
       }
 
+      // Auto-Farm / Auto-Battle AI (generates virtual keys before FSM runs)
+      autoBattle.update(player, mapManager, input, db, audio, floatingText, dt, () =>
+        refreshAllWindows()
+      );
+
       // Update Player FSM & Combat
       fsm.update(player, input, mapManager.footholdMap, db, dt, {
         onSkillStart: (skill) => {
@@ -595,7 +616,7 @@ async function bootstrap(): Promise<void> {
         dt
       );
 
-      touchControls.sync(player, db, mapManager, quests, audio, dt);
+      touchControls.sync(player, db, mapManager, quests, audio, dt, autoBattle.enabled);
       input.endFrame();
     },
     () => {
@@ -626,7 +647,8 @@ async function bootstrap(): Promise<void> {
         db,
         quests,
         audio,
-        combat.comboCount
+        combat.comboCount,
+        autoBattle.enabled
       );
     }
   );

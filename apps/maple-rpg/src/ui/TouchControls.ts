@@ -14,6 +14,7 @@ export interface TouchMenuCallbacks {
   onPet: () => void;
   onChars: () => void;
   onCheats: () => void;
+  onToggleAuto: () => void;
   onToggleMute: () => void;
 }
 
@@ -57,7 +58,8 @@ export class TouchControls {
     mapManager: MapManager,
     quests: QuestSystem,
     audio: AudioSystem,
-    dt: number
+    dt: number,
+    autoEnabled = false
   ): void {
     this.syncAccum += dt;
     if (this.syncAccum < 0.08) return;
@@ -145,6 +147,11 @@ export class TouchControls {
       questBtn.innerHTML =
         readyCount > 0 ? `Quest <span class="t-badge adv">!</span>` : 'Quest';
     }
+    const autoBtn = this.el.querySelector('[data-menu="auto"]');
+    if (autoBtn) {
+      autoBtn.classList.toggle('active', autoEnabled);
+      autoBtn.textContent = autoEnabled ? '🤖ON' : '🤖AUTO';
+    }
 
     // 4. Contextual Buttons: Revive (only when dead), Talk/Portal glow, Potion counts
     const reviveBtn = this.el.querySelector<HTMLElement>('[data-key="KeyR"]');
@@ -202,6 +209,7 @@ export class TouchControls {
         <button class="t-menu-btn" data-menu="map">Map</button>
         <button class="t-menu-btn" data-menu="pet">Pet</button>
         <button class="t-menu-btn" data-menu="chars">Char</button>
+        <button class="t-menu-btn auto" data-menu="auto">🤖AUTO</button>
         <button class="t-menu-btn gm" data-menu="cheats">⚡GM</button>
       </div>
 
@@ -323,6 +331,7 @@ export class TouchControls {
         else if (m === 'map') this.callbacks.onMap();
         else if (m === 'pet') this.callbacks.onPet();
         else if (m === 'chars') this.callbacks.onChars();
+        else if (m === 'auto') this.callbacks.onToggleAuto();
         else if (m === 'cheats') this.callbacks.onCheats();
         return;
       }

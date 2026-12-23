@@ -17,7 +17,8 @@ export class HUDRenderer {
     db: GameDatabase,
     quests: QuestSystem,
     audio: AudioSystem,
-    comboCount = 0
+    comboCount = 0,
+    autoEnabled = false
   ): void {
     const isMobile =
       typeof window !== 'undefined' &&
@@ -60,6 +61,24 @@ export class HUDRenderer {
     const boss = mapManager.getActiveBoss();
     if (boss) {
       this.drawBossBar(ctx, width, boss.data.name, boss.data.level, boss.hp, boss.data.maxHp);
+    }
+
+    // 2b. Pulsing AUTO-FARMING status indicator
+    if (autoEnabled) {
+      const ay = boss ? 54 : 14;
+      const label = '🤖 AUTO-FARMING (T)';
+      ctx.font = 'bold 11px "Segoe UI", sans-serif';
+      const aw = ctx.measureText(label).width + 20;
+      ctx.fillStyle = 'rgba(20, 83, 45, 0.9)';
+      ctx.beginPath();
+      ctx.roundRect(width / 2 - aw / 2, ay, aw, 22, 11);
+      ctx.fill();
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.fillStyle = '#bbf7d0';
+      ctx.textAlign = 'center';
+      ctx.fillText(label, width / 2, ay + 15);
     }
 
     // 3. Top-right current map pill & Mute status (desktop only — mobile uses #mobile-hud)

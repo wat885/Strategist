@@ -123,6 +123,21 @@ body {
   color: #fef08a;
 }
 
+.bar-btn.auto,
+.t-menu-btn.auto {
+  border-color: #22c55e;
+  background: linear-gradient(180deg, #166534 0%, #14532d 100%);
+  color: #bbf7d0;
+}
+
+.bar-btn.auto.active,
+.t-menu-btn.auto.active {
+  border-color: #fde047;
+  background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+  color: #ffffff;
+  box-shadow: 0 0 10px rgba(74, 222, 128, 0.75);
+}
+
 /* GM / Cheats Console Window */
 #cheat-window {
   width: 390px;
