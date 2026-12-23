@@ -10,6 +10,7 @@ import { Player } from './entities/Player';
 import { PlayerFSM } from './entities/PlayerFSM';
 import { ProjectileManager } from './entities/Projectile';
 import { DebugRenderer } from './render/DebugRenderer';
+import { assets } from './render/AssetManager';
 import { WorldRenderer } from './render/WorldRenderer';
 import { AudioSystem } from './systems/AudioSystem';
 import { AutoBattleSystem } from './systems/AutoBattleSystem';
@@ -72,6 +73,7 @@ async function bootstrap(): Promise<void> {
   };
 
   const db = await loadGameDatabase();
+  assets.preloadAll();
   const input = new InputManager();
   const camera = new Camera(canvas.width, canvas.height);
   const audio = new AudioSystem();

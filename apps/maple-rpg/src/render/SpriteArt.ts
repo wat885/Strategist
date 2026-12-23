@@ -4,6 +4,7 @@ import { PET_CATALOG, type Pet } from '../entities/Pet';
 import type { Player } from '../entities/Player';
 import type { TreasureChest } from '../entities/TreasureChest';
 import type { QuestSystem } from '../systems/QuestSystem';
+import { assets } from './AssetManager';
 
 const INK = '#2a1d17';
 
@@ -862,7 +863,17 @@ export function drawMapleMob(ctx: CanvasRenderingContext2D, mob: Mob, time: numb
   ctx.strokeStyle = INK;
   ctx.lineWidth = mob.data.isBoss ? 3 : 2.1;
 
-  if (
+  const customSprite = assets.getMobSprite(mob.data.id);
+  if (customSprite) {
+    const aspect = customSprite.width / Math.max(1, customSprite.height);
+    const drawH = h * (mob.data.isBoss ? 1.24 : 1.28);
+    const drawW = drawH * aspect;
+    if (mob.isFlashing) {
+      ctx.filter = 'brightness(2.2) contrast(1.1)';
+    }
+    ctx.drawImage(customSprite.canvas, -drawW * 0.5, -drawH, drawW, drawH);
+    ctx.filter = 'none';
+  } else if (
     mob.data.id === 'green_slime' ||
     mob.data.id === 'king_slime' ||
     mob.data.id === 'bubbling'
