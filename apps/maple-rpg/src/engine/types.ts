@@ -120,7 +120,8 @@ export type SkillKind =
   | 'projectile'
   | 'teleport'
   | 'flash_jump'
-  | 'heal';
+  | 'heal'
+  | 'passive';
 
 export type ProjectileStyle =
   | 'arrow'
@@ -174,6 +175,14 @@ export interface SkillData {
   statusEffect?: 'freeze' | 'stun' | 'poison';
   statusDurationSec?: number;
   minLevelRequired?: number;
+  jobTier?: 2 | 3 | 4;
+  buffDamageBonus?: number;
+  guaranteedCrit?: boolean;
+  passiveAtkBonus?: number;
+  passiveMasteryBonus?: number;
+  passiveCritBonus?: number;
+  passiveSpeedBonus?: number;
+  passiveMpLeech?: number;
 }
 
 export type EquipSlot = 'weapon' | 'armor' | 'hat';
@@ -245,8 +254,9 @@ export interface ClassData {
   starterEquipment: Record<EquipSlot, string>;
   basicSkillId: string;
   skillIds: [string, string, string, string]; // mapped to Shift, A, D, F
-  thirdJobSkillId?: string; // mapped to V (unlocked at 3rd Job Lv.6)
-  ultimateSkillId?: string; // mapped to G (unlocked at Lv.5 / 4th Job)
+  passiveSkillId?: string; // 2nd Job archetype passive skill
+  thirdJobSkillId?: string; // mapped to V (unlocked at 3rd Job Lv.70)
+  ultimateSkillId?: string; // mapped to G (unlocked at 4th Job Lv.120)
 }
 
 export interface NpcData {

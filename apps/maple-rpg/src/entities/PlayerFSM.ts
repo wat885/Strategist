@@ -27,7 +27,7 @@ export class PlayerFSM {
   ): void {
     player.updateTimers(dt);
 
-    const maxWalkSpeed = BASE_WALK_SPEED + player.getSpeedBonus();
+    const maxWalkSpeed = BASE_WALK_SPEED + player.getSpeedBonus(db);
     const left = input.isDown('ArrowLeft');
     const right = input.isDown('ArrowRight');
     const up = input.isDown('ArrowUp');

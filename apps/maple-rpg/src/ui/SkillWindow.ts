@@ -8,6 +8,7 @@ export class SkillWindow {
   private readonly onChanged?: () => void;
   private readonly onAdvanceJob?: (tier: 3 | 4, jobName: string) => void;
   private visible = false;
+  private activeTab: 'all' | '2' | '3' | '4' = 'all';
 
   constructor(
     container: HTMLElement,
@@ -57,6 +58,14 @@ export class SkillWindow {
       this.close();
       return;
     }
+    if (action === 'tab') {
+      const next = target.dataset.tab as 'all' | '2' | '3' | '4' | undefined;
+      if (next) {
+        this.activeTab = next;
+        this.render();
+      }
+      return;
+    }
     if (action === 'advance_job') {
       const res = this.player.advanceJob(this.db);
       if (res) {
@@ -78,12 +87,17 @@ export class SkillWindow {
     const cls = this.player.getClassData(this.db);
     const ids = [
       ...cls.skillIds,
+      ...(cls.passiveSkillId ? [cls.passiveSkillId] : []),
       ...(cls.thirdJobSkillId ? [cls.thirdJobSkillId] : []),
       ...(cls.ultimateSkillId ? [cls.ultimateSkillId] : []),
     ];
-    const skills = ids
+    const allSkills = ids
       .map((id) => this.db.skills[id])
       .filter((s): s is SkillData => Boolean(s));
+    const skills =
+      this.activeTab === 'all'
+        ? allSkills
+        : allSkills.filter((s) => String(s.jobTier ?? 2) === this.activeTab);
     const adv = this.player.canAdvanceJob(this.db);
 
     this.el.innerHTML = `
@@ -106,6 +120,13 @@ export class SkillWindow {
           <span>${this.player.sp}</span>
         </div>
 
+        <div class="tab-bar">
+          <button class="tab-btn ${this.activeTab === 'all' ? 'active' : ''}" data-action="tab" data-tab="all">All</button>
+          <button class="tab-btn ${this.activeTab === '2' ? 'active' : ''}" data-action="tab" data-tab="2">2nd</button>
+          <button class="tab-btn ${this.activeTab === '3' ? 'active' : ''}" data-action="tab" data-tab="3">3rd (70)</button>
+          <button class="tab-btn ${this.activeTab === '4' ? 'active' : ''}" data-action="tab" data-tab="4">4th (120)</button>
+        </div>
+
         <div class="item-list">
           ${skills.map((skill) => this.renderSkillRow(skill)).join('')}
         </div>
@@ -121,12 +142,22 @@ export class SkillWindow {
     const mpCost = this.player.getSkillMpCost(skill);
 
     let effectText = '';
-    if (skill.kind === 'buff') {
+    if (skill.kind === 'passive') {
+      const parts: string[] = [];
+      if (skill.passiveAtkBonus) parts.push(`+${skill.passiveAtkBonus * lv} ATK`);
+      if (skill.passiveMasteryBonus) parts.push(`+${Math.round(skill.passiveMasteryBonus * lv * 100)}% Mastery`);
+      if (skill.passiveCritBonus) parts.push(`+${Math.round(skill.passiveCritBonus * lv * 100)}% Crit`);
+      if (skill.passiveSpeedBonus) parts.push(`+${skill.passiveSpeedBonus * lv} SPD`);
+      if (skill.passiveMpLeech) parts.push(`+${skill.passiveMpLeech * lv} MP/Hit`);
+      effectText = `Passive: ${parts.join(' • ') || 'Always Active'}`;
+    } else if (skill.kind === 'buff') {
       const parts: string[] = [];
       if (skill.buffDefBonus) parts.push(`+DEF`);
       if (skill.buffAtkBonus) parts.push(`+ATK`);
       if (skill.buffSpeedBonus) parts.push(`+SPD`);
       if (skill.buffCritBonus) parts.push(`+CRIT`);
+      if (skill.buffExpBonus) parts.push(`+${Math.round(skill.buffExpBonus * 100)}% EXP`);
+      if (skill.buffDamageBonus) parts.push(`+${Math.round(skill.buffDamageBonus * 100)}% DMG`);
       effectText = `${parts.join('/')} Buff • ${mpCost} MP`;
     } else if (skill.kind === 'teleport' || skill.kind === 'flash_jump') {
       effectText = `Mobility • ${mpCost} MP`;
@@ -135,7 +166,8 @@ export class SkillWindow {
     } else {
       const multPct = Math.round(this.player.getSkillDamageMultiplier(skill) * 100);
       const hitsLabel = skill.hitCount && skill.hitCount > 1 ? ` x${skill.hitCount}` : skill.projectileCount && skill.projectileCount > 1 ? ` x${skill.projectileCount}` : '';
-      effectText = `${multPct}%${hitsLabel} DMG • ${skill.maxTargets} tgt • ${mpCost} MP`;
+      const critLabel = skill.guaranteedCrit ? ' [100% CRIT]' : '';
+      effectText = `${multPct}%${hitsLabel}${critLabel} DMG • ${skill.maxTargets} tgt • ${mpCost} MP`;
     }
 
     return `

@@ -123,6 +123,7 @@ export class CheatWindow {
     const ids = [
       cls.basicSkillId,
       ...cls.skillIds,
+      ...(cls.passiveSkillId ? [cls.passiveSkillId] : []),
       ...(cls.thirdJobSkillId ? [cls.thirdJobSkillId] : []),
       ...(cls.ultimateSkillId ? [cls.ultimateSkillId] : []),
     ];

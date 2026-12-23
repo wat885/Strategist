@@ -32,6 +32,7 @@ export interface ActiveBuff {
   speedBonus: number;
   critBonus: number;
   expBonus: number;
+  damageBonus: number;
   color: string;
 }
 
@@ -199,8 +200,8 @@ export class Player {
         this.skillLevels.set(sk.id, sk.defaultLevel);
       }
     }
-    if (cls.thirdJobSkillId && db.skills[cls.thirdJobSkillId]) {
-      this.skillLevels.set(cls.thirdJobSkillId, 1);
+    if (cls.passiveSkillId && db.skills[cls.passiveSkillId]) {
+      this.skillLevels.set(cls.passiveSkillId, db.skills[cls.passiveSkillId].defaultLevel);
     }
     if (cls.thirdJobSkillId && db.skills[cls.thirdJobSkillId]) {
       this.skillLevels.set(cls.thirdJobSkillId, 1);
@@ -297,8 +298,29 @@ export class Player {
     };
   }
 
+  public getPassiveBonuses(db: GameDatabase): {
+    atk: number;
+    mastery: number;
+    crit: number;
+    speed: number;
+    mpLeech: number;
+  } {
+    const cls = this.getClassData(db);
+    if (!cls.passiveSkillId) return { atk: 0, mastery: 0, crit: 0, speed: 0, mpLeech: 0 };
+    const sk = db.skills[cls.passiveSkillId];
+    const lv = this.getSkillLevel(cls.passiveSkillId);
+    if (!sk || lv <= 0) return { atk: 0, mastery: 0, crit: 0, speed: 0, mpLeech: 0 };
+    return {
+      atk: (sk.passiveAtkBonus ?? 0) * lv,
+      mastery: (sk.passiveMasteryBonus ?? 0) * lv,
+      crit: (sk.passiveCritBonus ?? 0) * lv,
+      speed: (sk.passiveSpeedBonus ?? 0) * lv,
+      mpLeech: (sk.passiveMpLeech ?? 0) * lv,
+    };
+  }
+
   public getWeaponAttack(db: GameDatabase): number {
-    let watk = Math.max(8, this.getEquipStatBonus('watk', db));
+    let watk = Math.max(8, this.getEquipStatBonus('watk', db)) + this.getPassiveBonuses(db).atk;
     for (const buff of this.buffs.values()) {
       watk += buff.atkBonus;
     }
@@ -337,20 +359,28 @@ export class Player {
     return reduction;
   }
 
-  public getSpeedBonus(): number {
-    let bonus = 0;
+  public getSpeedBonus(db?: GameDatabase): number {
+    let bonus = db ? this.getPassiveBonuses(db).speed : 0;
     for (const buff of this.buffs.values()) {
       bonus += buff.speedBonus;
     }
     return bonus;
   }
 
-  public getCritBonus(): number {
-    let bonus = 0;
+  public getCritBonus(db?: GameDatabase): number {
+    let bonus = db ? this.getPassiveBonuses(db).crit : 0;
     for (const buff of this.buffs.values()) {
       bonus += buff.critBonus;
     }
     return bonus;
+  }
+
+  public getDamageBuffMultiplier(): number {
+    let bonus = 0;
+    for (const buff of this.buffs.values()) {
+      bonus += buff.damageBonus;
+    }
+    return 1 + bonus;
   }
 
   public getExpBonusMultiplier(): number {
@@ -398,6 +428,7 @@ export class Player {
     const primary = this.getEffectiveStat(cls.primaryStat, db);
     const secondary = this.getEffectiveStat(cls.secondaryStat, db);
     const watk = this.getWeaponAttack(db);
+    const effMastery = Math.min(0.92, this.mastery + this.getPassiveBonuses(db).mastery);
     const levelBoost = 1 + Math.max(0, this.level - 1) * 0.032;
 
     const max = Math.max(2, Math.round(((primary * 4.0 + secondary) / 100) * watk * levelBoost));
@@ -405,7 +436,7 @@ export class Player {
       1,
       Math.min(
         max,
-        Math.round(((primary * 4.0 * 0.9 * this.mastery + secondary) / 100) * watk * levelBoost)
+        Math.round(((primary * 4.0 * 0.9 * effMastery + secondary) / 100) * watk * levelBoost)
       )
     );
     return { min, max };
@@ -455,6 +486,7 @@ export class Player {
     const speedBonus = skill.buffSpeedBonus ? skill.buffSpeedBonus + (lv - 1) * 6 : 0;
     const critBonus = skill.buffCritBonus ? skill.buffCritBonus + (lv - 1) * 0.02 : 0;
     const expBonus = skill.buffExpBonus ? skill.buffExpBonus + (lv - 1) * 0.05 : 0;
+    const damageBonus = skill.buffDamageBonus ? skill.buffDamageBonus + (lv - 1) * 0.04 : 0;
 
     const buff: ActiveBuff = {
       skillId: skill.id,
@@ -467,6 +499,7 @@ export class Player {
       speedBonus,
       critBonus,
       expBonus,
+      damageBonus,
       color: skill.vfxColor,
     };
     this.buffs.set(skill.id, buff);
@@ -685,8 +718,8 @@ export class Player {
       const sk = db.skills[sid];
       if (sk) this.skillLevels.set(sk.id, sk.defaultLevel);
     }
-    if (cls.thirdJobSkillId && db.skills[cls.thirdJobSkillId]) {
-      this.skillLevels.set(cls.thirdJobSkillId, 1);
+    if (cls.passiveSkillId && db.skills[cls.passiveSkillId]) {
+      this.skillLevels.set(cls.passiveSkillId, db.skills[cls.passiveSkillId].defaultLevel);
     }
     if (cls.thirdJobSkillId && db.skills[cls.thirdJobSkillId]) {
       this.skillLevels.set(cls.thirdJobSkillId, 1);

@@ -238,7 +238,67 @@ export function drawMapleSkillVfx(
       ctx.lineTo(ax, ay);
       ctx.stroke();
     }
-  } else if (atk.skill.id === 'ult_meteor') {
+  } else if (atk.skill.id === 'ult_heavens_hammer') {
+    // Colossal Golden Heaven's Hammer dropping from the sky!
+    const hy = y - 220 + Math.min(1, progress * 1.45) * 185;
+    ctx.fillStyle = '#fde047';
+    ctx.strokeStyle = '#92400e';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect(x - 64, hy - 54, 128, 64, 12);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(x - 10, hy - 140, 20, 88);
+    ctx.strokeRect(x - 10, hy - 140, 20, 88);
+    if (progress > 0.5) {
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 5 * (1 - progress);
+      ctx.beginPath();
+      ctx.ellipse(x, y - 4, 240 * progress, 36 * progress, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  } else if (atk.skill.id === 'ult_genesis') {
+    // Radiant Bishop Genesis Golden Light Pillars across the map!
+    for (const dx of [-220, -110, 0, 110, 220]) {
+      const gx = x + dx;
+      const gGrad = ctx.createLinearGradient(gx - 28, y - 240, gx + 28, y);
+      gGrad.addColorStop(0, 'rgba(254, 249, 195, 0)');
+      gGrad.addColorStop(0.5, `rgba(254, 240, 138, ${0.85 * (1 - progress * 0.45)})`);
+      gGrad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+      ctx.fillStyle = gGrad;
+      ctx.fillRect(gx - 28, y - 240, 56, 240);
+    }
+  } else if (atk.skill.id === 'ult_blizzard') {
+    // Map-wide I/L Arch Mage Blizzard ice shards & snowstorm!
+    for (let i = 0; i < 16; i++) {
+      const bx = x - 260 + i * 35;
+      const by = y - 210 + progress * 200 + (i % 3) * 20;
+      ctx.fillStyle = '#bae6fd';
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(bx, by + 22);
+      ctx.lineTo(bx - 10, by - 14);
+      ctx.lineTo(bx + 10, by - 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+  } else if (atk.skill.id === 'ult_boomerang_step' || atk.skill.id === 'band_of_thieves') {
+    // High-speed Shadower / Chief Bandit pink-purple shadow slashes!
+    ctx.strokeStyle = atk.skill.vfxColor;
+    ctx.lineWidth = 6 * (1 - progress * 0.4);
+    for (let i = -2; i <= 2; i++) {
+      const sx = x + i * 48;
+      ctx.beginPath();
+      ctx.moveTo(sx - 34, y - 62);
+      ctx.lineTo(sx + 34, y - 10);
+      ctx.moveTo(sx + 34, y - 62);
+      ctx.lineTo(sx - 34, y - 10);
+      ctx.stroke();
+    }
+  } else if (atk.skill.id === 'ult_meteor' || atk.skill.id === 'fp_explosion') {
     // Giant Arcane Meteors crashing down!
     for (const dx of [-180, -60, 60, 180]) {
       const mx = x + dx;

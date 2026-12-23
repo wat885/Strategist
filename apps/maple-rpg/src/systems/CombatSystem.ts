@@ -235,12 +235,18 @@ export class CombatSystem {
     const effLuk = player.getEffectiveLuk(this.db);
 
     const baseRoll = min + Math.random() * (max - min);
-    const critChance = Math.min(0.75, 0.14 + effLuk * 0.006 + player.getCritBonus());
-    const isCrit = player.cheats.oneHitKill || Math.random() < critChance;
+    const critChance = Math.min(0.85, 0.14 + effLuk * 0.006 + player.getCritBonus(this.db));
+    const isCrit = player.cheats.oneHitKill || Boolean(skill.guaranteedCrit) || Math.random() < critChance;
     const critMult = isCrit ? 1.55 : 1.0;
     const finalDamage = player.cheats.oneHitKill
       ? 99999
-      : Math.max(1, Math.round(baseRoll * skillMult * critMult));
+      : Math.max(1, Math.round(baseRoll * skillMult * critMult * player.getDamageBuffMultiplier()));
+
+    // Magician MP Eater passive: absorb MP on hit!
+    const mpLeech = player.getPassiveBonuses(this.db).mpLeech;
+    if (mpLeech > 0 && player.mp < player.maxMp) {
+      player.mp = Math.min(player.maxMp, player.mp + mpLeech);
+    }
 
     floatingText.spawn(
       mob.body.x + (Math.random() - 0.5) * 18,

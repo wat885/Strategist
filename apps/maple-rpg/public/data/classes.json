@@ -16,7 +16,8 @@
     "starterEquipment": { "weapon": "wooden_sword", "armor": "adventurer_tunic", "hat": "red_headband" },
     "basicSkillId": "basic_attack",
     "skillIds": ["power_strike", "slash_blast", "rage_buff", "rush_dash"],
-    "thirdJobSkillId": "dragon_roar",
+    "passiveSkillId": "warrior_mastery",
+    "thirdJobSkillId": "crusader_coma",
     "ultimateSkillId": "ult_brandish"
   },
   "page": {
@@ -36,8 +37,9 @@
     "starterEquipment": { "weapon": "wooden_sword", "armor": "iron_mail", "hat": "red_headband" },
     "basicSkillId": "basic_attack",
     "skillIds": ["power_strike", "flame_charge", "iron_body", "rush_dash"],
-    "thirdJobSkillId": "dragon_roar",
-    "ultimateSkillId": "ult_brandish"
+    "passiveSkillId": "warrior_mastery",
+    "thirdJobSkillId": "charged_blow",
+    "ultimateSkillId": "ult_heavens_hammer"
   },
   "spearman": {
     "id": "spearman",
@@ -56,8 +58,9 @@
     "starterEquipment": { "weapon": "iron_spear", "armor": "adventurer_tunic", "hat": "red_headband" },
     "basicSkillId": "spear_poke",
     "skillIds": ["spear_sweep", "dragon_fury", "hyper_body", "rush_dash"],
-    "thirdJobSkillId": "dragon_roar",
-    "ultimateSkillId": "ult_brandish"
+    "passiveSkillId": "warrior_mastery",
+    "thirdJobSkillId": "spear_crusher",
+    "ultimateSkillId": "dragon_roar"
   },
   "hunter": {
     "id": "hunter",
@@ -76,6 +79,7 @@
     "starterEquipment": { "weapon": "hunters_bow", "armor": "ranger_vest", "hat": "ranger_hood" },
     "basicSkillId": "bow_shot",
     "skillIds": ["arrow_blow", "arrow_bomb", "archer_focus", "flash_jump"],
+    "passiveSkillId": "archer_crit",
     "thirdJobSkillId": "snipe_burst",
     "ultimateSkillId": "ult_arrow_rain"
   },
@@ -96,8 +100,9 @@
     "starterEquipment": { "weapon": "steel_crossbow", "armor": "ranger_vest", "hat": "ranger_hood" },
     "basicSkillId": "crossbow_shot",
     "skillIds": ["iron_arrow", "power_shot", "archer_focus", "flash_jump"],
-    "thirdJobSkillId": "snipe_burst",
-    "ultimateSkillId": "ult_arrow_rain"
+    "passiveSkillId": "archer_crit",
+    "thirdJobSkillId": "arrow_eruption",
+    "ultimateSkillId": "ult_snipe"
   },
   "fp_wizard": {
     "id": "fp_wizard",
@@ -116,7 +121,8 @@
     "starterEquipment": { "weapon": "fire_staff", "armor": "mage_robe", "hat": "wizard_hat" },
     "basicSkillId": "energy_bolt",
     "skillIds": ["fire_arrow", "poison_breath", "magic_guard", "teleport"],
-    "thirdJobSkillId": "blizzard_storm",
+    "passiveSkillId": "mage_mp_eater",
+    "thirdJobSkillId": "fp_explosion",
     "ultimateSkillId": "ult_meteor"
   },
   "il_wizard": {
@@ -136,8 +142,9 @@
     "starterEquipment": { "weapon": "ice_staff", "armor": "mage_robe", "hat": "wizard_hat" },
     "basicSkillId": "energy_bolt",
     "skillIds": ["cold_beam", "thunder_bolt", "magic_guard", "teleport"],
+    "passiveSkillId": "mage_mp_eater",
     "thirdJobSkillId": "blizzard_storm",
-    "ultimateSkillId": "ult_meteor"
+    "ultimateSkillId": "ult_blizzard"
   },
   "cleric": {
     "id": "cleric",
@@ -156,8 +163,9 @@
     "starterEquipment": { "weapon": "holy_rod", "armor": "mage_robe", "hat": "wizard_hat" },
     "basicSkillId": "energy_bolt",
     "skillIds": ["holy_arrow", "cleric_heal", "magic_guard", "teleport"],
+    "passiveSkillId": "mage_mp_eater",
     "thirdJobSkillId": "holy_symbol",
-    "ultimateSkillId": "ult_meteor"
+    "ultimateSkillId": "ult_genesis"
   },
   "bandit": {
     "id": "bandit",
@@ -176,8 +184,9 @@
     "starterEquipment": { "weapon": "steel_dagger", "armor": "thief_garb", "hat": "shadow_bandana" },
     "basicSkillId": "dagger_stab",
     "skillIds": ["double_stab", "savage_blow", "thief_haste", "assaulter"],
-    "thirdJobSkillId": "triple_throw",
-    "ultimateSkillId": "ult_shadow_storm"
+    "passiveSkillId": "thief_crit",
+    "thirdJobSkillId": "band_of_thieves",
+    "ultimateSkillId": "ult_boomerang_step"
   },
   "assassin": {
     "id": "assassin",
@@ -196,8 +205,9 @@
     "starterEquipment": { "weapon": "garnier_claw", "armor": "thief_garb", "hat": "shadow_bandana" },
     "basicSkillId": "throw_star",
     "skillIds": ["lucky_seven", "avenger_star", "thief_haste", "flash_jump"],
-    "thirdJobSkillId": "triple_throw",
-    "ultimateSkillId": "ult_shadow_storm"
+    "passiveSkillId": "thief_crit",
+    "thirdJobSkillId": "shadow_partner",
+    "ultimateSkillId": "triple_throw"
   },
   "brawler": {
     "id": "brawler",
@@ -216,7 +226,8 @@
     "starterEquipment": { "weapon": "leather_knuckle", "armor": "pirate_coat", "hat": "pirate_bandana" },
     "basicSkillId": "knuckle_punch",
     "skillIds": ["somersault_kick", "corkscrew_blow", "energy_charge", "backspin_blow"],
-    "thirdJobSkillId": "dragon_roar",
+    "passiveSkillId": "pirate_quick",
+    "thirdJobSkillId": "energy_blast",
     "ultimateSkillId": "ult_dragon_strike"
   },
   "gunslinger": {
@@ -236,7 +247,8 @@
     "starterEquipment": { "weapon": "pirate_pistol", "armor": "pirate_coat", "hat": "pirate_bandana" },
     "basicSkillId": "pistol_shot",
     "skillIds": ["gun_double_shot", "invisible_shot", "pirate_wings", "flash_jump"],
-    "thirdJobSkillId": "snipe_burst",
+    "passiveSkillId": "pirate_quick",
+    "thirdJobSkillId": "burst_fire",
     "ultimateSkillId": "ult_battleship"
   }
 }

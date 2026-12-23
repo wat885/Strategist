@@ -86,8 +86,16 @@ export class WorldRenderer {
       }
     }
 
-    // 9. Pet Companion & Chibi Layered Player Rig
+    // 9. Pet Companion, Shadow Partner Clone & Chibi Layered Player Rig
     drawMaplePet(ctx, pet, this.time);
+    if (player.isAlive && player.buffs.has('shadow_partner')) {
+      ctx.save();
+      ctx.globalAlpha = 0.42;
+      ctx.translate(-player.body.facing * 24, -4 + Math.sin(this.time * 6) * 3);
+      ctx.filter = 'hue-rotate(240deg) saturate(2.5) brightness(0.65)';
+      drawMaplePlayer(ctx, player, db, this.time);
+      ctx.restore();
+    }
     if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 16) % 2 === 0) {
       ctx.save();
       ctx.globalAlpha = 0.45;
