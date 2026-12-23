@@ -92,6 +92,8 @@ export class InventoryWindow {
   };
 
   private render(): void {
+    const prevBodyScroll = this.el.querySelector('.stat-body')?.scrollTop ?? 0;
+    const prevListScroll = this.el.querySelector('.item-list')?.scrollTop ?? 0;
     const items: { item: ItemData; qty: number }[] = [];
     for (const [id, qty] of this.player.inventory.entries()) {
       if (qty <= 0) continue;
@@ -135,6 +137,10 @@ export class InventoryWindow {
         </div>
       </div>
     `;
+    const nextBody = this.el.querySelector('.stat-body');
+    const nextList = this.el.querySelector('.item-list');
+    if (nextBody) nextBody.scrollTop = prevBodyScroll;
+    if (nextList) nextList.scrollTop = prevListScroll;
   }
 
   private renderEquipSlot(label: string, slot: EquipSlot): string {

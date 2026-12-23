@@ -310,6 +310,7 @@ export class CheatWindow {
   }
 
   private render(): void {
+    const prevBodyScroll = this.el.querySelector('.stat-body')?.scrollTop ?? 0;
     const c = this.player.cheats;
     const mapOptions = Object.values(this.db.maps.maps)
       .map(
@@ -384,5 +385,7 @@ export class CheatWindow {
         </div>
       </div>
     `;
+    const nextBody = this.el.querySelector('.stat-body');
+    if (nextBody) nextBody.scrollTop = prevBodyScroll;
   }
 }

@@ -84,6 +84,8 @@ export class SkillWindow {
   };
 
   private render(): void {
+    const prevBodyScroll = this.el.querySelector('.stat-body')?.scrollTop ?? 0;
+    const prevListScroll = this.el.querySelector('.item-list')?.scrollTop ?? 0;
     const cls = this.player.getClassData(this.db);
     const ids = [
       ...cls.skillIds,
@@ -132,6 +134,10 @@ export class SkillWindow {
         </div>
       </div>
     `;
+    const nextBody = this.el.querySelector('.stat-body');
+    const nextList = this.el.querySelector('.item-list');
+    if (nextBody) nextBody.scrollTop = prevBodyScroll;
+    if (nextList) nextList.scrollTop = prevListScroll;
   }
 
   private renderSkillRow(skill: SkillData): string {

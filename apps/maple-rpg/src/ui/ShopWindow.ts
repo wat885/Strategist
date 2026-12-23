@@ -119,6 +119,8 @@ export class ShopWindow {
   private render(): void {
     const npc = this.activeNpc;
     if (!npc) return;
+    const prevBodyScroll = this.el.querySelector('.stat-body')?.scrollTop ?? 0;
+    const prevListScroll = this.el.querySelector('.item-list')?.scrollTop ?? 0;
 
     const shopIds = npc.shopItems ?? [];
     const buyRows = shopIds
@@ -168,6 +170,10 @@ export class ShopWindow {
         </div>
       </div>
     `;
+    const nextBody = this.el.querySelector('.stat-body');
+    const nextList = this.el.querySelector('.item-list');
+    if (nextBody) nextBody.scrollTop = prevBodyScroll;
+    if (nextList) nextList.scrollTop = prevListScroll;
   }
 
   private renderBuyRow(item: ItemData): string {
