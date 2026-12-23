@@ -96,14 +96,14 @@ export class PlayerFSM {
       }
 
       if (player.body.y <= ladder.topY) {
-        player.body.y = ladder.topY;
+        player.body.y = ladder.topY - 2;
         player.activeLadder = null;
         player.body.snapToGround(map);
         player.state = player.body.grounded ? 'IDLE' : 'JUMP';
         return;
       }
 
-      if (player.body.y >= ladder.bottomY) {
+      if (!up && player.body.y >= ladder.bottomY) {
         player.body.y = ladder.bottomY;
         player.activeLadder = null;
         player.body.snapToGround(map);
@@ -171,6 +171,7 @@ export class PlayerFSM {
       if (ladder && player.body.y > ladder.topY + 4) {
         player.activeLadder = ladder;
         player.body.x = ladder.x;
+        player.body.y = Math.min(player.body.y, ladder.bottomY - 4);
         player.body.vx = 0;
         player.body.vy = 0;
         player.body.grounded = false;
