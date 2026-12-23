@@ -1,4 +1,4 @@
-import type { Archetype, MapTheme } from '../engine/types';
+import type { MapTheme } from '../engine/types';
 
 export interface SpriteAsset {
   canvas: HTMLCanvasElement;
@@ -12,8 +12,6 @@ const MOB_SPRITE_IDS = [
   'jr_balrog',
   'zakum',
 ] as const;
-
-const PLAYER_ARCHETYPES: Archetype[] = ['warrior', 'archer', 'mage', 'thief', 'pirate'];
 
 const BACKDROP_THEME_MAP: Partial<Record<MapTheme, string>> = {
   henesys_field: './assets/bg/henesys_bg.jpg',
@@ -99,7 +97,6 @@ function processSpriteToTrimmedCanvas(img: HTMLImageElement): SpriteAsset {
 
 export class AssetManager {
   private readonly mobSprites = new Map<string, SpriteAsset>();
-  private readonly playerSprites = new Map<Archetype, SpriteAsset>();
   private readonly backdrops = new Map<string, HTMLImageElement>();
   private started = false;
 
@@ -120,19 +117,6 @@ export class AssetManager {
       img.src = `./assets/mobs/${id}.jpg`;
     }
 
-    for (const arch of PLAYER_ARCHETYPES) {
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = () => {
-        try {
-          this.playerSprites.set(arch, processSpriteToTrimmedCanvas(img));
-        } catch {
-          // Fallback silently
-        }
-      };
-      img.src = `./assets/players/${arch}.jpg`;
-    }
-
     const loadedUrls = new Set<string>();
     for (const url of Object.values(BACKDROP_THEME_MAP)) {
       if (!url || loadedUrls.has(url)) continue;
@@ -147,10 +131,6 @@ export class AssetManager {
 
   public getMobSprite(mobId: string): SpriteAsset | null {
     return this.mobSprites.get(mobId) ?? null;
-  }
-
-  public getPlayerSprite(archetype: Archetype): SpriteAsset | null {
-    return this.playerSprites.get(archetype) ?? null;
   }
 
   public getBackdrop(theme: MapTheme): HTMLImageElement | null {

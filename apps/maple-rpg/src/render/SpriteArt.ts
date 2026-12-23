@@ -192,31 +192,6 @@ export function drawMaplePlayer(
       ctx.restore();
     }
 
-    // If a hand-painted Original Chibi Player Sprite is loaded for this archetype, render it!
-    const customPlayer = assets.getPlayerSprite(player.getClassData(db).archetype);
-    if (customPlayer) {
-      const drawH = 68;
-      const drawW = drawH * (customPlayer.width / Math.max(1, customPlayer.height));
-      const lungeX = isAttack && player.activeAttack ? Math.sin((player.activeAttack.elapsedMs / Math.max(1, player.activeAttack.skill.castDurationMs)) * Math.PI) * 9 : 0;
-      const tilt = isWalk ? Math.sin(walkCycle) * 0.06 : isAttack ? 0.1 : isJump ? -0.05 : 0;
-      const sx = isJump ? 0.94 : isAttack ? 1.07 : 1;
-      const sy = isJump ? 1.07 : isAttack ? 0.96 : 1;
-      ctx.save();
-      ctx.translate(lungeX, bodyY);
-      ctx.rotate(tilt);
-      ctx.scale(sx, sy);
-      if (isHit) {
-        ctx.filter = 'brightness(1.9) saturate(1.4)';
-      }
-      ctx.drawImage(customPlayer.canvas, -drawW * 0.5, -drawH, drawW, drawH);
-      ctx.filter = 'none';
-      ctx.restore();
-      ctx.restore(); // undo facing scale
-      drawNameplate(ctx, player.name, '#ffffff', 0, 8);
-      ctx.restore();
-      return;
-    }
-
     // 1. Fluttering Adventurer Cape (reflects equipped Cape slot color!)
     if (!isClimb) {
       const capeWave = Math.sin(time * 8 + (isWalk ? 2 : 0)) * (isWalk || isJump ? 5 : 2);
