@@ -4,6 +4,7 @@ import { PET_CATALOG, type Pet } from '../entities/Pet';
 import type { Player } from '../entities/Player';
 import type { TreasureChest } from '../entities/TreasureChest';
 import type { QuestSystem } from '../systems/QuestSystem';
+import { assets } from './AssetManager';
 
 const INK = '#2a1d17';
 
@@ -191,24 +192,63 @@ export function drawMaplePlayer(
       ctx.restore();
     }
 
-    // 1. Fluttering Adventurer Cape (reflects equipped Cape slot color!)
+    // 1. Fluttering Equipped Cape Model (Pink Adventurer / Gaia / Crimson Balrog Wings Cape!)
     if (!isClimb) {
       const capeWave = Math.sin(time * 8 + (isWalk ? 2 : 0)) * (isWalk || isJump ? 5 : 2);
-      const equippedCape = player.equipment.cape ? db.items[player.equipment.cape] : null;
-      ctx.fillStyle =
-        equippedCape?.color ?? (player.equipment.armor === 'knight_plate' ? '#fbbf24' : '#ef4444');
+      const capeId = player.equipment.cape;
+      const equippedCape = capeId ? db.items[capeId] : null;
       ctx.strokeStyle = INK;
       ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.moveTo(-6, -28 + bodyY);
-      ctx.quadraticCurveTo(-17 - capeWave * 0.5, -18 + bodyY, -16 - capeWave, -8 + bodyY);
-      ctx.lineTo(-4, -10 + bodyY);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+
+      if (capeId === 'balrog_wings_cape') {
+        // Jagged Crimson Balrog Demon Cape with dark trim!
+        ctx.fillStyle = '#991b1b';
+        ctx.beginPath();
+        ctx.moveTo(-6, -28 + bodyY);
+        ctx.lineTo(-24 - capeWave * 0.7, -34 + bodyY);
+        ctx.lineTo(-20 - capeWave, -12 + bodyY);
+        ctx.lineTo(-14 - capeWave * 0.5, -17 + bodyY);
+        ctx.lineTo(-12 - capeWave * 0.6, -6 + bodyY);
+        ctx.lineTo(-4, -10 + bodyY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-8, -26 + bodyY);
+        ctx.lineTo(-20 - capeWave * 0.6, -29 + bodyY);
+        ctx.stroke();
+      } else if (capeId === 'gaia_cape') {
+        // Radiant Yellow Gaia Cape with royal gold hem
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.moveTo(-6, -29 + bodyY);
+        ctx.quadraticCurveTo(-21 - capeWave * 0.6, -18 + bodyY, -19 - capeWave, -6 + bodyY);
+        ctx.lineTo(-4, -9 + bodyY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fef9c3';
+        ctx.beginPath();
+        ctx.arc(-12 - capeWave * 0.4, -16 + bodyY, 3, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle =
+          equippedCape?.color ?? (player.equipment.armor === 'knight_plate' ? '#fbbf24' : '#ef4444');
+        ctx.beginPath();
+        ctx.moveTo(-6, -28 + bodyY);
+        ctx.quadraticCurveTo(-17 - capeWave * 0.5, -18 + bodyY, -16 - capeWave, -8 + bodyY);
+        ctx.lineTo(-4, -10 + bodyY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
     }
 
-    // 2. Back Arm
+    // 2. Back Arm + Equipped Glove Model
+    const gloveItem = player.equipment.gloves ? db.items[player.equipment.gloves] : null;
+    const shoeItem = player.equipment.shoes ? db.items[player.equipment.shoes] : null;
     if (!isClimb) {
       ctx.fillStyle = '#fed7aa';
       ctx.strokeStyle = INK;
@@ -221,12 +261,23 @@ export function drawMaplePlayer(
       ctx.roundRect(-3, 0, 6, 12, 3);
       ctx.fill();
       ctx.stroke();
+      if (gloveItem) {
+        ctx.fillStyle = gloveItem.color;
+        ctx.beginPath();
+        ctx.roundRect(-3.6, 6, 7.2, 6.5, 3);
+        ctx.fill();
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
-    // 3. Articulated Legs + Maple Boots
+    // 3. Articulated Legs + Equipped Shoes Model (Snowshoes / Facestompers / Classic Boots!)
     const legSwing = isWalk ? Math.sin(walkCycle) * 6 : isClimb ? Math.sin(player.body.y * 0.18) * 4 : 0;
     const jumpTuck = isJump ? -4 : 0;
+    const backBootColor = shoeItem?.color ?? '#78350f';
+    const frontBootColor = shoeItem?.color ?? '#92400e';
+    const isSnowshoe = player.equipment.shoes === 'snowshoes' || player.equipment.shoes === 'yellow_snowshoes';
+    const isFacestomper = player.equipment.shoes === 'facestompers';
 
     // Back leg
     ctx.fillStyle = '#334155';
@@ -237,11 +288,15 @@ export function drawMaplePlayer(
     ctx.fill();
     ctx.stroke();
     // Back boot
-    ctx.fillStyle = '#78350f';
+    ctx.fillStyle = backBootColor;
     ctx.beginPath();
-    ctx.roundRect(-9 - legSwing * 0.6, -5 + jumpTuck, 10, 6, 3);
+    ctx.roundRect(-9 - legSwing * 0.6, -5 + jumpTuck, isFacestomper ? 12 : 10, 6, 3);
     ctx.fill();
     ctx.stroke();
+    if (isSnowshoe) {
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(-9 - legSwing * 0.6, -6.5 + jumpTuck, 9, 2.2);
+    }
 
     // Front leg
     ctx.fillStyle = '#1e293b';
@@ -250,13 +305,20 @@ export function drawMaplePlayer(
     ctx.fill();
     ctx.stroke();
     // Front boot
-    ctx.fillStyle = '#92400e';
+    ctx.fillStyle = frontBootColor;
     ctx.beginPath();
-    ctx.roundRect(0 + legSwing * 0.6, -5 + (isJump ? -2 : 0), 10, 6, 3);
+    ctx.roundRect(0 + legSwing * 0.6, -5 + (isJump ? -2 : 0), isFacestomper ? 12 : 10, 6, 3);
     ctx.fill();
     ctx.stroke();
+    if (isSnowshoe) {
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0 + legSwing * 0.6, -6.5 + (isJump ? -2 : 0), 9, 2.2);
+    } else if (isFacestomper) {
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(7 + legSwing * 0.6, -4 + (isJump ? -2 : 0), 3, 3.5);
+    }
 
-    // 4. Torso (Cel-shaded tunic / armor with belt & collar)
+    // 4. Torso (Equipped Armor Model: Dragon Lord / Dyle Scale / Sauna Robe / Classic Tunic!)
     ctx.fillStyle = tunicColor;
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2;
@@ -271,14 +333,42 @@ export function drawMaplePlayer(
     ctx.roundRect(-10, -17 + bodyY, 20, 7, [0, 0, 5, 5]);
     ctx.fill();
 
-    // White collar & leather belt
-    ctx.fillStyle = '#f8fafc';
-    ctx.beginPath();
-    ctx.moveTo(-5, -30 + bodyY);
-    ctx.lineTo(0, -25 + bodyY);
-    ctx.lineTo(5, -30 + bodyY);
-    ctx.closePath();
-    ctx.fill();
+    if (player.equipment.armor === 'dragon_armor') {
+      // Dragon Lord Armor: Golden shoulder pauldrons & glowing ruby chest core!
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.ellipse(-11, -27 + bodyY, 5, 4, -0.3, 0, Math.PI * 2);
+      ctx.ellipse(11, -27 + bodyY, 5, 4, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.moveTo(0, -27 + bodyY);
+      ctx.lineTo(4, -22 + bodyY);
+      ctx.lineTo(0, -17 + bodyY);
+      ctx.lineTo(-4, -22 + bodyY);
+      ctx.closePath();
+      ctx.fill();
+    } else if (player.equipment.armor === 'dyle_scale_armor') {
+      // Dyle Scale Mail: Emerald ridge plates
+      ctx.fillStyle = '#34d399';
+      ctx.fillRect(-9, -27 + bodyY, 18, 3);
+      ctx.fillRect(-8, -22 + bodyY, 16, 2.5);
+    } else if (player.equipment.armor === 'sauna_robe') {
+      // Classic Maple Sauna Robe: White towel trim!
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-10, -29 + bodyY, 20, 3.5);
+      ctx.fillRect(-2, -29 + bodyY, 4, 18);
+    } else {
+      // White collar & leather belt
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.moveTo(-5, -30 + bodyY);
+      ctx.lineTo(0, -25 + bodyY);
+      ctx.lineTo(5, -30 + bodyY);
+      ctx.closePath();
+      ctx.fill();
+    }
 
     ctx.fillStyle = '#78350f';
     ctx.fillRect(-10.5, -15 + bodyY, 21, 3.5);
@@ -343,11 +433,18 @@ export function drawMaplePlayer(
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#fed7aa';
+      // Front Hand + Equipped Glove Model (Work Gloves / Stormcaster Gloves!)
+      ctx.fillStyle = gloveItem ? gloveItem.color : '#fed7aa';
       ctx.beginPath();
-      ctx.arc(0, 8, 3.8, 0, Math.PI * 2);
+      ctx.arc(0, 8, gloveItem ? 4.4 : 3.8, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+      if (player.equipment.gloves === 'stormcaster_gloves') {
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(0, 8, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // Weapon in hand
       if (weaponItem) {
@@ -540,6 +637,61 @@ function drawChibiHead(
       ctx.beginPath();
       ctx.arc(-7, -16, 3.2, 0, Math.PI * 2);
       ctx.arc(6, -17, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (hatId === 'zakum_helmet') {
+      // LEGENDARY ZAKUM HELMET (Golden Aztec Stone Helm + Horns + Glowing Gem!)
+      ctx.fillStyle = '#d97706';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, -8, 16.5, Math.PI, 0);
+      ctx.lineTo(17, -4);
+      ctx.lineTo(-17, -4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Aztec Winged Side Horns
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.moveTo(-15, -10);
+      ctx.lineTo(-24, -22);
+      ctx.lineTo(-12, -16);
+      ctx.closePath();
+      ctx.moveTo(15, -10);
+      ctx.lineTo(24, -22);
+      ctx.lineTo(12, -16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Center Blazing Emerald/Gold Gem
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.moveTo(0, -24);
+      ctx.lineTo(5, -15);
+      ctx.lineTo(0, -10);
+      ctx.lineTo(-5, -15);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (hatId === 'faust_crown') {
+      // Faust's Dark Purple Crown with Ruby
+      ctx.fillStyle = '#7e22ce';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.9;
+      ctx.beginPath();
+      ctx.moveTo(-13, -12);
+      ctx.lineTo(-11, -26);
+      ctx.lineTo(-4, -18);
+      ctx.lineTo(0, -28);
+      ctx.lineTo(4, -18);
+      ctx.lineTo(11, -26);
+      ctx.lineTo(13, -12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(0, -16, 2.8, 0, Math.PI * 2);
       ctx.fill();
     } else if (hatId === 'bronze_helm') {
       ctx.fillStyle = '#d97706';
@@ -746,15 +898,41 @@ function drawEquippedWeapon(
     return;
   }
 
-  // Default: Sword
+  // Stumpy's Giant Timber Axe!
+  if (weaponId === 'stumpy_axe') {
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(-2.2, -32, 4.4, 40);
+    ctx.strokeRect(-2.2, -32, 4.4, 40);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.beginPath();
+    ctx.moveTo(2, -30);
+    ctx.quadraticCurveTo(16, -34, 15, -16);
+    ctx.quadraticCurveTo(8, -14, 2, -20);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  // Default: Sword (with special Dragon Claymore & Crimson Balrog Blade styling!)
   const isMaple = weaponId === 'maple_sword';
-  const isGreat = weaponId === 'steel_claymore' || isMaple;
-  const bladeLen = isGreat ? 34 : 27;
-  const bladeW = isGreat ? 8 : 6;
+  const isDragon = weaponId.startsWith('dragon_') || weaponId === 'balrog_crimson_blade';
+  const isGreat = weaponId === 'steel_claymore' || isMaple || isDragon;
+  const bladeLen = isDragon ? 40 : isGreat ? 34 : 27;
+  const bladeW = isDragon ? 10 : isGreat ? 8 : 6;
 
   // Blade gradient
   const grad = ctx.createLinearGradient(-bladeW / 2, -bladeLen, bladeW / 2, 0);
-  if (isMaple) {
+  if (weaponId === 'balrog_crimson_blade') {
+    grad.addColorStop(0, '#fef08a');
+    grad.addColorStop(0.4, '#ef4444');
+    grad.addColorStop(1, '#7f1d1d');
+  } else if (isDragon) {
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.4, '#facc15');
+    grad.addColorStop(1, '#b45309');
+  } else if (isMaple) {
     grad.addColorStop(0, '#fef9c3');
     grad.addColorStop(0.5, '#facc15');
     grad.addColorStop(1, '#d97706');
@@ -862,7 +1040,17 @@ export function drawMapleMob(ctx: CanvasRenderingContext2D, mob: Mob, time: numb
   ctx.strokeStyle = INK;
   ctx.lineWidth = mob.data.isBoss ? 3 : 2.1;
 
-  if (
+  const customSprite = assets.getMobSprite(mob.data.id);
+  if (customSprite) {
+    const aspect = customSprite.width / Math.max(1, customSprite.height);
+    const drawH = h * (mob.data.isBoss ? 1.24 : 1.28);
+    const drawW = drawH * aspect;
+    if (mob.isFlashing) {
+      ctx.filter = 'brightness(2.2) contrast(1.1)';
+    }
+    ctx.drawImage(customSprite.canvas, -drawW * 0.5, -drawH, drawW, drawH);
+    ctx.filter = 'none';
+  } else if (
     mob.data.id === 'green_slime' ||
     mob.data.id === 'king_slime' ||
     mob.data.id === 'bubbling'

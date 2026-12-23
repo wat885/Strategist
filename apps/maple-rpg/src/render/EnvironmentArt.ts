@@ -1,6 +1,7 @@
 import type { Camera } from '../engine/Camera';
 import type { MapTheme } from '../engine/types';
 import type { FootholdMap } from '../physics/FootholdMap';
+import { assets } from './AssetManager';
 
 const INK = '#2a1d17';
 
@@ -81,6 +82,17 @@ export function drawMapleBackdrop(
   }
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, h);
+
+  // If a hand-painted Original Backdrop PNG is loaded for this theme, draw it with smooth parallax!
+  const paintedBg = assets.getBackdrop(theme);
+  if (paintedBg && paintedBg.naturalWidth > 0) {
+    const scale = Math.max(w / paintedBg.naturalWidth, h / paintedBg.naturalHeight) * 1.12;
+    const drawW = paintedBg.naturalWidth * scale;
+    const drawH = paintedBg.naturalHeight * scale;
+    const shiftX = -((camera.x * 0.14) % Math.max(1, drawW - w));
+    ctx.drawImage(paintedBg, shiftX, h - drawH, drawW, drawH);
+    return;
+  }
 
   // Layer 2: Sun / Moon + Volumetric God Rays + Clouds (parallax 0.12)
   if (theme === 'henesys_town' || theme === 'henesys_field') {
