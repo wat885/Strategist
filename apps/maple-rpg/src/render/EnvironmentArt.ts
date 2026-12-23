@@ -229,6 +229,31 @@ export function drawMapleBackdrop(
       ctx.arc(fx, fy, 2.4, 0, Math.PI * 2);
       ctx.fill();
     }
+  } else if (theme === 'el_nath_snow') {
+    // Shimmering Aurora Borealis + Falling El Nath Snowflakes!
+    const auroraGrad = ctx.createLinearGradient(0, 40, w, 180);
+    auroraGrad.addColorStop(0, 'rgba(52, 211, 153, 0.08)');
+    auroraGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.22)');
+    auroraGrad.addColorStop(1, 'rgba(192, 132, 252, 0.14)');
+    ctx.fillStyle = auroraGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, 120);
+    for (let x = 0; x <= w; x += 48) {
+      ctx.lineTo(x, 95 + Math.sin(x * 0.008 + time * 0.8) * 28);
+    }
+    ctx.lineTo(w, 190);
+    ctx.lineTo(0, 190);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+    for (let i = 0; i < 36; i++) {
+      const sx = (((i * 73 + Math.sin(time * 1.1 + i) * 22 - camera.x * 0.25) % w) + w) % w;
+      const sy = (((i * 41 + time * (26 + (i % 4) * 8)) % h) + h) % h;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 1.8 + (i % 3) * 0.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
   } else if (theme === 'mushmom_sanctuary') {
     ctx.fillStyle = 'rgba(251, 146, 60, 0.65)';
     for (let i = 0; i < 22; i++) {

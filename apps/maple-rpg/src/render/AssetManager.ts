@@ -9,6 +9,7 @@ export interface SpriteAsset {
 const MOB_SPRITE_IDS = [
   'green_slime',
   'mushmom',
+  'dyle',
   'jr_balrog',
   'zakum',
 ] as const;
@@ -16,6 +17,10 @@ const MOB_SPRITE_IDS = [
 const BACKDROP_THEME_MAP: Partial<Record<MapTheme, string>> = {
   henesys_field: './assets/bg/henesys_bg.jpg',
   henesys_town: './assets/bg/henesys_bg.jpg',
+  ellinia_forest: './assets/bg/ellinia_bg.jpg',
+  zakum_altar: './assets/bg/zakum_bg.jpg',
+  dead_mine: './assets/bg/zakum_bg.jpg',
+  cursed_sanctuary: './assets/bg/zakum_bg.jpg',
 };
 
 /**
