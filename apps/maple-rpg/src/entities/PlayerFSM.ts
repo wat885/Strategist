@@ -168,7 +168,7 @@ export class PlayerFSM {
     // Check ladder/rope grab
     if (up) {
       const ladder = map.findOverlappingLadder(player.body.x, player.body.y, player.body.height);
-      if (ladder && player.body.y > ladder.topY + 4) {
+      if (ladder && player.body.y > ladder.topY + 14) {
         player.activeLadder = ladder;
         player.body.x = ladder.x;
         player.body.y = Math.min(player.body.y, ladder.bottomY - 4);

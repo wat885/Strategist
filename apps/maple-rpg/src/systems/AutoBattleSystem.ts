@@ -32,6 +32,7 @@ export class AutoBattleSystem {
   private jumpPulseTimer = 0;
   private patrolDir: -1 | 1 = 1;
   private patrolTimer = 0;
+  private climbDir: 'up' | 'down' = 'up';
 
   public toggle(input: InputManager): boolean {
     this.enabled = !this.enabled;
@@ -178,13 +179,15 @@ export class AutoBattleSystem {
       return;
     }
 
-    // 5. If currently climbing a ladder, keep climbing toward target Y!
+    // 5. If currently climbing a ladder, commit all the way past topY or bottomY so we never oscillate on the top rung!
     if (player.state === 'CLIMB' && player.activeLadder) {
-      if (target.body.y < player.body.y - 10) {
-        desired.add('ArrowUp');
-      } else {
-        desired.add('ArrowDown');
+      const l = player.activeLadder;
+      if (target.body.y <= l.topY + 40) {
+        this.climbDir = 'up';
+      } else if (target.body.y >= l.bottomY - 25) {
+        this.climbDir = 'down';
       }
+      desired.add(this.climbDir === 'up' ? 'ArrowUp' : 'ArrowDown');
       this.applyDesiredKeys(input, desired);
       return;
     }
@@ -198,6 +201,7 @@ export class AutoBattleSystem {
       const ladder = this.findClimbableLadder(player, mapManager);
       if (ladder) {
         if (Math.abs(ladder.x - player.body.x) <= 22) {
+          this.climbDir = 'up';
           desired.add('ArrowUp');
         } else {
           desired.add(ladder.x < player.body.x ? 'ArrowLeft' : 'ArrowRight');
@@ -263,7 +267,7 @@ export class AutoBattleSystem {
     let best = null;
     let bestDist = Number.POSITIVE_INFINITY;
     for (const l of mapManager.footholdMap.ladders) {
-      if (l.topY >= player.body.y - 24) continue;
+      if (l.topY >= player.body.y - 36) continue;
       if (Math.abs(l.bottomY - player.body.y) > 95) continue;
       const d = Math.abs(l.x - player.body.x);
       if (d < bestDist) {
